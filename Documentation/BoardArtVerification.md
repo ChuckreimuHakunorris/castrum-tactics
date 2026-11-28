@@ -1,5 +1,77 @@
 # Board art verification
 
+## 10C.1 · Approved grass damage and rock artwork
+
+Grass damage and inaccessible rocks are implemented and await owner in-game acceptance. The asset processor checks all seven approved originals before processing them.
+
+| Source | Pixels | SHA-256 |
+| --- | --- | --- |
+| `grass_damage_1.png` | 1254 × 1254 | `456e1f54a852c0bb4473dfc2b5b3db3783e57da93fb1286dfaccf13881592569` |
+| `grass_damage_2.png` | 1254 × 1254 | `d1b35fb8c60787e924de142b2fcc14d8eaaa481d5ce7c2eba5aa3220806a0917` |
+| `grass_damage_3.png` | 1254 × 1254 | `b8ed3ff6ea6b02df6ef43eb69c197e64f8d4a92e8e90310b17845e7c2008fd27` |
+| `rock_01.png` | 1536 × 1024 | `a644d8d7c1dd73051de09352047bae4a6ed39e7311cd678dfaec2639096b31c6` |
+| `rock_02.png` | 1536 × 1024 | `3387cfdce687bb003fce2b2e1b55a34507e8387e26c63702280e831858d2045a` |
+| `rock_03.png` | 1536 × 1024 | `fcbc10d68c152dfd5da93446ed889ded259a19b28bedb3e5bc430f21fad935cb` |
+| `rock_04.png` | 1536 × 1024 | `bcd9e185b2c85212c7914c76c7e821eec9a47ffca74599ad8c2938341c5d9396` |
+
+Intact grass uses the seeded healthy base. Health 2, 1 and 0 select the corresponding complete `grass_damage_1.png`, `grass_damage_2.png` and `grass_damage_3.png` tile. Lanczos reduces the opaque art to 128 × 128. Removal of an eight-source-pixel frame on damage 3 keeps the illustration flush to the tile. Independent cosine feathers match opposite borders across five texels for levels 1 and 2, and three texels for level 3. The resized interiors and the skull and bone details remain visible. Each stage tiles against itself. Adjacent stages retain their distinct colors and detail.
+
+The rock originals contain faint disconnected alpha outside the formations. The processor clears alpha below 8 before trimming, then clears alpha below 4 after resampling. The cropped `rock_01-formation.png` through `rock_04-formation.png` textures retain the dark outlines and use a longest side of 128 pixels. The renderer fits the separate foreground inside the grid over the unchanged `grass_base_01.png`. The [isolated review formations](assets/10c1-damage-rocks/isolated/rock_01.png) are centered on 128 × 128 canvases, and the generator compares the preview grass outside each silhouette with the approved texture. Production textures use lossless, linear filtering without mipmaps.
+
+```powershell
+python -m pip install Pillow==10.3.0 numpy==1.26.4
+$sources = 'D:\Game Projects\Files\Assets'
+python scripts/art/build-damage-rocks.py $sources --previews
+# Import in Godot before validating new import settings.
+python scripts/art/build-damage-rocks.py $sources --check
+```
+
+[Damage stages with each occupant](assets/10c1-damage-rocks/damage-stages.png) · [Rock assembly and pebble comparison](assets/10c1-damage-rocks/rock-assemblies.png) · [Presentation rules and legacy mapping](VisualArchitecture.md#deterministic-terrain-variation)
+
+| Native Windows capture | Review coverage |
+| --- | --- |
+| [Twelve Towers portrait draft](assets/10c1-damage-rocks/twelve-towers-portrait.png) | A 360 × 640 layout with 20 seeded rock formations and much smaller decorative pebbles. |
+| [Twelve Towers landscape Main](assets/10c1-damage-rocks/twelve-towers-landscape.png) | Existing Main indicators above the rock and grass textures at full board size. |
+| [Open Meadow portrait](assets/10c1-damage-rocks/open-meadow-portrait.png) | Damage beneath a knight and graves after live Knight Support turns. |
+| [Demonstration landscape](assets/10c1-damage-rocks/demonstration-collision.png) | A live Classic collision on mixed terrain with a singleton castle, knights and graves. |
+| [Extreme damage fixture](assets/10c1-damage-rocks/extreme-damage-native.png) | All three stages in the native renderer, with knights, graves, connected castles and pips. This is synthetic stress coverage. |
+
+Use Twelve Towers on Windows or Android to review terrain scale and rock consistency across the map picker, draft and Main. Play Open Meadow for Knight Support wear and Demonstration for mixed terrain. Restart a match to compare the original healthy tiles. On Android use the standard signed package and the existing [in-place installer](PlatformVerification.md#android-export). Check both orientations and the distinction between decorative pebbles and inaccessible rocks at gameplay scale.
+
+### Damage and rock rendering measurements
+
+These measurements predate the follow-up fit-to-grid change. The tested artwork revision used fixed pre-composed rock tiles. The current renderer draws the grass and transparent formation separately to adapt to the available tile area.
+
+The integrated baseline `154e46f9e443d02c16e00255fa36bd3a05d95658` and artwork revision `e2de920d950ad27e143b5140d24e8b566d5cae88` ran as Windows x64 debug exports on an NVIDIA GTX 1060 3 GB using Godot 4.7.2 .NET and OpenGL Compatibility. Both used a 900 × 650 window, a reported render texture of 1465 × 1057, and normal V-Sync at 59.973 Hz. Version 2 cases ran at seed 42 with two seconds of warm-up and four seconds of measurement. CPU search diagnostics and viewport timing were off. Every paired start and end board digest matched. A temporary benchmark-only map override outside the tracked files repeated the stationary Large case on Twelve Towers with 20 ordinary rocks. The screenshot hook ran separately from measurement. An interrupted rock run was excluded after a window resize.
+
+Values show baseline → candidate. Objects and draw calls are frame medians. Nodes and texture memory are medians of sampled engine counters. Allocated MB is managed process allocation during the sample, including instrumentation overhead.
+
+| Scenario | Nodes | Objects | Draw calls | Texture MiB | Allocated MB | Sprite sync median ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Small | 188 → 188 | 241 → 241 | 69 → 69 | 6.46 → 6.53 | 0.13 → 0.12 | — |
+| Scripted turns | 199 → 199 | 267 → 267 | 83 → 83 | 6.64 → 6.70 | 0.30 → 0.28 | 0.332 → 0.315 |
+| Monster | 204 → 204 | 455 → 455 | 209 → 211 | 7.03 → 7.10 | 11.87 → 12.26 | 0.344 → 0.318 |
+| Large | 189 → 189 | 404 → 404 | 197 → 197 | 7.03 → 7.10 | 0.09 → 0.10 | — |
+| Castle clusters | 247 → 247 | 602 → 602 | 282 → 282 | 7.93 → 7.99 | 0.10 → 0.09 | — |
+| Reachable damage | 268 → 268 | 633 → 631 | 328 → 329 | 8.10 → 8.28 | 0.09 → 0.08 | — |
+| Extreme damage | 267 → 267 | 1223 → 1191 | 917 → 907 | 8.10 → 8.28 | 0.07 → 0.10 | — |
+| Twelve Towers | 195 → 195 | 430 → 430 | 181 → 189 | 5.83 → 5.99 | 0.12 → 0.12 | — |
+
+| Scenario | Average FPS | Median ms | P95 ms | P99 ms | Intervals >33.33 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Small | 60.29 → 60.38 | 16.67 → 16.68 | 16.82 → 16.89 | 16.87 → 16.96 | 0 → 0 |
+| Scripted turns | 59.97 → 59.97 | 16.67 → 16.68 | 17.05 → 17.05 | 18.77 → 18.51 | 1 → 0 |
+| Monster | 59.97 → 60.03 | 16.68 → 16.67 | 17.18 → 17.25 | 17.83 → 17.64 | 0 → 0 |
+| Large | 59.97 → 59.98 | 16.69 → 16.67 | 16.82 → 16.84 | 16.88 → 16.91 | 0 → 0 |
+| Castle clusters | 59.97 → 59.97 | 16.67 → 16.67 | 16.81 → 16.90 | 16.91 → 16.98 | 0 → 0 |
+| Reachable damage | 59.97 → 59.97 | 16.68 → 16.67 | 16.84 → 16.89 | 16.92 → 16.95 | 0 → 0 |
+| Extreme damage | 59.97 → 59.97 | 16.67 → 16.67 | 16.90 → 16.91 | 17.08 → 17.04 | 0 → 0 |
+| Twelve Towers | 58.72 → 59.97 | 16.67 → 16.68 | 17.12 → 16.92 | 19.21 → 17.00 | 1 → 0 |
+
+The rock-heavy case added eight median draw calls with unchanged nodes and objects. Extreme damage reduced median draw calls by ten and objects by 32. Texture estimates increased by up to 0.18 MiB. Frame pacing stayed near 60 FPS on this hardware. The initial rock baseline included one 126 ms interval. In a paired repeat, both builds recorded 59.97 FPS with zero intervals above 33.33 ms, P95 of 16.82 → 16.88 ms, and the same 181 → 189 median draw counts. These short V-Sync-limited samples leave uncapped headroom and physical Android performance pending. Raw runs and export logs are retained locally in the ignored `exports/10c1-damage-rocks/` directory. [Benchmark procedure](RenderingBenchmarks.md)
+
+The warnings-as-errors solution build, Windows ExportRelease, Release Benchmarks and Android managed build passed. All 463 automated tests, both Godot presentation regressions, the native capture walkthrough and archive checks passed. The Windows export ran the benchmark on the native renderer. The ARM64 Android debug export passed APK signature, 16 KiB alignment and standard package identity checks. Physical Android play remains pending.
+
 ## 10C.1e.1 · Approved grass artwork
 
 Grass variation is implemented and awaits owner in-game acceptance. Sand, snow and the final ground damage art remain future work. The generator verifies the approved source bytes before reading the artwork.

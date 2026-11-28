@@ -1,3 +1,5 @@
+#nullable enable
+
 using System.Collections.Generic;
 using CastrumTactics.Domain;
 using Godot;
@@ -7,15 +9,24 @@ internal static class BoardTerrainArt
     private static readonly Dictionary<string, Texture2D> Textures = [];
     private static readonly Dictionary<(string Type, string Variant, int Damage), Texture2D> Tiles = [];
     private static readonly Color Weathered = new(0.91f, 0.94f, 0.90f);
-    private static readonly Color[] GrassWear = [Colors.White, new(0.98f, 0.92f, 0.83f),
-        new(0.94f, 0.81f, 0.69f), new(0.87f, 0.70f, 0.58f)];
+    internal static readonly IReadOnlyList<string> GrassDamageTextures =
+        [TerrainCatalog.AssetDirectory + "grass_damage_1.png", TerrainCatalog.AssetDirectory + "grass_damage_2.png",
+         TerrainCatalog.AssetDirectory + "grass_damage_3.png"];
 
     internal static string GetTexturePath(CellState cell, TileVisual visual = default)
     {
-        if (cell.Terrain == TerrainType.Playable && visual.Appearance is { } appearance)
-            return appearance.Base.Texture;
         var (type, variant, damage) = Key(cell, visual);
-        return PathFor(type, variant, damage);
+        return SurfaceFor(type, damage, visual).Texture ?? PathFor(type, variant, damage);
+    }
+
+    internal static (string? Texture, bool Tint, bool Decorations) SurfaceFor(string type, int damage, TileVisual visual)
+    {
+        // Replacement artwork owns the entire surface. Only the healthy pass may draw its props.
+        string? replacement = type == "grass" && damage > 0 ? GrassDamageTextures[damage - 1] : null;
+        if (replacement is not null) return (replacement, false, false);
+        if (type == "rock") return (visual.Appearance?.Base.Texture ?? TerrainCatalog.PlainRock, false, false);
+        string? texture = visual.Appearance?.Base.Texture ?? (type == "grass" ? TerrainCatalog.PlainGrass : null);
+        return (texture, visual.Variant == TileVariant.Weathered, true);
     }
 
     private static (string Type, string Variant, int Damage) Key(CellState cell, TileVisual visual) =>
@@ -29,7 +40,7 @@ internal static class BoardTerrainArt
 
     internal static Texture2D GetTexture(string path)
     {
-        if (!Textures.TryGetValue(path, out Texture2D texture))
+        if (!Textures.TryGetValue(path, out var texture))
         {
             texture = GD.Load<Texture2D>(path);
             Textures.Add(path, texture);
@@ -37,19 +48,29 @@ internal static class BoardTerrainArt
         return texture;
     }
 
-    internal static void Draw(CanvasItem canvas, Rect2 tile, CellState cell, TileVisual visual)
+    internal static void Draw(CanvasItem canvas, Rect2 tile, CellState cell, TileVisual visual, Rect2? rockArea = null)
     {
-        Color tint = visual.Variant == TileVariant.Weathered ? Weathered : Colors.White;
-        if (cell.Terrain == TerrainType.Playable && visual.Appearance is { } appearance)
+        var key = Key(cell, visual);
+        var surface = SurfaceFor(key.Type, key.Damage, visual);
+        if (key.Type == "rock" && surface.Texture is { } rockPath)
         {
-            if (visual.Terrain is null or "grass") tint *= GrassWear[TerrainCatalog.Damage(cell)];
-            canvas.DrawTextureRect(GetTexture(appearance.Base.Texture), tile, false, tint);
-            if (appearance.Accent is { } accent) DrawAccent(canvas, tile, accent);
+            canvas.DrawTextureRect(GetTexture(TerrainCatalog.PlainGrass), tile, false);
+            Rect2 available = rockArea ?? tile;
+            if (!available.HasArea()) return;
+            var texture = GetTexture(rockPath);
+            Vector2 extent = texture.GetSize();
+            Vector2 size = extent * Mathf.Min(available.Size.X / extent.X, available.Size.Y / extent.Y);
+            canvas.DrawTextureRect(texture, new Rect2(available.GetCenter() - size / 2, size), false);
+            return;
+        }
+        Color tint = surface.Tint ? Weathered : Colors.White;
+        if (surface.Texture is { } path)
+        {
+            canvas.DrawTextureRect(GetTexture(path), tile, false, tint);
         }
         else
         {
-            var key = Key(cell, visual);
-            if (!Tiles.TryGetValue(key, out Texture2D texture))
+            if (!Tiles.TryGetValue(key, out var texture))
             {
                 texture = GetTexture(PathFor(key.Type, key.Variant, key.Damage));
                 Tiles.Add(key, texture);
@@ -57,7 +78,9 @@ internal static class BoardTerrainArt
             canvas.DrawTextureRect(texture, tile, false, tint);
         }
 
-        if (visual.Prop is { } prop && visual.Appearance?.Accent is null)
+        if (!surface.Decorations) return;
+        if (visual.Appearance?.Accent is { } accent) DrawAccent(canvas, tile, accent);
+        else if (visual.Prop is { } prop)
             canvas.DrawTextureRect(GetTexture(TerrainCatalog.AssetDirectory + $"accent-{prop}.png"), tile, false);
 
         // Retain the two authored v1 marks on the new default art.

@@ -30,10 +30,29 @@ The owner tested 10B on Windows and accepted its rendering and asset architectur
 2. 10C.1b implements the singleton castle with a source-derived mask for the banner and foundation.
 3. 10C.1c implements full-tile connected castles assembled offline from façade art, a rampart block, pavement and a faction crystal. Roof tiles add a side rampart at each adjoining friendly façade. The owner approved the horizontal façade endcaps that distinguish opposing fortresses.
 4. 10C.1d implements the neutral grave with surrounding dirt and no vegetation.
-5. 10C.1e.1 integrates the approved grass artwork and deterministic terrain variation. Implemented and awaiting owner in-game acceptance. Sand, snow and final ground damage artwork remain in 10C.1e. [Grass verification](BoardArtVerification.md#10c1e1--approved-grass-artwork)
+5. 10C.1e.1 integrates the approved grass artwork and deterministic terrain variation. Implemented and awaiting owner in-game acceptance. Grass damage and inaccessible rock artwork are also implemented and awaiting owner in-game acceptance. Sand and snow retain their existing artwork. [Grass verification](BoardArtVerification.md#10c1e1--approved-grass-artwork) · [Damage and rock review](BoardArtVerification.md#10c1--approved-grass-damage-and-rock-artwork)
 6. 10C.1f covers forest and mountain autotiles.
 7. 10C.1g covers rivers, lakes and bridges.
 8. 10C.1h covers remaining terrain, vegetation, ruins and settlements.
+
+### Environmental artwork priority
+
+Prioritize current battlefield representation and gameplay visibility. Keep the original phase identifiers for reference and preserve dependencies such as connected water and bridge orientation where needed.
+
+1. Grass damage · implemented, awaiting in-game acceptance.
+2. Rocks and rock clusters · implemented, awaiting in-game acceptance.
+3. Rivers.
+4. Forests.
+5. Mountains.
+6. Snow, accents and damage.
+7. Bridges and damage.
+8. Sand, accents and damage.
+9. Bushes and berry bushes.
+10. Ruins.
+11. Snow-covered mountains.
+12. Lakes.
+13. Houses.
+14. Towns and villages.
 
 10C.1a–10C.1d are implemented and await owner in-game acceptance. The remaining 10C.1 reviews cover terrain. Start forests and mountains with the 16 cardinal masks. Neighbors should form continuous forests and ranges, with compatible edges, consistent scale, lighting and perspective, and artwork constrained to its assigned footprint. Keep deterministic variants seam-safe. Build reusable adjacency-driven rendering and review assembled boards. Consider diagonal-sensitive corners if assembled configurations need them. Future follow-up includes water connectivity validation, default terrain variation and an investigation of batching efficiency. [Game piece verification](BoardArtVerification.md#10c1a10c1d--approved-game-piece-artwork)
 

@@ -9,13 +9,15 @@ internal static class TerrainCatalog
     internal const string AssetDirectory = "res://Assets/Sprites/Board/";
     internal const int FullHealth = 3;
     internal const int DefaultPoolVersion = 1;
+    internal const string PlainGrass = AssetDirectory + "grass_base_01.png";
+    internal const string PlainRock = AssetDirectory + "rock_01-formation.png";
 
     // Keep published pools intact. New artwork can opt in through a new ID.
     private static readonly IReadOnlyDictionary<(string Terrain, int Version), TerrainVisualPool> VariationPools =
         new Dictionary<(string, int), TerrainVisualPool>
         {
             [("grass", 1)] = new("grass", 75,
-                [new("grass_base_01", AssetDirectory + "grass_base_01.png", AllowsAccent: true),
+                [new("grass_base_01", PlainGrass, AllowsAccent: true),
                  new("grass_base_02", AssetDirectory + "grass_base_02.png"),
                  new("grass_base_03", AssetDirectory + "grass_base_03.png"),
                  new("grass_base_04", AssetDirectory + "grass_base_04.png")],
@@ -23,10 +25,20 @@ internal static class TerrainCatalog
                      0.48f, 91f / 128, 0.65f, 1, 0.2f, 0.2f, AllowMirror: true),
                  new("pebbles", AssetDirectory + "grass-accent-pebbles.png", 10, ["grass_base_01"],
                      0.38f, 94f / 128, 0.65f, 1, 0.2f, 0.2f, AllowMirror: true)]),
+            [("rock", 1)] = new("rock", 1,
+                [new("rock_01", PlainRock), new("rock_02", AssetDirectory + "rock_02-formation.png"),
+                 new("rock_03", AssetDirectory + "rock_03-formation.png"), new("rock_04", AssetDirectory + "rock_04-formation.png")], []),
         };
 
     internal static TerrainVisualPool? VariationPool(string terrain, int version) =>
         VariationPools.GetValueOrDefault((terrain, version));
+
+    internal static bool HasVisualPoolVersion(int version)
+    {
+        foreach (var entry in VariationPools.Keys)
+            if (entry.Version == version) return true;
+        return false;
+    }
 
     // These IDs describe the artwork and its permitted pairing with the gameplay map.
     internal static readonly IReadOnlyDictionary<string, TerrainArtType> Types =

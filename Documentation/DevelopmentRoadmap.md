@@ -24,7 +24,7 @@
 
 ## Current
 
-**10C.1a–10C.1d** and **10C.1e.1** are implemented and await owner in-game acceptance. The remaining 10C.1e work covers sand, snow and final ground damage artwork. The rest of the 10C.1 terrain reviews follow, then 10C.2 evidence-driven rendering optimization, 10D Android zoom and panning, 10E animation and feedback, and 10F curated battlefield beautification. [Grass artwork verification](BoardArtVerification.md#10c1e1--approved-grass-artwork) · [Visual roadmap](VisualDevelopmentRoadmap.md)
+**10C.1a–10C.1d**, **10C.1e.1**, grass damage and inaccessible rock artwork are implemented and await owner in-game acceptance. The remaining terrain reviews follow the owner’s revised order based on representation and gameplay visibility. Sand and snow remain open. Then follow 10C.2 rendering optimization, 10D Android zoom and panning, 10E animation and feedback, and 10F curated battlefield beautification. [Damage and rock review](BoardArtVerification.md#10c1--approved-grass-damage-and-rock-artwork) · [Artwork priority](VisualDevelopmentRoadmap.md#environmental-artwork-priority)
 
 ## Planned
 

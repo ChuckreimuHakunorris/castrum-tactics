@@ -43,10 +43,11 @@ internal sealed class BoardVisuals
         return visuals;
     }
 
-    internal static BoardVisuals Anonymous(int width, int height)
+    internal static BoardVisuals Anonymous(BoardState board)
     {
         var visuals = new BoardVisuals([]);
-        visuals.ResolveVariation(FormattableString.Invariant($"board:{width}x{height}"), width, height, _ => TerrainType.Playable);
+        visuals.ResolveVariation(FormattableString.Invariant($"board:{board.Width}x{board.Height}"),
+            board.Width, board.Height, position => board.GetCell(position).Terrain);
         return visuals;
     }
 
@@ -62,13 +63,23 @@ internal sealed class BoardVisuals
                 string type = visual.Terrain ?? TerrainCatalog.DefaultType(terrainAt(position));
                 if (TerrainCatalog.VariationPool(type, _pool) is not { } pool) continue;
 
-                var appearance = type == "grass"
-                    ? ResolveGrass(pool, seed, position, visual)
-                    : pool.Select(seed, position);
+                var appearance = type switch
+                {
+                    "grass" => ResolveGrass(pool, seed, position, visual),
+                    "rock" => pool.Select(seed, position, LegacyRockBase(visual)),
+                    _ => pool.Select(seed, position),
+                };
                 _tiles[position] = visual with { Appearance = appearance };
             }
         }
     }
+
+    private static string? LegacyRockBase(TileVisual visual) => (visual.AuthoredVariant ? visual.ArtVariant : null) switch
+    {
+        "plain" => "rock_01",
+        "cluster" => "rock_04",
+        _ => null,
+    };
 
     private static TerrainAppearance ResolveGrass(TerrainVisualPool pool, uint seed, BoardPosition position, TileVisual visual)
     {
@@ -101,7 +112,7 @@ internal sealed class BoardVisuals
             if (descriptor.Width != map.Definition.Width || descriptor.Height != map.Definition.Height)
                 throw new InvalidDataException("Descriptor dimensions differ from the battlefield.");
             int pool = descriptor.VisualPool ?? TerrainCatalog.DefaultPoolVersion;
-            if (TerrainCatalog.VariationPool("grass", pool) is null)
+            if (!TerrainCatalog.HasVisualPoolVersion(pool))
                 throw new InvalidDataException($"Unknown terrain visual pool {pool}.");
 
             var tiles = new Dictionary<BoardPosition, TileVisual>();

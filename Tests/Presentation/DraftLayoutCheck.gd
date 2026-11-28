@@ -215,6 +215,7 @@ func check_knight_support_local() -> void:
 	var submit: Button = game.get_node("%Submit")
 	expect(badge.text == "Knight Support", "Local startup did not default to Knight Support.")
 	var grass := str(board.call("ReadTerrainVariation", 2, 0))
+	var healthy_texture := str(board.call("ReadTerrainTexture", 2, 0))
 	expect(grass.contains("grass_base_"), "New grass variation did not reach the renderer.")
 	await play(board, one, submit, Vector2.ZERO, dimensions)
 	await play(board, two, submit, Vector2(2, 2), dimensions)
@@ -233,6 +234,7 @@ func check_knight_support_local() -> void:
 		"Ground damage was not independent of piece status.")
 	expect(board.call("ReadDamageMarkerCount", 2, 0) == 0, "A Knight Support grave drew damage markers.")
 	expect(board.call("ReadTerrainVariation", 2, 0) == grass, "Damage or a new piece changed the grass selection.")
+	expect(str(board.call("ReadTerrainTexture", 2, 0)).ends_with("grass_damage_1.png"), "A damaged tile did not use its replacement grass texture.")
 	expect(piece_art_at(board, Vector2(1, 0), dimensions) == "knight_base.png", "Supported capture did not survive.")
 	check_banner(board, dimensions, ["1", "1"])
 	await capture("knight-support-mixed-portrait")
@@ -249,6 +251,7 @@ func check_knight_support_local() -> void:
 	await settle()
 	expect(phase.text == "Draft · Round 1" and badge.text == "Knight Support", "Restart lost the active ruleset.")
 	expect(board.call("ReadTerrainVariation", 2, 0) == grass, "Restart or resize changed the grass selection.")
+	expect(board.call("ReadTerrainTexture", 2, 0) == healthy_texture, "Restart did not restore the healthy ground texture.")
 	check_banner(board, dimensions, ["0", "0"])
 	game.queue_free()
 	await process_frame
@@ -344,8 +347,11 @@ func check_map_selection() -> void:
 	click(new_match.get_global_rect().get_center())
 	await settle()
 	entries.get_node("granite-orchard").pressed.emit()
+	var selected_rock := str(preview.call("GetVisualBase", 2, 2))
 	dialog.get_ok_button().pressed.emit()
 	await settle()
+	expect(selected_rock.begins_with("rock_") and str(board.call("ReadTerrainTexture", 2, 2)).ends_with(selected_rock + "-formation.png"),
+		"A seeded rock changed between the map preview and the match.")
 	expect(active_map.text == "Granite Orchard — 12 × 10" and badge.text == "Classic",
 		"The explicit map did not replace the startup override or preserve Classic.")
 	check_banner(board, Vector2(12, 10), ["0", "0"])
@@ -367,6 +373,8 @@ func check_map_selection() -> void:
 	await settle()
 	expect(active_map.text == "Granite Orchard — 12 × 10" and badge.text == "Classic" and
 		game.get_node("%Phase").text == "Draft · Round 1", "Restart Draft lost the chosen battlefield or Classic.")
+	expect(str(board.call("ReadTerrainTexture", 2, 2)).ends_with(selected_rock + "-formation.png"),
+		"Restart Draft changed the seeded rock from the match and preview.")
 	click(new_match.get_global_rect().get_center())
 	await settle()
 	expect(entries.get_node("granite-orchard").button_pressed, "The dialog forgot the confirmed map choice.")
@@ -461,7 +469,9 @@ func check_board_extremes() -> void:
 		var one: Button = game.get_node("%PlayerOne")
 		var two: Button = game.get_node("%PlayerTwo")
 		expect(phase.tooltip_text.ends_with("(%d × %d)" % [dimensions.x, dimensions.y]), "Wrong map size loaded.")
+		var rock := ""
 		if large:
+			rock = str(board.call("ReadTerrainTexture", 2, 2))
 			await capture("10c-large-portrait")
 		if large:
 			choose(board, Vector2(2, 2), dimensions)
@@ -497,6 +507,8 @@ func check_board_extremes() -> void:
 			expect(submit.text == "Revise selection", "Large-board main submission did not enter the waiting state.")
 			await play(board, two, submit, sample[2], dimensions)
 			expect(phase.text in ["Main · Turn 2", "Match complete"], "Large-board main turn did not resolve.")
+			expect(rock.ends_with("-formation.png") and board.call("ReadTerrainTexture", 2, 2) == rock,
+				"A seeded rock changed across board updates or resize.")
 			await capture("10c-large-landscape")
 			if not OS.get_environment("CASTRUM_M8B_SCREENSHOTS").is_empty():
 				root.size = Vector2i(360, 640)

@@ -26,6 +26,8 @@ internal partial class MapPreview : Control
 
     private string? GetVisualTerrain(int x, int y) => _visuals?.At(new BoardPosition(x, y)).Terrain;
 
+    private string? GetVisualBase(int x, int y) => _visuals?.At(new BoardPosition(x, y)).Appearance?.Base.Id;
+
     public override void _Draw()
     {
         if (_map is not { } map || Size.X <= 0 || Size.Y <= 0) return;

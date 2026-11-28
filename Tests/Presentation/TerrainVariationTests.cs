@@ -88,7 +88,7 @@ public sealed class TerrainVariationTests
     }
 
     [Fact]
-    public void ExistingMapsAndAuthoredChoicesResolveAndIgnorePieceOrDamageState()
+    public void ExistingMapsResolveAndPreserveTheirHealthyGrassChoices()
     {
         foreach (var map in PredefinedMapCatalog.BuiltIn.Maps)
         {
@@ -99,16 +99,19 @@ public sealed class TerrainVariationTests
                 {
                     var position = new BoardPosition(x, y);
                     var visual = view.At(position);
-                    if (map.Definition.GetTerrain(position) != TerrainType.Playable || visual.Terrain is not (null or "grass"))
+                    if (map.Definition.GetTerrain(position) == TerrainType.Inaccessible)
+                    {
+                        if (visual.Terrain is null or "rock") Assert.NotNull(visual.Appearance);
+                        else Assert.Null(visual.Appearance);
+                        continue;
+                    }
+                    if (visual.Terrain is not (null or "grass"))
                     {
                         Assert.Null(visual.Appearance);
                         continue;
                     }
                     var appearance = visual.Appearance!.Value;
                     Assert.Equal(appearance.Base.Texture, BoardTerrainArt.GetTexturePath(new(TerrainType.Playable, PieceType.None, null, 3), visual));
-                    Assert.Equal(appearance.Base.Texture, BoardTerrainArt.GetTexturePath(new(TerrainType.Playable, PieceType.Knight, PlayerId.PlayerOne, 2), visual));
-                    Assert.Equal(appearance.Base.Texture, BoardTerrainArt.GetTexturePath(new(TerrainType.Playable, PieceType.Castle, PlayerId.PlayerTwo, 1), visual));
-                    Assert.Equal(appearance.Base.Texture, BoardTerrainArt.GetTexturePath(new(TerrainType.Playable, PieceType.Grave, null, 0), visual));
                 }
             }
         }
@@ -118,6 +121,45 @@ public sealed class TerrainVariationTests
         Assert.Equal("flowers", authored.At(new(0, 0)).Appearance?.Accent?.Id);
         Assert.Equal("grass_base_02", authored.At(new(1, 0)).Appearance?.Base.Id);
         Assert.Null(authored.At(new(1, 0)).Appearance?.Accent);
+    }
+
+    [Fact]
+    public void RockPoolUsesFourStableEqualChoicesAndNoAccents()
+    {
+        var pool = TerrainCatalog.VariationPool("rock", 1)!;
+        uint seed = TerrainVisualRandom.MapSeed("twelve-towers", 29);
+        var first = Grid.ToDictionary(p => p, p => pool.Select(seed, p));
+        var counts = first.Values.GroupBy(art => art.Base.Id).ToArray();
+
+        Assert.Equal(new[] { "rock_01", "rock_02", "rock_03", "rock_04" }, counts.Select(group => group.Key).Order());
+        foreach (var choices in counts) Assert.InRange(choices.Count() / (double)Grid.Length, 0.22, 0.28);
+        foreach (var position in Grid.Reverse())
+        {
+            var art = pool.Select(seed, position);
+            Assert.Equal(first[position], art);
+            Assert.Null(art.Accent);
+            Assert.EndsWith($"{art.Base.Id}-formation.png", art.Base.Texture);
+        }
+    }
+
+    [Fact]
+    public void AuthoredRockNamesPinDistinctFormationsAndLeaveTerrainInaccessible()
+    {
+        var map = PredefinedMapCatalog.BuiltIn.Get("demonstration");
+        const string json = """
+            {"version":2,"width":7,"height":5,"tiles":[
+              {"x":2,"y":0,"terrain":"rock","variant":"plain"},
+              {"x":2,"y":1,"terrain":"rock","variant":"cluster"}
+            ]}
+            """;
+        var view = BoardVisuals.Resolve(map, json, Assert.Fail);
+        var board = new BoardState(map.Definition);
+        Assert.False(board.IsPlayable(new(2, 0)));
+        Assert.False(board.IsPlayable(new(2, 1)));
+        Assert.Equal("rock_01", view.At(new(2, 0)).Appearance?.Base.Id);
+        Assert.Equal("rock_04", view.At(new(2, 1)).Appearance?.Base.Id);
+        Assert.Null(view.At(new(2, 0)).Appearance?.Accent);
+        Assert.Null(view.At(new(2, 1)).Appearance?.Accent);
     }
 
     private static void AssertVector(string id, int salt, BoardPosition position, string terrain, uint[] expected)
