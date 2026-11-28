@@ -251,6 +251,12 @@ public partial class BoardRenderer : Control
         var geometry = GetGeometry(board);
         if (geometry.CellPitch <= 0 || _frameStyle is null) return;
         DrawStyleBox(_frameStyle, geometry.Bounds.Grow(2));
+        var transform = GetViewportTransform() * GetGlobalTransform();
+        Vector2 pixel = Vector2.One / new Vector2(transform.X.Length(), transform.Y.Length());
+        // Match tile_grid's proportional width, one-pixel minimum and half-pixel coverage fringe.
+        float halfLinePixels = Mathf.Max(0.5f, 0.02f * geometry.CellPitch / Mathf.Max(pixel.X, pixel.Y));
+        Vector2 inner = pixel * (halfLinePixels + 0.5f);
+        Vector2 outer = pixel * (Mathf.Max(1, halfLinePixels) + 0.5f);
         for (int y = 0; y < board.Height; y++)
         {
             for (int x = 0; x < board.Width; x++)
@@ -258,7 +264,15 @@ public partial class BoardRenderer : Control
                 var position = new BoardPosition(x, y);
                 Rect2 tile = geometry.GetCellRect(position);
                 CellState cell = board.GetCell(position);
-                BoardTerrainArt.Draw(this, tile, cell, (_visuals ?? _anonymousVisuals)?.At(position) ?? default);
+                TileVisual visual = (_visuals ?? _anonymousVisuals)?.At(position) ?? default;
+                Rect2? rockArea = null;
+                if (cell.Terrain == TerrainType.Inaccessible && visual.Terrain is null or "rock")
+                {
+                    rockArea = tile.GrowIndividual(
+                        x == 0 ? -outer.X : -inner.X, y == 0 ? -outer.Y : -inner.Y,
+                        x == board.Width - 1 ? -outer.X : -inner.X, y == board.Height - 1 ? -outer.Y : -inner.Y);
+                }
+                BoardTerrainArt.Draw(this, tile, cell, visual, rockArea);
                 DrawTerritory(tile, position);
             }
         }

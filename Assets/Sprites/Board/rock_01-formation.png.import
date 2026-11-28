@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://s0lvnkte3wtu"
-path="res://.godot/imported/rock_01-on-grass.png-9010869ad26a0799a06457104484dc94.ctex"
+uid="uid://dyc72a1osho1s"
+path="res://.godot/imported/rock_01-formation.png-aced9433f187f99b883b34c089a23ce4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Sprites/Board/rock_01-on-grass.png"
-dest_files=["res://.godot/imported/rock_01-on-grass.png-9010869ad26a0799a06457104484dc94.ctex"]
+source_file="res://Assets/Sprites/Board/rock_01-formation.png"
+dest_files=["res://.godot/imported/rock_01-formation.png-aced9433f187f99b883b34c089a23ce4.ctex"]
 
 [params]
 

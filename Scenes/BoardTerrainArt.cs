@@ -48,10 +48,21 @@ internal static class BoardTerrainArt
         return texture;
     }
 
-    internal static void Draw(CanvasItem canvas, Rect2 tile, CellState cell, TileVisual visual)
+    internal static void Draw(CanvasItem canvas, Rect2 tile, CellState cell, TileVisual visual, Rect2? rockArea = null)
     {
         var key = Key(cell, visual);
         var surface = SurfaceFor(key.Type, key.Damage, visual);
+        if (key.Type == "rock" && surface.Texture is { } rockPath)
+        {
+            canvas.DrawTextureRect(GetTexture(TerrainCatalog.PlainGrass), tile, false);
+            Rect2 available = rockArea ?? tile;
+            if (!available.HasArea()) return;
+            var texture = GetTexture(rockPath);
+            Vector2 extent = texture.GetSize();
+            Vector2 size = extent * Mathf.Min(available.Size.X / extent.X, available.Size.Y / extent.Y);
+            canvas.DrawTextureRect(texture, new Rect2(available.GetCenter() - size / 2, size), false);
+            return;
+        }
         Color tint = surface.Tint ? Weathered : Colors.White;
         if (surface.Texture is { } path)
         {

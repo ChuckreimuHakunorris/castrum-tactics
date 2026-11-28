@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BOARD = ROOT / "Assets/Sprites/Board"
 EVIDENCE = ROOT / "Documentation/assets/10c1-damage-rocks"
 SIZE = 128
-EXTENT = 112
+PREVIEW_EXTENT = 122
 LANCZOS = Image.Resampling.LANCZOS
 SOURCES = {
     "grass_damage_1.png": ((1254, 1254), "456e1f54a852c0bb4473dfc2b5b3db3783e57da93fb1286dfaccf13881592569"),
@@ -63,32 +63,34 @@ def isolate_rock(image):
     alpha = image.getchannel("A").point([0] * 8 + list(range(8, 256)))
     image.putalpha(alpha)
     image = image.crop(alpha.getbbox())
-    size = tuple(round(side * EXTENT / max(image.size)) for side in image.size)
+    size = tuple(round(side * SIZE / max(image.size)) for side in image.size)
     sprite = image.resize(size, LANCZOS)
     sprite.putalpha(sprite.getchannel("A").point([0] * 4 + list(range(4, 256))))
-    offset = tuple((SIZE - side) // 2 for side in size)
-    canvas = Image.new("RGBA", (SIZE, SIZE))
-    canvas.alpha_composite(sprite, offset)
-    return canvas, size
+    return sprite.crop(sprite.getchannel("A").getbbox())
 
 
 def produce(directory):
     files = {}
+    composites = []
     grass = Image.open(BOARD / "grass_base_01.png").convert("RGBA")
     for level in range(1, 4):
         key = f"grass_damage_{level}.png"
         files[BOARD / key] = damage_texture(approved(directory, key), level)
     for index in range(1, 5):
         rock = f"rock_{index:02}"
-        isolated, dimensions = isolate_rock(approved(directory, rock + ".png"))
+        sprite = isolate_rock(approved(directory, rock + ".png"))
+        files[BOARD / f"{rock}-formation.png"] = sprite
+        dimensions = tuple(round(side * PREVIEW_EXTENT / max(sprite.size)) for side in sprite.size)
+        isolated = Image.new("RGBA", (SIZE, SIZE))
+        isolated.alpha_composite(sprite.resize(dimensions, LANCZOS), tuple((SIZE - side) // 2 for side in dimensions))
         composite = Image.alpha_composite(grass, isolated).convert("RGB")
         transparent = np.asarray(isolated)[..., 3] == 0
         if not np.array_equal(np.asarray(composite)[transparent], np.asarray(grass)[..., :3][transparent]):
             raise ValueError(f"{rock}: grass pixels changed outside the visible formation")
         files[EVIDENCE / "isolated" / f"{rock}.png"] = isolated
-        files[BOARD / f"{rock}-on-grass.png"] = composite
-        print(f"{rock}: {dimensions[0]} × {dimensions[1]} on {SIZE} × {SIZE}")
-    return grass, files
+        composites.append(composite)
+        print(f"{rock}: {sprite.width} × {sprite.height} production formation")
+    return grass, files, composites
 
 
 def tint_piece(key):
@@ -99,7 +101,7 @@ def tint_piece(key):
     return Image.fromarray(pixels)
 
 
-def previews(grass, files):
+def previews(grass, files, rocks):
     margin = 12
     damage = [grass.convert("RGB"), *(files[BOARD / f"grass_damage_{i}.png"] for i in range(1, 4))]
     pieces = [None, tint_piece("knight"), tint_piece("castle"), Image.open(BOARD / "grave.png").convert("RGBA")]
@@ -117,7 +119,6 @@ def previews(grass, files):
                 sheet.paste(sprite, (x + inset, y + 17 + inset), sprite)
     sheet.save(EVIDENCE / "damage-stages.png")
 
-    rocks = [files[BOARD / f"rock_{i:02}-on-grass.png"] for i in range(1, 5)]
     pebbles = Image.open(BOARD / "grass-accent-pebbles.png").convert("RGBA").resize((49, 36), LANCZOS)
     pebble_tile = grass.copy()
     pebble_tile.alpha_composite(pebbles, ((SIZE - 49) // 2, (SIZE - 36) // 2))
@@ -141,7 +142,7 @@ def main():
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--previews", action="store_true")
     args = parser.parse_args()
-    grass, files = produce(args.sources)
+    grass, files, composites = produce(args.sources)
     for path, image in files.items():
         if args.check:
             with Image.open(path) as existing:
@@ -155,7 +156,7 @@ def main():
             path.parent.mkdir(parents=True, exist_ok=True)
             image.save(path, optimize=True)
     if args.previews:
-        previews(grass, files)
+        previews(grass, files, composites)
     print("Verified source hashes, damage seams and interiors, rock transparency and identical underlying grass.")
 
 

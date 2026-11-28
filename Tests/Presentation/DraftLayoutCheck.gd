@@ -350,7 +350,7 @@ func check_map_selection() -> void:
 	var selected_rock := str(preview.call("GetVisualBase", 2, 2))
 	dialog.get_ok_button().pressed.emit()
 	await settle()
-	expect(selected_rock.begins_with("rock_") and str(board.call("ReadTerrainTexture", 2, 2)).ends_with(selected_rock + "-on-grass.png"),
+	expect(selected_rock.begins_with("rock_") and str(board.call("ReadTerrainTexture", 2, 2)).ends_with(selected_rock + "-formation.png"),
 		"A seeded rock changed between the map preview and the match.")
 	expect(active_map.text == "Granite Orchard — 12 × 10" and badge.text == "Classic",
 		"The explicit map did not replace the startup override or preserve Classic.")
@@ -373,7 +373,7 @@ func check_map_selection() -> void:
 	await settle()
 	expect(active_map.text == "Granite Orchard — 12 × 10" and badge.text == "Classic" and
 		game.get_node("%Phase").text == "Draft · Round 1", "Restart Draft lost the chosen battlefield or Classic.")
-	expect(str(board.call("ReadTerrainTexture", 2, 2)).ends_with(selected_rock + "-on-grass.png"),
+	expect(str(board.call("ReadTerrainTexture", 2, 2)).ends_with(selected_rock + "-formation.png"),
 		"Restart Draft changed the seeded rock from the match and preview.")
 	click(new_match.get_global_rect().get_center())
 	await settle()
@@ -507,7 +507,7 @@ func check_board_extremes() -> void:
 			expect(submit.text == "Revise selection", "Large-board main submission did not enter the waiting state.")
 			await play(board, two, submit, sample[2], dimensions)
 			expect(phase.text in ["Main · Turn 2", "Match complete"], "Large-board main turn did not resolve.")
-			expect(rock.ends_with("-on-grass.png") and board.call("ReadTerrainTexture", 2, 2) == rock,
+			expect(rock.ends_with("-formation.png") and board.call("ReadTerrainTexture", 2, 2) == rock,
 				"A seeded rock changed across board updates or resize.")
 			await capture("10c-large-landscape")
 			if not OS.get_environment("CASTRUM_M8B_SCREENSHOTS").is_empty():

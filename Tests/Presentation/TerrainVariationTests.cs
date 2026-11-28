@@ -138,7 +138,7 @@ public sealed class TerrainVariationTests
             var art = pool.Select(seed, position);
             Assert.Equal(first[position], art);
             Assert.Null(art.Accent);
-            Assert.EndsWith($"{art.Base.Id}-on-grass.png", art.Base.Texture);
+            Assert.EndsWith($"{art.Base.Id}-formation.png", art.Base.Texture);
         }
     }
 

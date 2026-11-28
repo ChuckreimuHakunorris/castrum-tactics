@@ -50,7 +50,7 @@ Connected castles use five approved graphics. Seven configurations share two sou
 
 Grass damage uses complete replacement textures. Warm dirt gives way to dark cracked dirt, then purple broken ground with skull and bones. Damaged grass hides ordinary accents and retains its healthy appearance for restoration. Sand, snow and bridges keep their existing four display tiers. One, two or three outlined pale marks indicate damage on empty playable cells or beneath knights. Intact and inaccessible cells, castles and graves have no marks. Damage shows wherever occupying artwork leaves terrain exposed. [Damage and rock review](BoardArtVerification.md#10c1--approved-grass-damage-and-rock-artwork)
 
-Ordinary inaccessible rocks use four centered formations on the same tuft-free grass used by playable ground. Each formation fills about 87.5% of the tile width so it reads distinctly from decorative pebbles. The grass backdrop has no effect on whether the cell is playable.
+Ordinary inaccessible rocks use four centered formations on the same tuft-free grass used by playable ground. Each formation fills the available space inside the grid while keeping its original proportions. The grass backdrop has no effect on whether the cell is playable.
 
 The earlier ImageGen artwork under `Assets/Sprites/Terrain`, `Assets/Sprites/Units` and `Assets/Sprites/Objects` remains available as historical material. The old 32 × 32 and nearest-neighbor targets describe that era.
 

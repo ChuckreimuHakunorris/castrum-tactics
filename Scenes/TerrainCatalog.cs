@@ -10,7 +10,7 @@ internal static class TerrainCatalog
     internal const int FullHealth = 3;
     internal const int DefaultPoolVersion = 1;
     internal const string PlainGrass = AssetDirectory + "grass_base_01.png";
-    internal const string PlainRock = AssetDirectory + "rock_01-on-grass.png";
+    internal const string PlainRock = AssetDirectory + "rock_01-formation.png";
 
     // Keep published pools intact. New artwork can opt in through a new ID.
     private static readonly IReadOnlyDictionary<(string Terrain, int Version), TerrainVisualPool> VariationPools =
@@ -26,8 +26,8 @@ internal static class TerrainCatalog
                  new("pebbles", AssetDirectory + "grass-accent-pebbles.png", 10, ["grass_base_01"],
                      0.38f, 94f / 128, 0.65f, 1, 0.2f, 0.2f, AllowMirror: true)]),
             [("rock", 1)] = new("rock", 1,
-                [new("rock_01", PlainRock), new("rock_02", AssetDirectory + "rock_02-on-grass.png"),
-                 new("rock_03", AssetDirectory + "rock_03-on-grass.png"), new("rock_04", AssetDirectory + "rock_04-on-grass.png")], []),
+                [new("rock_01", PlainRock), new("rock_02", AssetDirectory + "rock_02-formation.png"),
+                 new("rock_03", AssetDirectory + "rock_03-formation.png"), new("rock_04", AssetDirectory + "rock_04-formation.png")], []),
         };
 
     internal static TerrainVisualPool? VariationPool(string terrain, int version) =>
