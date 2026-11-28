@@ -71,13 +71,15 @@ public partial class BoardRenderer : Control
     /// <param name="territory">The territory analysis for the same snapshot, or null during the opening draft.</param>
     /// <exception cref="ArgumentNullException"><paramref name="board"/> is null.</exception>
     public void SetBoard(BoardState board, IEnumerable<BoardPosition>? eligiblePositions = null, TerritoryAnalysis? territory = null)
-        => SetMatchBoard(board, eligiblePositions, [], territory, PlayerId.PlayerOne);
+    {
+        if (_visuals is null && !ReferenceEquals(_board, board)) _anonymousVisuals = null;
+        SetMatchBoard(board, eligiblePositions, [], territory, PlayerId.PlayerOne);
+    }
 
     internal void SetVisuals(BoardVisuals? visuals)
     {
         _visuals = visuals;
-        if (visuals is null && _board is { } board && _anonymousVisuals is null)
-            _anonymousVisuals = BoardVisuals.Anonymous(board.Width, board.Height);
+        _anonymousVisuals = null;
         QueueRedraw();
     }
 
@@ -93,7 +95,7 @@ public partial class BoardRenderer : Control
         bool dimensionsChanged = _board is not { } previous || previous.Width != board.Width || previous.Height != board.Height;
         if (dimensionsChanged) _anonymousVisuals = null;
         if (_visuals is null && _anonymousVisuals is null)
-            _anonymousVisuals = BoardVisuals.Anonymous(board.Width, board.Height);
+            _anonymousVisuals = BoardVisuals.Anonymous(board);
         _board = board;
         _territory = territory;
         ApplyLegalMaterial();
@@ -305,6 +307,14 @@ public partial class BoardRenderer : Control
 
     private string ReadTerrainVariation(int x, int y) =>
         (_visuals ?? _anonymousVisuals)?.At(new BoardPosition(x, y)).Appearance?.ToString() ?? "";
+
+    private string ReadTerrainTexture(int x, int y)
+    {
+        var position = new BoardPosition(x, y);
+        return _board is { } board
+            ? BoardTerrainArt.GetTexturePath(board.GetCell(position), (_visuals ?? _anonymousVisuals)?.At(position) ?? default)
+            : "";
+    }
 
     private string[] ReadTerrainCatalogPaths() => TerrainCatalog.Types
         .SelectMany(pair => pair.Value.Variants.SelectMany(variant =>

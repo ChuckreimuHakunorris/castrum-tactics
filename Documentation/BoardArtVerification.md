@@ -1,5 +1,33 @@
 # Board art verification
 
+## 10C.1 · Approved grass damage and rock artwork
+
+Grass damage and inaccessible rocks are implemented and await owner in-game acceptance. The asset processor checks all seven approved originals before processing them.
+
+| Source | Pixels | SHA-256 |
+| --- | --- | --- |
+| `grass_damage_1.png` | 1254 × 1254 | `456e1f54a852c0bb4473dfc2b5b3db3783e57da93fb1286dfaccf13881592569` |
+| `grass_damage_2.png` | 1254 × 1254 | `d1b35fb8c60787e924de142b2fcc14d8eaaa481d5ce7c2eba5aa3220806a0917` |
+| `grass_damage_3.png` | 1254 × 1254 | `b8ed3ff6ea6b02df6ef43eb69c197e64f8d4a92e8e90310b17845e7c2008fd27` |
+| `rock_01.png` | 1536 × 1024 | `a644d8d7c1dd73051de09352047bae4a6ed39e7311cd678dfaec2639096b31c6` |
+| `rock_02.png` | 1536 × 1024 | `3387cfdce687bb003fce2b2e1b55a34507e8387e26c63702280e831858d2045a` |
+| `rock_03.png` | 1536 × 1024 | `fcbc10d68c152dfd5da93446ed889ded259a19b28bedb3e5bc430f21fad935cb` |
+| `rock_04.png` | 1536 × 1024 | `bcd9e185b2c85212c7914c76c7e821eec9a47ffca74599ad8c2938341c5d9396` |
+
+Intact grass uses the seeded healthy base. Health 2, 1 and 0 select the corresponding complete `grass_damage_1.png`, `grass_damage_2.png` and `grass_damage_3.png` tile. Lanczos reduces the opaque art to 128 × 128. Removal of an eight-source-pixel frame on damage 3 keeps the illustration flush to the tile. Independent cosine feathers match opposite borders across five texels for levels 1 and 2, and three texels for level 3. The resized interiors and the skull and bone details remain visible. Each stage tiles against itself. Adjacent stages retain their distinct colors and detail.
+
+The rock originals contain faint disconnected alpha outside the formations. The processor clears alpha below 8 before trimming, then clears alpha below 4 after resampling. It retains the dark outlines and centers the four silhouettes at 112 × 90, 112 × 90, 112 × 94 and 112 × 95 on transparent 128 × 128 canvases. The `rock_01-on-grass.png` through `rock_04-on-grass.png` production tiles composite these onto the existing `grass_base_01.png`. The generator compares the grass pixels outside each silhouette with that approved texture. The [isolated formations](assets/10c1-damage-rocks/isolated/rock_01.png) are retained with the review assets. Production textures use lossless, linear filtering without mipmaps.
+
+```powershell
+python -m pip install Pillow==10.3.0 numpy==1.26.4
+$sources = 'D:\Game Projects\Files\Assets'
+python scripts/art/build-damage-rocks.py $sources --previews
+# Import in Godot before validating new import settings.
+python scripts/art/build-damage-rocks.py $sources --check
+```
+
+[Damage stages with each occupant](assets/10c1-damage-rocks/damage-stages.png) · [Rock assembly and pebble comparison](assets/10c1-damage-rocks/rock-assemblies.png) · [Presentation rules and legacy mapping](VisualArchitecture.md#deterministic-terrain-variation)
+
 ## 10C.1e.1 · Approved grass artwork
 
 Grass variation is implemented and awaits owner in-game acceptance. Sand, snow and the final ground damage art remain future work. The generator verifies the approved source bytes before reading the artwork.
