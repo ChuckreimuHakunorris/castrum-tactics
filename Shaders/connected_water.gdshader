@@ -1,0 +1,69 @@
+shader_type canvas_item;
+render_mode unshaded;
+
+uniform sampler2D shore_distance : filter_linear, repeat_disable;
+uniform vec2 board_size = vec2(1.0);
+uniform vec4 shallow_color : source_color = vec4(0.07, 0.76, 0.94, 1.0);
+uniform vec4 deep_color : source_color = vec4(0.08, 0.38, 0.72, 1.0);
+uniform float min_opacity = 0.54;
+uniform float max_opacity = 0.76;
+uniform float depth_falloff = 2.5;
+uniform float ripple_scale = 7.0;
+uniform float ripple_amplitude = 0.022;
+uniform float ripple_speed = 0.62;
+uniform float reflection_intensity = 0.032;
+uniform float lapping_amplitude = 0.075;
+uniform float lapping_speed = 0.84;
+uniform float wet_bank_width = 0.24;
+uniform float refraction_intensity = 0.0;
+uniform float caustic_intensity = 0.0;
+uniform bool animation_enabled = true;
+uniform bool water_enabled = true;
+
+varying vec2 field_uv;
+
+void vertex() {
+    // Vertex colors carry map coordinates independently of the atlas tile and viewport.
+    field_uv = COLOR.rg;
+}
+
+void fragment() {
+    vec4 artwork = texture(TEXTURE, UV);
+    vec3 result = artwork.rgb;
+    if (water_enabled) {
+        vec2 p = field_uv * board_size;
+        float time = animation_enabled ? TIME : 0.0;
+        float depth = 1.0 - exp(-texture(shore_distance, field_uv).r * depth_falloff);
+        float lap = lapping_amplitude * sin(dot(p, vec2(3.2, -2.5)) + time * lapping_speed);
+        // Only the soft portion of the approved alpha contour can be wetted.
+        float water = 1.0 - smoothstep(0.11 + lap, 0.11 + wet_bank_width + lap, artwork.a);
+        vec3 sediment = artwork.rgb;
+        if (refraction_intensity > 0.0 && artwork.a < 0.06) {
+            vec2 atlas_size = vec2(textureSize(TEXTURE, 0));
+            vec2 local = mod(UV * atlas_size - 2.0, 132.0) / 128.0;
+            vec2 edge = min(local, 1.0 - local);
+            float taper = smoothstep(0.0, 0.10, min(edge.x, edge.y));
+            vec2 wave = vec2(sin(p.y * 8.0 + time), cos(p.x * 7.0 - time * 0.8));
+            vec2 delta = wave * (128.0 / atlas_size) * refraction_intensity
+                * taper * (1.0 - 0.45 * depth);
+            vec4 shifted = texture(TEXTURE, UV + delta);
+            sediment = mix(sediment, shifted.rgb, 1.0 - smoothstep(0.0, 0.08, shifted.a));
+        }
+        vec2 phase = p * ripple_scale;
+        float drift = time * ripple_speed;
+        float ripple = sin(phase.x + 0.65 * phase.y + sin(phase.y * 0.7 - drift) * 0.9 + drift);
+        float fleck = pow(max(0.0, sin(phase.y * 1.3 - phase.x * 0.8 - drift * 0.81) * ripple), 5.0);
+        if (caustic_intensity > 0.0) {
+            float bands = sin(phase.x * 1.9 + sin(phase.y * 1.4 + drift))
+                * sin(phase.y * 1.5 - sin(phase.x * 1.1 - drift * 0.7));
+            sediment += vec3(0.76, 0.92, 1.0) * pow(max(bands, 0.0), 4.0) * caustic_intensity * (1.0 - depth);
+        }
+        vec3 tint = mix(shallow_color.rgb, deep_color.rgb, depth);
+        vec3 surface = mix(sediment, tint, mix(min_opacity, max_opacity, depth));
+        surface += vec3(0.66, 0.88, 1.0) * (ripple * ripple_amplitude + fleck * reflection_intensity);
+        float rim = 1.0 - smoothstep(0.025, 0.15, abs(artwork.a - (0.19 + lap)));
+        surface += vec3(0.40, 0.82, 0.86) * rim * abs(lapping_amplitude) * 0.56;
+        result = mix(artwork.rgb, surface, water);
+    }
+    COLOR = vec4(result, 1.0);
+}

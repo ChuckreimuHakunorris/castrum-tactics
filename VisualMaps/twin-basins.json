@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "width": 10,
+  "height": 10,
+  "tiles": [
+    {"x": 4, "y": 0, "terrain": "river"},
+    {"x": 5, "y": 0, "terrain": "river"},
+    {"x": 4, "y": 1, "terrain": "river"},
+    {"x": 5, "y": 1, "terrain": "river"},
+    {"x": 4, "y": 2, "terrain": "river"},
+    {"x": 5, "y": 2, "terrain": "river"},
+    {"x": 4, "y": 3, "terrain": "river"},
+    {"x": 5, "y": 3, "terrain": "river"},
+    {"x": 0, "y": 4, "terrain": "lake"},
+    {"x": 1, "y": 4, "terrain": "lake"},
+    {"x": 0, "y": 5, "terrain": "lake"},
+    {"x": 1, "y": 5, "terrain": "lake"},
+    {"x": 4, "y": 6, "terrain": "river"},
+    {"x": 5, "y": 6, "terrain": "river"},
+    {"x": 4, "y": 7, "terrain": "river"},
+    {"x": 5, "y": 7, "terrain": "river"},
+    {"x": 4, "y": 8, "terrain": "river"},
+    {"x": 5, "y": 8, "terrain": "river"},
+    {"x": 4, "y": 9, "terrain": "river"},
+    {"x": 5, "y": 9, "terrain": "river"}
+  ]
+}

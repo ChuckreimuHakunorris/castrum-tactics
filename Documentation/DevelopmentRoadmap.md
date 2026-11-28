@@ -24,7 +24,7 @@
 
 ## Current
 
-**10C.1a–10C.1d**, **10C.1e.1**, grass damage and inaccessible rock artwork are implemented and await owner in-game acceptance. The remaining terrain reviews follow the owner’s revised order based on representation and gameplay visibility. Sand and snow remain open. Then follow 10C.2 rendering optimization, 10D Android zoom and panning, 10E animation and feedback, and 10F curated battlefield beautification. [Damage and rock review](BoardArtVerification.md#10c1--approved-grass-damage-and-rock-artwork) · [Artwork priority](VisualDevelopmentRoadmap.md#environmental-artwork-priority)
+**10C.1a–10C.1d**, **10C.1e.1**, grass damage and inaccessible rocks, and **10C.1g** unified water are implemented and await owner in-game acceptance. Water-specific animation is included in 10C.1g. Forests are the next environmental artwork family in the owner’s revised order. Sand and snow remain open. Then follow 10C.2 rendering optimization, 10D Android zoom and panning, 10E animation and feedback, and 10F curated battlefield beautification. [Connected water review](BoardArtVerification.md#10c1g--connected-water) · [Artwork priority](VisualDevelopmentRoadmap.md#environmental-artwork-priority)
 
 ## Planned
 

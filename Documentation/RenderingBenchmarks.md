@@ -118,6 +118,29 @@ The request is a single JSON object. `schemaVersion` defaults to 1. A request ca
 
 The three motion overrides are optional and take precedence over `reduceMotion` independently. Opposing targets default to on. The knobs affect the benchmark only. Normal pacing keeps current engine settings. Uncapped pacing requests a zero FPS cap and disabled V-Sync, and the results include the operating values as reported by Godot. A compositor, driver or Android surface may still pace presentation. Match window size, viewport, refresh and recorded engine settings before interpreting an uncapped result.
 
+## Connected water comparisons
+
+Water review uses opt-in cases with the same version 2 runner. Its original scenarios, default case lists and raw historical results retain their existing definitions. Add `cases` and `waterEffects` to the request for a controlled comparison.
+
+| Case | Battlefield | Water configuration |
+| --- | --- | --- |
+| `water-dry` | Open Meadow | Dry control |
+| `water-river` | Great Divide | Narrow river and two bridges |
+| `water-lake` | Blockhouse | Open lake with a deeper center |
+| `water-corners` | Island Keep | Inner and outer banks |
+| `water-heavy` | Twin Basins | Two channels and a separate pool |
+
+| Preset | `waterEffects` | Effects |
+| --- | --- | --- |
+| A | `static` | Still water with depth |
+| B | `ripples` | Animation and shifting highlights |
+| C | `lapping` | B plus lapping, the ordinary gameplay default |
+| D | `refraction` | C plus submerged refraction |
+| E | `caustics` | C plus shallow light patterns |
+| F | `all` | C plus both optical effects |
+
+Use identical windows and ordinary presentation settings for each pass. The five cases advance through the opening during setup and leave the Main board stationary through sampling. Compare the raw frame intervals, monitored canvas counts, memory counters and allocation deltas. The ordinary Quick profile still exercises turn resolution and sprite synchronization. Match effective pacing with the recorded display settings. [Water art and animation](BoardArtVerification.md#10c1g--connected-water)
+
 ## Output and metric definitions
 
 The app consumes `user://render-benchmark.json` once and moves it into `user://render-benchmarks/<run>/request.json`. Normal launches skip the collector when there is no request. The runner writes `run.json` with status, platform, adapter, OS, build, effective request and an index of completed cases. Each completed repetition gets its own JSON file and summary line. `invalid` includes the failure reason. If the process is killed, `running` marks an unfinished run and completed repetition files remain readable. Resize, orientation change or loss of focus during measurement invalidates the active run. The 1,000,000-sample buffer limit also invalidates a run rather than silently truncating it.
