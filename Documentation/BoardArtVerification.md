@@ -13,7 +13,7 @@ The terrain and animation are implemented and await owner visual acceptance. Riv
 | `shore_corner_outer_NE.png` | 810 × 810 | `bd3d2f11f1021b2e9d04bff347fdff69657d6ac38f33d29a0ef19bd218474d43` |
 | `shore_corner_inner_NE.png` | 1254 × 1254 | `7a1771ac7ed2de3311462d06a176da2602b9327248a42deea5eea1e988f67fc2` |
 
-Resample the bed to 128 × 128 and match the opposite edges with six-texel cosine feathers. Keep the resampled interior pixel-for-pixel. Trim the north strip to its usable 812 × 233 region and resample it to 128 × 27 including its feather. Keep the approved northeast outer bend, extend its short east run with the rotated approved straight strip and feather adjoining segments. Isolate the inner corner as a 24 × 24 insert and align its first four texels to the neighboring edge profiles. Rotation supplies the remaining orientations. Disjoint quadrants and premultiplied-alpha assembly keep the joined contours consistent. The generator checks the full adjoining atlas edge on all 256 neighborhoods and the nominal opacity width. The original files remain with the owner. [Source and corrected components](assets/10c1g/water-source-comparison.png) · [3 × 3 dry bed repeat](assets/10c1g/waterbed-repeat.png) · [All 47 shoreline shapes](assets/10c1g/water-topology.png)
+Resample the bed to 128 × 128 and match the opposite edges with six-texel cosine feathers. Keep the resampled interior pixel-for-pixel. Trim the north strip to its usable 812 × 233 region and resample it to 128 × 27 including its feather. Normalize the northeast bend crop to a 64 × 64 quadrant, extend its short east run with the rotated approved straight strip and feather adjoining segments. Isolate the inner corner as a 24 × 24 insert and align its first four texels to the neighboring edge profiles. Rotation supplies the remaining orientations. Disjoint quadrants and premultiplied-alpha assembly keep the joined contours consistent. The generator checks the full adjoining atlas edge on all 256 neighborhoods. The straight strip's median width at 90% opacity is 19 texels, or 14.8% of a tile. The original files remain with the owner. [Source and corrected components](assets/10c1g/water-source-comparison.png) · [3 × 3 dry bed repeat](assets/10c1g/waterbed-repeat.png) · [All 47 shoreline shapes](assets/10c1g/water-topology.png)
 
 `Assets/Sprites/Board/Water` contains the 1056 × 792 `water-atlas.png` and `water-static.png`. The first packs bed and bank in RGB and the bank coverage in alpha. Two replicated texels separate each 128 × 128 slot from adjacent artwork. The second bakes a still water tint with the same shore geometry. Imports are lossless, with linear filtering and mipmaps disabled. Disable transparent-RGB repair for the shader atlas to preserve the bed stored beneath zero bank alpha. The eight 128 × 128 `bridge-{ew,ns}[-{1,2,3}].png` textures keep the existing decks and damage markings. Extraction trims only the baked background outside the board-facing timber area at pixels 29 through 98 on the narrow axis.
 
@@ -22,6 +22,8 @@ python scripts/art/build-water.py "$APPROVED_ASSET_DIRECTORY"
 python scripts/art/build-water.py "$APPROVED_ASSET_DIRECTORY" --check
 python scripts/art/build-water.py "$APPROVED_ASSET_DIRECTORY" --check --previews
 ```
+
+The checked production assets were generated with Pillow 10.3.0 and NumPy 1.26.4.
 
 ### Shader controls
 
@@ -52,6 +54,13 @@ Coordinates below are zero-based. Only entries in the visual sidecars changed. T
 | Crownfall Basin | 13 | Existing winding channel across columns 5–7 in rows 3–6, a western pool and the isolated pond at (2, 8). |
 
 The native Compatibility captures cover all six boards at 900 × 650, three boards at 460 × 820, the same geometry in the picker, and optional effects at a fixed viewport. The animations are captured from the running renderer. Sampled pixels on the Great Divide bridge deck and neighboring land stayed identical across both recordings while the channel changed. [River comparisons](assets/10c1g/water-review-rivers.png) · [Basin comparisons](assets/10c1g/water-review-basins.png) · [Portrait layouts](assets/10c1g/water-review-portrait.png) · [Default animation](assets/10c1g/water-motion-default.gif) · [All effects animation](assets/10c1g/water-motion-all-effects.gif)
+
+### Engineering verification
+
+- All 471 automated tests passed, including the normalized shoreline masks, bridge axes, visual depth, and map and visual-seed parity. Both existing Godot presentation regressions passed. The seeded Classic CPU match ended 11–12 after 30 Main turns.
+- The native Windows Compatibility smoke drew the shader, stationary water, dry bed and baked fallback. It also confirmed identical map-picker shore selection and independent optical toggles. The Windows debug export completed all nine performance runs on the GTX 1060.
+- The Android ARM64 debug export contains the same Compatibility shader and all five new sidecars. The APK verifies with Signature Scheme v2, 16 KiB ZIP alignment, package ID `com.castrumtactics.prototype` and the same signer as the preceding artwork APK. Gradle completed and the Godot console wrapper stalled during shutdown after the APK was written. Physical Android shader and animation checks remain pending.
+- Asset regeneration reproduced all ten production PNGs, and all 96 protected historical files passed checksum verification. The canonical map files, gameplay code, CPU code and previously approved production artwork matched the base revision.
 
 On Windows, launch the debug export and choose Great Divide in New Match to inspect the two crossings. Check Island Keep for inner corners and Blockhouse for the depth change toward the center. The signed ARM64 Android debug build uses the same maps, material and package ID. Use the [existing update script](PlatformVerification.md) and repeat those maps in portrait and landscape for owner review. [Water performance procedure](RenderingBenchmarks.md#connected-water-comparisons)
 

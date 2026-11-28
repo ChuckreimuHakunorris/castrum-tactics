@@ -139,7 +139,58 @@ Water review uses opt-in cases with the same version 2 runner. Its original scen
 | E | `caustics` | C plus shallow light patterns |
 | F | `all` | C plus both optical effects |
 
-Use identical windows and ordinary presentation settings for each pass. The five cases advance through the opening during setup and leave the Main board stationary through sampling. Compare the raw frame intervals, monitored canvas counts, memory counters and allocation deltas. The ordinary Quick profile still exercises turn resolution and sprite synchronization. Match effective pacing with the recorded display settings. [Water art and animation](BoardArtVerification.md#10c1g--connected-water)
+Use identical windows and ordinary presentation settings for each pass. The five cases advance through a Classic opening during setup and leave the Main board stationary through sampling. Compare the raw frame intervals, monitored canvas counts, memory counters and allocation deltas. The ordinary Quick profile still exercises turn resolution and sprite synchronization. Match effective pacing with the recorded display settings. [Water art and animation](BoardArtVerification.md#10c1g--connected-water)
+
+### 10C.1g native Windows verification
+
+The Windows debug export was built from `e0cd29b679a6e52dc83e828d6b7ad16ec7db7cf3`. It ran on Windows 10 build 19045 with an Intel Core i5-7500 and NVIDIA GeForce GTX 1060 3 GB, using Godot 4.7.2 .NET and OpenGL Compatibility. Each case ran once with 2 seconds of warm-up and 4 seconds of sampling, seed 42, ordinary presentation, detailed counters, and CPU diagnostics and viewport timing disabled. Windows reported a 900 × 650 client, a 553 × 400 logical viewport and a 1465 × 1057 render texture. Those reported texture dimensions leave the physical framebuffer workload unresolved. Normal pacing reported V-Sync enabled at 59.973 Hz.
+
+| Quick case | FPS | Median / P95 / P99 frame ms | Median draws / objects / nodes | Texture estimate MiB | Managed allocation delta | Sprite sync P95 ms |
+| --- | ---: | --- | --- | ---: | ---: | ---: |
+| Small | 59.97 | 16.68 / 16.82 / 16.94 | 69 / 241 / 188 | 6.53 | 0 B | — |
+| Scripted turns | 59.97 | 16.67 / 17.69 / 18.45 | 83 / 267 / 199 | 6.70 | 155,616 B | 9.46 (11 events) |
+| Monster | 59.97 | 16.67 / 17.29 / 17.72 | 201 / 446 / 206 | 11.37 | 11,569,400 B | 0.44 (11 events) |
+
+Quick recorded zero intervals over 33.33 ms across 718 samples. The dynamic rows include gameplay and instrumentation and provide short smoke comparisons for sprite synchronization. A four-second sample with 11 synchronization events provides limited precision on tail latency.
+
+#### Water effects at normal pacing
+
+Each terrain entry gives FPS / P95 frame interval in ms. Median intervals across all 30 cases were 16.67–16.68 ms. No interval exceeded 33.33 ms across 7,176 samples.
+
+| Effects | Dry | River | Lake | Complex corners | Water-heavy | Worst P99 ms across cases |
+| --- | --- | --- | --- | --- | --- | ---: |
+| A · Static | 59.97 / 16.85 | 59.86 / 16.81 | 59.97 / 16.82 | 59.97 / 16.82 | 59.97 / 16.79 | 16.99 |
+| B · Ripples | 59.97 / 16.81 | 59.97 / 16.81 | 59.97 / 16.81 | 59.97 / 16.82 | 59.97 / 16.81 | 17.00 |
+| C · Lapping | 59.97 / 16.84 | 59.97 / 16.81 | 59.99 / 16.82 | 59.97 / 16.81 | 59.97 / 16.80 | 16.94 |
+| D · Refraction | 59.97 / 16.79 | 59.97 / 16.78 | 59.97 / 16.79 | 59.97 / 16.78 | 59.97 / 16.80 | 16.92 |
+| E · Caustics | 59.97 / 16.83 | 59.87 / 16.81 | 59.97 / 16.81 | 59.97 / 16.79 | 59.97 / 16.79 | 17.45 |
+| F · All effects | 59.97 / 16.85 | 59.97 / 16.79 | 59.97 / 16.78 | 59.97 / 16.79 | 59.97 / 16.78 | 16.95 |
+
+Median counters were identical for each map across all six presets. The engine's texture estimate includes assets cached by earlier cases. Dry Open Meadow has different board dimensions and art, so its total counts cannot isolate the water shader's cost.
+
+| Case | Median draws | Median objects | Median nodes | Texture estimate MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Dry | 57 | 219 | 186 | 5.86 |
+| River | 187 | 395 | 191 | 10.55 |
+| Lake | 77 | 257 | 191 | 10.59 |
+| Complex corners | 117 | 292 | 191 | 10.66 |
+| Water-heavy | 125 | 328 | 193 | 10.87 |
+
+The 24 wet cases recorded zero process-wide managed allocation deltas during sampling. Two dry cases recorded 8,200 B each, and four recorded zero. The start and end board digests matched and no sprite synchronization events occurred in the stationary matrix. The renderer builds terrain geometry and depth during setup, then Godot advances the shader using engine time. These results cover stationary animation and short windows. They leave allocation during terrain replacement and GPU execution times to separate measurements.
+
+#### Uncapped throughput
+
+The runner reported V-Sync disabled and an engine cap of zero, with the same client and viewport dimensions. FPS here counts render callbacks per second. Display refresh and isolated GPU time require separate measurements.
+
+| Case | Static FPS | Static median / P95 / P99 ms | All-effects FPS | All-effects median / P95 / P99 ms |
+| --- | ---: | --- | ---: | --- |
+| Dry | 1836.44 | 0.53 / 0.64 / 0.74 | 1809.54 | 0.54 / 0.66 / 0.77 |
+| River | 1015.62 | 0.96 / 1.15 / 1.29 | 961.98 | 0.99 / 1.28 / 1.41 |
+| Lake | 1234.13 | 0.78 / 0.97 / 2.66 | 1457.38 | 0.67 / 0.84 / 0.94 |
+| Complex corners | 1308.62 | 0.75 / 0.88 / 1.00 | 1310.18 | 0.75 / 0.87 / 1.00 |
+| Water-heavy | 1243.41 | 0.79 / 0.94 / 1.07 | 1254.82 | 0.78 / 0.91 / 1.03 |
+
+Canvas counts, node counts and texture estimates matched the normal-pacing totals. Allocation estimates ranged from 553,392 to 1,299,408 B per case. The uncapped sampler preallocates 1,441 frame records for four seconds and grows its buffer as needed. The common 553,392 B delta matches two capacity increases for the 64-byte frame records, and the runs with more than 5,764 samples needed an additional increase. One short pass per preset leaves GPU cost and small differences, including the faster all-effects lake result, unresolved. Physical Android shader runtime, rendering performance, sustained thermals and battery use remain to be checked on the device.
 
 ## Output and metric definitions
 
