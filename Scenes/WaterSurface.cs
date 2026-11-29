@@ -35,6 +35,9 @@ internal sealed class WaterSurface
     private WaterMode _mode;
     private bool _motion = true;
     private IReadOnlyDictionary<string, Variant>? _tuning;
+    private WaterReflections? _reflections;
+
+    internal int ReflectionCount => _reflections?.Count ?? 0;
 
     internal Shader? ActiveShader => _canvas.Material is ShaderMaterial ? _shader : null;
 
@@ -53,6 +56,7 @@ internal sealed class WaterSurface
         if (_geometry is { } geometry)
         {
             _material.Shader = _shader;
+            _material.SetShaderParameter("has_reflection_sources", false);
             _material.SetShaderParameter("shore_distance", geometry.Depth);
             _material.SetShaderParameter("board_size", new Vector2(layout.Width, layout.Height));
         }
@@ -61,6 +65,15 @@ internal sealed class WaterSurface
     }
 
     internal void Hide() => _canvas.Hide();
+
+    internal void SetReflectionRendering(bool enabled) => _material.SetShaderParameter("object_reflections_enabled", enabled);
+
+    internal void SetReflections(WaterLayout layout, List<WaterReflection> sources)
+    {
+        if (_geometry is null || (_reflections is null && sources.Count == 0)) return;
+        _reflections ??= new();
+        _material.SetShaderParameter("has_reflection_sources", _reflections.Update(layout, sources, _material));
+    }
 
     internal void Fit(Rect2 bounds)
     {

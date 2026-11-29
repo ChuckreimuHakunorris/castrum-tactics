@@ -19,12 +19,58 @@ uniform float refraction_intensity = 0.014;
 uniform float caustic_intensity = 0.2;
 uniform bool animation_enabled = true;
 uniform bool water_enabled = true;
+uniform sampler2D reflected_art : filter_linear, repeat_disable;
+uniform sampler2D reflected_tiles : filter_nearest, repeat_disable;
+uniform bool has_reflection_sources = false;
+uniform bool object_reflections_enabled = true;
+uniform float object_reflection_strength = 0.35;
+uniform float object_reflection_scale = 1.0;
+uniform float object_reflection_fade = 1.3;
+uniform float object_reflection_displacement = 0.025;
+uniform float object_reflection_speed = 0.9;
+uniform float object_reflection_tint = 0.24;
 
 varying vec2 field_uv;
 
 void vertex() {
     // Vertex colors carry map coordinates independently of the atlas tile and viewport.
     field_uv = COLOR.rg;
+}
+
+vec3 add_object_reflection(vec3 surface, vec3 tint, vec2 p, vec2 local, float time) {
+    ivec2 tile = ivec2(floor(p - local + 0.5));
+    ivec2 lookup = ivec2(tile.x * 3, tile.y);
+    vec4 pixels = texelFetch(reflected_tiles, lookup, 0);
+    if (pixels.z <= 0.0) {
+        return surface;
+    }
+    vec4 footprint = texelFetch(reflected_tiles, lookup + ivec2(1, 0), 0);
+    float start = max(0.12, footprint.y);
+    float height = footprint.w * object_reflection_scale;
+    float distance = local.y - start;
+    float end = min(height, 1.0 - start);
+    if (distance < 0.0 || distance >= end) {
+        return surface;
+    }
+    float drift = time * object_reflection_speed;
+    float wave = 0.68 * sin(p.y * 26.0 + drift * 1.7) + 0.32 * sin(p.y * 55.0 - drift * 1.1);
+    // Keep adjoining castle tiles flush while the interior of each reflected section undulates.
+    float boundary = smoothstep(0.0, 0.045, min(local.x, 1.0 - local.x));
+    vec2 image_uv = vec2((local.x - footprint.x + wave * boundary * object_reflection_displacement) / footprint.z,
+        1.0 - distance / height);
+    if (image_uv.x < 0.0 || image_uv.x > 1.0) {
+        return surface;
+    }
+    vec2 atlas_size = vec2(textureSize(reflected_art, 0));
+    vec2 uv = (pixels.xy + clamp(image_uv * pixels.zw, vec2(0.5), pixels.zw - 0.5)) / atlas_size;
+    vec4 sprite = texture(reflected_art, uv);
+    vec4 faction = texelFetch(reflected_tiles, lookup + ivec2(2, 0), 0);
+    if (faction.a > 0.0) {
+        vec4 mask = texture(reflected_art, uv + vec2(0.0, 0.5));
+        sprite.rgb = mix(sprite.rgb, sprite.rgb * faction.rgb, mask.r * mask.a);
+    }
+    float fade = pow(clamp(1.0 - distance / end, 0.0, 1.0), object_reflection_fade);
+    return mix(surface, mix(sprite.rgb, tint, object_reflection_tint), sprite.a * object_reflection_strength * fade);
 }
 
 void fragment() {
@@ -38,9 +84,9 @@ void fragment() {
         // Only the soft portion of the approved alpha contour can be wetted.
         float water = 1.0 - smoothstep(0.11 + lap, 0.11 + wet_bank_width + lap, artwork.a);
         vec3 sediment = artwork.rgb;
+        vec2 atlas_size = vec2(textureSize(TEXTURE, 0));
+        vec2 local = mod(UV * atlas_size - 2.0, 132.0) / 128.0;
         if (refraction_intensity > 0.0 && artwork.a < 0.06) {
-            vec2 atlas_size = vec2(textureSize(TEXTURE, 0));
-            vec2 local = mod(UV * atlas_size - 2.0, 132.0) / 128.0;
             vec2 edge = min(local, 1.0 - local);
             float taper = smoothstep(0.0, 0.10, min(edge.x, edge.y));
             vec2 wave = vec2(sin(p.y * 8.0 + time), cos(p.x * 7.0 - time * 0.8));
@@ -60,6 +106,9 @@ void fragment() {
         }
         vec3 tint = mix(shallow_color.rgb, deep_color.rgb, depth);
         vec3 surface = mix(sediment, tint, mix(min_opacity, max_opacity, depth));
+        if (has_reflection_sources && object_reflections_enabled && water > 0.0) {
+            surface = add_object_reflection(surface, tint, p, local, time);
+        }
         surface += vec3(0.66, 0.88, 1.0) * (ripple * ripple_amplitude + fleck * reflection_intensity);
         float rim = 1.0 - smoothstep(0.025, 0.15, abs(artwork.a - (0.19 + lap)));
         surface += vec3(0.40, 0.82, 0.86) * rim * abs(lapping_amplitude) * 0.56;

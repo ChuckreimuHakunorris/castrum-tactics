@@ -49,6 +49,16 @@ internal static class WaterTuningPanel
         AddNumber("wet_bank_width", "Wet-bank width", 0.12, 0.32, 0.01);
         AddNumber("refraction_intensity", "Refraction", 0, 0.04, 0.001);
         AddNumber("caustic_intensity", "Caustics", 0, 0.2, 0.001);
+        var reflections = new CheckButton { Text = "Object reflections", ButtonPressed = Default("object_reflections_enabled").AsBool() };
+        fields.AddChild(reflections);
+        reflections.Toggled += enabled => Update("object_reflections_enabled", enabled);
+        resets.Add(() => reflections.SetPressedNoSignal(defaults["object_reflections_enabled"].AsBool()));
+        AddNumber("object_reflection_strength", "Reflection opacity", 0, 0.5, 0.01);
+        AddNumber("object_reflection_scale", "Reflection height", 0.5, 1, 0.01);
+        AddNumber("object_reflection_fade", "Reflection fade", 0.1, 3, 0.05);
+        AddNumber("object_reflection_displacement", "Reflection ripple", 0, 0.05, 0.001);
+        AddNumber("object_reflection_speed", "Reflection speed", 0, 3, 0.05);
+        AddNumber("object_reflection_tint", "Reflection tint", 0, 1, 0.01);
 
         var reset = new Button { Name = "Reset", Text = "Reset to defaults" };
         column.AddChild(reset);

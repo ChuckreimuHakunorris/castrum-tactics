@@ -1,8 +1,28 @@
 # Board art verification
 
+## 10C.1g · Water surface reflections
+
+Reflections are implemented and await owner visual acceptance. They use the accepted water shader and the exact artwork and color inputs for knights, singleton castles, connected castle variants, graves and rock foregrounds. Each water tile reflects only the source immediately north. The mirror keeps the original horizontal fit, starts near the north bank and fades inside the receiving tile. A shared atlas supplies the production artwork and masks. The water pass clips reflections using the animated shore coverage and draws surface highlights over them. [Visual architecture](VisualArchitecture.md#connected-water)
+
+| Parameter | Default | Effect |
+| --- | --- | --- |
+| `object_reflections_enabled` | true | Reflect eligible north-neighbor artwork |
+| `object_reflection_strength` | 0.35 | Maximum opacity before silhouette, fade and coverage |
+| `object_reflection_scale` | 1.00 | Vertical scale, with 0.85 and 0.78 available for comparison |
+| `object_reflection_fade` | 1.3 | Distance exponent |
+| `object_reflection_displacement` | 0.025 | Combined horizontal ripple amplitude as a fraction of a tile |
+| `object_reflection_speed` | 0.9 | Shared time multiplier |
+| `object_reflection_tint` | 0.24 | Blend toward the local water tint |
+
+Press **F12** on a wet battlefield in a desktop debug build and scroll to **Object reflections**. Set **Reflection ripple** to zero for an exact horizontal alignment and vary **Reflection height** to compare the mirrored proportions. Reduced motion keeps stationary reflections. The artwork toggle removes the reflections alone. Existing water settings apply to both comparisons.
+
+The native review uses a shoreline fixture with both factions, six pieces, all four rock formations and irregular banks, plus a real draft placement on Blockhouse. The fixture also publishes placement, faction change, joined castles, a grave and an empty restart through the ordinary board renderer. Replay the review from the Godot project with `--script Tests/Presentation/WaterReflectionReview.gd`. [Performance procedure](RenderingBenchmarks.md#water-reflection-comparisons)
+
+[Composition steps](assets/10c1g/reflection-composition.png) · [Opacity and vertical scale comparisons](assets/10c1g/reflection-tuning.png) · [Portrait, landscape and map comparisons](assets/10c1g/reflection-layouts.png) · [Board updates](assets/10c1g/reflection-updates.png) · [Native animation](assets/10c1g/reflection-motion.gif)
+
 ## 10C.1g · Connected water
 
-The terrain and animation are implemented and await owner visual acceptance. Rivers, lakes and ponds use the same approved dry bed and shoreline components. The visible contour follows the artwork with a nominal 15% opaque bank and a narrow feather. Straight one-tile channels leave approximately 70% of the tile between their banks. The only new visual design is the procedural water surface. [Visual architecture](VisualArchitecture.md#connected-water)
+The owner accepted the terrain and water animation after playtesting. Rivers, lakes and ponds use the same approved dry bed and shoreline components. The visible contour follows the artwork with a nominal 15% opaque bank and a narrow feather. Straight one-tile channels leave approximately 70% of the tile between their banks. [Visual architecture](VisualArchitecture.md#connected-water)
 
 ### Approved source inventory and preparation
 

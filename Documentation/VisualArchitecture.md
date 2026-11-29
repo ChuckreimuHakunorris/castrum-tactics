@@ -54,6 +54,10 @@ Existing authored grass `plain` and `tufts` select bases 01 and 02. `flowers` an
 
 Reduced motion keeps water color, bed visibility and depth. A baked atlas preserves the bed and shoreline if the shader is unavailable. The water remains mechanically inaccessible and a bridge remains playable under the existing rules. [Atlas inputs, sheet and defaults](BoardArtVerification.md#10c1g--connected-water)
 
+The board collects reflection sources from resolved piece sprites and isolated rock foregrounds immediately north of water. It uses the matching centered footprint, rock grid insets and production tint mask and faction color. The water pass reads one per-board lookup with the source texture rectangle, footprint and faction color for each receiving tile. The shared atlas caches neutral production texels and masks. Faction variants share the same slot. The board updates the lookup when source data changes during snapshot publication or layout, and shader time drives the per-frame motion.
+
+The water pass samples vertically mirrored artwork within the water tile, blends it over the shaded bed and applies existing ripples, highlights and shoreline lapping above it. The same animated coverage clips the bank. A narrow horizontal ripple taper at tile edges preserves joined castle sections. Future environmental art can opt in by supplying its isolated texture and actual drawn footprint at the board source selection boundary. [Reflection parameters and verification](BoardArtVerification.md#10c1g--water-surface-reflections)
+
 ## Layers and transforms
 
 | Order | Owner |

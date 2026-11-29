@@ -32,7 +32,7 @@ The owner tested 10B on Windows and accepted its rendering and asset architectur
 4. 10C.1d implements the neutral grave with surrounding dirt and no vegetation.
 5. 10C.1e.1 integrates the approved grass artwork and deterministic terrain variation. Implemented and awaiting owner in-game acceptance. Grass damage and inaccessible rock artwork are also implemented and awaiting owner in-game acceptance. Sand and snow retain their existing artwork. [Grass verification](BoardArtVerification.md#10c1e1--approved-grass-artwork) · [Damage and rock review](BoardArtVerification.md#10c1--approved-grass-damage-and-rock-artwork)
 6. 10C.1f covers forest and mountain autotiles.
-7. 10C.1g implements the shared river, lake and pond shoreline family, continuous water under existing bridges and water-specific ambient animation. It awaits owner visual acceptance. [Connected water review](BoardArtVerification.md#10c1g--connected-water)
+7. 10C.1g integrates the owner-approved river, lake and pond family, continuous water under existing bridges and water-specific ambient animation. North-neighbor water reflections are implemented and await owner visual acceptance. [Connected water review](BoardArtVerification.md#10c1g--connected-water) · [Reflection review](BoardArtVerification.md#10c1g--water-surface-reflections)
 8. 10C.1h covers remaining terrain, vegetation, ruins and settlements.
 
 ### Environmental artwork priority
