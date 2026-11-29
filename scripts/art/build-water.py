@@ -54,6 +54,25 @@ def as_pixels(image):
     return rgba
 
 
+def match_grass_hue(rgb, bank_alpha):
+    hsv = np.asarray(Image.fromarray(rgb).convert("HSV"), dtype=float)
+    hue = hsv[..., 0]
+    # The grass occupies yellow-green hues, while sand and stones sit below this band.
+    weight = np.clip((hue - 38) / 7, 0, 1) * np.clip((hsv[..., 1] - 45) / 45, 0, 1)
+    weight *= (hue < 65) * np.clip((bank_alpha - 0.75) / 0.17, 0, 1)
+    target = (hue + 15 * weight) * (6 / 255)
+
+    rgb = rgb.astype(float)
+    high = rgb.max(axis=-1)
+    chroma = high - rgb.min(axis=-1)
+    # Rotate the HSV hue with the same minimum and maximum channels, preserving saturation and value.
+    for index, offset in enumerate((5, 3, 1)):
+        phase = (target + offset) % 6
+        rotated = high - chroma * np.clip(np.minimum(phase, 4 - phase), 0, 1)
+        rgb[..., index] = np.where(weight > 0, rotated, rgb[..., index])
+    return np.rint(rgb).astype(np.uint8)
+
+
 def to_image(pixels):
     alpha = pixels[..., 3:]
     rgb = np.divide(pixels[..., :3], alpha, where=alpha > 0, out=np.zeros_like(pixels[..., :3]))
@@ -132,6 +151,7 @@ def assemble(shore, inner, patches, profile):
 
 def draw_tile(bed, bank):
     rgb = np.rint(255 * bank[..., :3] + bed * (1 - bank[..., 3:])).clip(0, 255).astype(np.uint8)
+    rgb = match_grass_hue(rgb, bank[..., 3])
     art = np.dstack((rgb, np.rint(255 * bank[..., 3]).astype(np.uint8)))
     water = (1 - bank[..., 3:]) * 0.49
     fallback = np.rint(rgb * (1 - water) + np.array([42, 178, 197]) * water).clip(0, 255).astype(np.uint8)

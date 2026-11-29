@@ -30,6 +30,9 @@ func run() -> void:
 			if not await check_surface(game, board):
 				quit(1)
 				return
+			if not OS.has_feature("mobile") and OS.is_debug_build() and not await check_tuning(game, board):
+				quit(1)
+				return
 		game.queue_free()
 		await process_frame
 	print("Water review renders completed on the native viewport.")
@@ -86,6 +89,58 @@ func check_surface(game: Node, board: Control) -> bool:
 			if not output.is_empty() and image.save_png(output.path_join("motion-%d-%02d.png" % [mode, i])) != OK:
 				return false
 	return true
+
+func check_tuning(game: Node, board: Control) -> bool:
+	board.call("SetWaterReviewMode", 0)
+	var shortcut := InputEventKey.new()
+	shortcut.keycode = KEY_F12
+	shortcut.pressed = true
+	Input.parse_input_event(shortcut)
+	await settle()
+	var window := game.get_node_or_null("WaterTuning") as Window
+	if not require(window != null and window.visible, "F12 did not open the water tuning panel."):
+		return false
+	var opacity := window.find_child("min_opacity", true, false) as HSlider
+	var strength := window.find_child("ripple_amplitude", true, false) as HSlider
+	var color := window.find_child("shallow_color", true, false) as ColorPickerButton
+	var layer := board.get_node("WaterSurface") as Node2D
+	var material := layer.material as ShaderMaterial
+	await save_frame("live-water-tuning")
+	var deep := window.find_child("deep_color", true, false) as ColorPickerButton
+	var refraction := window.find_child("refraction_intensity", true, false) as HSlider
+	var caustics := window.find_child("caustic_intensity", true, false) as HSlider
+	if not require(is_equal_approx(opacity.value, 0.57) and is_equal_approx(strength.value, 0.019) and
+		color.color.is_equal_approx(Color(0.07, 0.76, 0.94)) and deep.color.is_equal_approx(Color("#0e3f76")) and
+		is_equal_approx(material.get_shader_parameter("refraction_intensity"), 0.014) and
+		is_equal_approx(material.get_shader_parameter("caustic_intensity"), 0.2),
+		"Tuning controls and the board did not load the current defaults."):
+		return false
+	opacity.value = 0.75
+	strength.value = 0.065
+	refraction.value = 0.0
+	caustics.value = 0.0
+	color.color = Color.RED
+	color.color_changed.emit(color.color)
+	if not require(is_equal_approx(material.get_shader_parameter("min_opacity"), 0.75) and
+		is_equal_approx(material.get_shader_parameter("ripple_amplitude"), 0.065) and
+		material.get_shader_parameter("shallow_color").is_equal_approx(Color.RED),
+		"Tuning did not update the live board material."):
+		return false
+	board.call("SetWaterReviewMode", 1)
+	if not require(is_zero_approx(material.get_shader_parameter("ripple_amplitude")) and
+		is_equal_approx(material.get_shader_parameter("min_opacity"), 0.75),
+		"Still water did not preserve appearance and suppress motion."):
+		return false
+	board.call("SetWaterReviewMode", 0)
+	window.find_child("Reset", true, false).pressed.emit()
+	window.close_requested.emit()
+	return require(not window.visible and is_equal_approx(opacity.value, 0.57) and
+		is_equal_approx(material.get_shader_parameter("min_opacity"), 0.57) and
+		is_equal_approx(material.get_shader_parameter("ripple_amplitude"), 0.019) and
+		is_equal_approx(refraction.value, 0.014) and is_equal_approx(caustics.value, 0.2) and
+		is_equal_approx(material.get_shader_parameter("refraction_intensity"), 0.014) and
+		is_equal_approx(material.get_shader_parameter("caustic_intensity"), 0.2),
+		"Tuning reset did not restore the original material and controls.")
 
 func settle() -> void:
 	await process_frame

@@ -17,6 +17,8 @@ Resample the bed to 128 × 128 and match the opposite edges with six-texel cosin
 
 `Assets/Sprites/Board/Water` contains the 1056 × 792 `water-atlas.png` and `water-static.png`. The first packs bed and bank in RGB and the bank coverage in alpha. Two replicated texels separate each 128 × 128 slot from adjacent artwork. The second bakes a still water tint with the same shore geometry. Imports are lossless, with linear filtering and mipmaps disabled. Disable transparent-RGB repair for the shader atlas to preserve the bed stored beneath zero bank alpha. The eight 128 × 128 `bridge-{ew,ns}[-{1,2,3}].png` textures keep the existing decks and damage markings. Extraction trims only the baked background outside the board-facing timber area at pixels 29 through 98 on the narrow axis.
 
+The processor shifts yellow-green grass on the assembled banks toward the hue of the regular grass tiles. A hue, saturation and coverage mask limits the adjustment to the grassy shoreline. The color transform preserves value and saturation, and both atlases use the same adjusted grass.
+
 ```sh
 python scripts/art/build-water.py "$APPROVED_ASSET_DIRECTORY"
 python scripts/art/build-water.py "$APPROVED_ASSET_DIRECTORY" --check
@@ -27,18 +29,20 @@ The checked production assets were generated with Pillow 10.3.0 and NumPy 1.26.4
 
 ### Shader controls
 
-The active renderer uses a shared board-space phase and a precomputed distance field. Defaults retain ripples, restrained highlights and shoreline lapping. Existing reduced motion and the map preview use a stationary shader with depth and transparency intact. The baked fallback retains the shoreline and visible bed with a fixed tint. Refraction and caustics remain independently available for review and default to off. [Effects comparison](assets/10c1g/water-review-effects.png) · [Dry bed, still water, depth and fallback](assets/10c1g/water-review-modes.png)
+The active renderer uses a shared board-space phase and a precomputed distance field. The defaults below follow the owner's Blockhouse tuning. Reduced motion and the map preview use a stationary shader with depth and transparency intact. The baked fallback retains the shoreline and visible bed with a fixed tint. The linked captures show the original review settings. [Effects comparison](assets/10c1g/water-review-effects.png) · [Dry bed, still water, depth and fallback](assets/10c1g/water-review-modes.png)
 
 | Parameter | Default | Role |
 | --- | --- | --- |
-| `shallow_color` / `deep_color` | (0.07, 0.76, 0.94, 1) / (0.08, 0.38, 0.72, 1) | Shore and interior colors |
-| `min_opacity` / `max_opacity` / `depth_falloff` | 0.54 / 0.76 / 2.5 | Tint blend and depth curve |
-| `ripple_scale` / `ripple_amplitude` / `ripple_speed` | 7.0 / 0.022 / 0.62 | Gentle variation in board units |
+| `shallow_color` / `deep_color` | `#12C2F0` / `#0E3F76` | Shore and interior colors shown as 8-bit RGB |
+| `min_opacity` / `max_opacity` / `depth_falloff` | 0.57 / 1.0 / 3.5 | Tint blend and depth curve |
+| `ripple_scale` / `ripple_amplitude` / `ripple_speed` | 5.8 / 0.019 / 0.55 | Gentle variation in board units |
 | `reflection_intensity` | 0.032 | Moving surface highlights |
 | `lapping_amplitude` / `lapping_speed` / `wet_bank_width` | 0.075 / 0.84 / 0.24 | Feathered contour coverage and light rim |
-| `refraction_intensity` | 0, review 0.008 | Submerged texture offset, tapered at tile boundaries |
-| `caustic_intensity` | 0, review 0.048 | Shallow submerged light patterns |
+| `refraction_intensity` | 0.014 | Submerged texture offset, tapered at tile boundaries |
+| `caustic_intensity` | 0.2 | Shallow submerged light patterns |
 | `animation_enabled` / `water_enabled` | true / true | Stationary preference and diagnostic dry-bed switch |
+
+On a wet battlefield in a desktop debug build, press **F12** to open the live water tuning window. Choose a color, drag a slider or enter a numeric value and confirm it to see the board update during the match. Close the window to keep the preview settings for the running game. **Reset to defaults** restores the values above. Set refraction or caustics to zero to disable that effect during tuning. Reduced motion continues to suppress animation, and the tuning window is unavailable during rendering benchmarks.
 
 ### In-game review
 

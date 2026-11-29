@@ -155,6 +155,10 @@ public partial class BoardRenderer : Control
 
     private void SetWaterReviewMode(int mode) => ConfigureWater((WaterMode)mode);
 
+    internal Shader? WaterTuningShader => _visuals?.Water is null ? null : _waterSurface?.ActiveShader;
+
+    internal void SetWaterTuning(IReadOnlyDictionary<string, Variant> values) => _waterSurface?.SetTuning(values);
+
     private int ReadWaterAtlasIndex(int x, int y) => _visuals?.Water?.At(new(x, y))?.Shape.AtlasIndex ?? -1;
 
     private void ApplyLegalMaterial()

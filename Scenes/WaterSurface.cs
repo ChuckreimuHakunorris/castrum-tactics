@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Godot;
 using CastrumTactics.Domain;
@@ -9,6 +10,12 @@ internal enum WaterMode { Default, Static, Ripples, Lapping, Refraction, Caustic
 
 internal sealed class WaterSurface
 {
+    internal const float DefaultRippleStrength = 0.019f;
+    internal const float DefaultHighlightIntensity = 0.032f;
+    internal const float DefaultLappingStrength = 0.075f;
+    internal const float DefaultRefractionIntensity = 0.014f;
+    internal const float DefaultCausticIntensity = 0.2f;
+
     private const string Directory = TerrainCatalog.AssetDirectory + "Water/";
     private const int Size = 128, Stride = 132, Columns = 8, Rows = 6, Padding = 2;
     private static readonly Vector2 AtlasSize = new(Columns * Stride, Rows * Stride);
@@ -26,6 +33,10 @@ internal sealed class WaterSurface
     private Geometry? _geometry;
     private Rect2 _bounds;
     private WaterMode _mode;
+    private bool _motion = true;
+    private IReadOnlyDictionary<string, Variant>? _tuning;
+
+    internal Shader? ActiveShader => _canvas.Material is ShaderMaterial ? _shader : null;
 
     internal WaterSurface(Node owner)
     {
@@ -61,22 +72,44 @@ internal sealed class WaterSurface
     internal void SetEffects(WaterMode mode, bool motion = true)
     {
         _mode = mode;
+        _motion = motion;
         _canvas.Material = mode != WaterMode.Fallback && _geometry is not null ? _material : null;
-        if (_canvas.Material is not null)
-        {
-            bool animated = motion && mode is not (WaterMode.Static or WaterMode.Dry);
-            bool lapping = animated && mode != WaterMode.Ripples;
-            bool refraction = mode is WaterMode.Refraction or WaterMode.All;
-            bool caustics = mode is WaterMode.Caustics or WaterMode.All;
-            _material.SetShaderParameter("water_enabled", mode != WaterMode.Dry);
-            _material.SetShaderParameter("animation_enabled", animated);
-            _material.SetShaderParameter("ripple_amplitude", animated ? 0.022f : 0f);
-            _material.SetShaderParameter("reflection_intensity", animated ? 0.032f : 0f);
-            _material.SetShaderParameter("lapping_amplitude", lapping ? 0.075f : 0f);
-            _material.SetShaderParameter("refraction_intensity", animated && refraction ? 0.008f : 0f);
-            _material.SetShaderParameter("caustic_intensity", animated && caustics ? 0.048f : 0f);
-        }
+        ApplyShaderParameters();
         _canvas.QueueRedraw();
+    }
+
+    internal void SetTuning(IReadOnlyDictionary<string, Variant> values)
+    {
+        _tuning = values;
+        ApplyShaderParameters();
+    }
+
+    private void ApplyShaderParameters()
+    {
+        if (_canvas.Material is null) return;
+        if (_tuning is not null)
+            foreach (var (name, value) in _tuning)
+                _material.SetShaderParameter(name, value);
+
+        // Motion and diagnostic presets still own the enabled effects.
+        bool animated = _motion && _mode is not (WaterMode.Static or WaterMode.Dry);
+        bool lapping = animated && _mode != WaterMode.Ripples;
+        _material.SetShaderParameter("water_enabled", _mode != WaterMode.Dry);
+        _material.SetShaderParameter("animation_enabled", animated);
+        Strength("ripple_amplitude", animated, DefaultRippleStrength);
+        Strength("reflection_intensity", animated, DefaultHighlightIntensity);
+        Strength("lapping_amplitude", lapping, DefaultLappingStrength);
+        Strength("refraction_intensity", animated && _mode is WaterMode.Default or WaterMode.Refraction or WaterMode.All,
+            DefaultRefractionIntensity);
+        Strength("caustic_intensity", animated && _mode is WaterMode.Default or WaterMode.Caustics or WaterMode.All,
+            DefaultCausticIntensity);
+
+        void Strength(string name, bool enabled, float preset)
+        {
+            float strength = _mode == WaterMode.Default && _tuning is not null && _tuning.TryGetValue(name, out var tuned)
+                ? tuned.AsSingle() : preset;
+            _material.SetShaderParameter(name, enabled ? strength : 0f);
+        }
     }
 
     internal static void DrawBridge(CanvasItem canvas, Rect2 tile, CellState cell, TileVisual visual)

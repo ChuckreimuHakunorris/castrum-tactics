@@ -134,14 +134,16 @@ Water review uses opt-in cases with the same version 2 runner. Its original scen
 | --- | --- | --- |
 | A | `static` | Still water with depth |
 | B | `ripples` | Animation and shifting highlights |
-| C | `lapping` | B plus lapping, the ordinary gameplay default |
+| C | `lapping` | B plus lapping |
 | D | `refraction` | C plus submerged refraction |
 | E | `caustics` | C plus shallow light patterns |
-| F | `all` | C plus both optical effects |
+| F | `all` | C plus both optical effects, matching normal animated gameplay with the owner's tuned defaults |
 
 Use identical windows and ordinary presentation settings for each pass. The five cases advance through a Classic opening during setup and leave the Main board stationary through sampling. Compare the raw frame intervals, monitored canvas counts, memory counters and allocation deltas. The ordinary Quick profile still exercises turn resolution and sprite synchronization. Match effective pacing with the recorded display settings. [Water art and animation](BoardArtVerification.md#10c1g--connected-water)
 
 ### 10C.1g native Windows verification
+
+This historical run precedes the owner's Blockhouse tuning and uses the shader values from the tested revision below. Repeat the matrix on the tuned build for a performance comparison.
 
 The Windows debug export was built from `e0cd29b679a6e52dc83e828d6b7ad16ec7db7cf3`. It ran on Windows 10 build 19045 with an Intel Core i5-7500 and NVIDIA GeForce GTX 1060 3 GB, using Godot 4.7.2 .NET and OpenGL Compatibility. Each case ran once with 2 seconds of warm-up and 4 seconds of sampling, seed 42, ordinary presentation, detailed counters, and CPU diagnostics and viewport timing disabled. Windows reported a 900 × 650 client, a 553 × 400 logical viewport and a 1465 × 1057 render texture. Those reported texture dimensions leave the physical framebuffer workload unresolved. Normal pacing reported V-Sync enabled at 59.973 Hz.
 
