@@ -66,16 +66,21 @@ internal sealed class ForestSurface
         {
             Rect2 clipped = tree.Footprint.Intersection(board);
             if (!clipped.HasArea()) continue;
-            foreach (int index in Triangles)
-            {
-                Vector2 point = clipped.Position + Corners[index] * clipped.Size;
-                Vector2 uv = (point - tree.Footprint.Position) / tree.Footprint.Size;
-                if (tree.Mirror) uv.X = 1 - uv.X;
-                mesh.SetUV(uv);
-                mesh.AddVertex(new Vector3(point.X, point.Y, 0));
-            }
+            AddQuad(mesh, tree, clipped);
         }
         return mesh.Commit();
+    }
+
+    internal static void AddQuad(SurfaceTool mesh, ForestTree tree, Rect2 clipped)
+    {
+        foreach (int index in Triangles)
+        {
+            Vector2 point = clipped.Position + Corners[index] * clipped.Size;
+            Vector2 uv = (point - tree.Footprint.Position) / tree.Footprint.Size;
+            if (tree.Mirror) uv.X = 1 - uv.X;
+            mesh.SetUV(uv);
+            mesh.AddVertex(new Vector3(point.X, point.Y, 0));
+        }
     }
 
     private void Draw()

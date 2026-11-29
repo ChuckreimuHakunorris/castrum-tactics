@@ -268,6 +268,8 @@ Use opt-in cases `water-dry`, `forest-isolated`, `forest-small`, `forest-dense`,
 
 ### Native Windows results
 
+These results record the initial forest build, before the replacement tree PNG and connector eligibility change.
+
 The Windows x64 debug export of `5c3970fda7303af0a26e0b4877b8bb61161affb2` used scenario version 2 and Godot 4.7.2 .NET on an Intel Core i5-7500 and NVIDIA GTX 1060 3 GB. The native Compatibility backend used OpenGL 3.3. The window was 900 × 650 in landscape with a reported render texture of 1465 × 1057. Each repetition used seed 42, two seconds of warm-up and four seconds of measurement with detailed counters on, standard presentation settings, viewport timing off and CPU search diagnostics off.
 
 All 27 repetitions completed. Board digests matched across modes and remained stable within each static case. The dry control uses the 6 × 5 Open Meadow map. The 10 × 8 fixtures include one forest tile, a 2 × 2 block, a dense stand of 24 tiles, 10 tiles in disconnected regions, and seven forest tiles bordering a 6 × 2 body of water. The water and update fixtures include a knight, castle and grave. The update case alternates one additional knight while keeping forest placement and water topology fixed.

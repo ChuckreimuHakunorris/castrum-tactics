@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image
 
 
-SHA256 = "66ac0b2f7b9389dd10eeda00ccebb732ce99cfbb554531ad227dae115b83505f"
+SHA256 = "f64f7df2f07b04db495cdf0f88bc2cdd01a39179ae834ab09ac134d69253f7ab"
 OUTPUT = Path(__file__).resolve().parents[2] / "Assets/Sprites/Board/tree_base_01.png"
 
 

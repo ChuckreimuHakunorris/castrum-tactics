@@ -24,6 +24,7 @@ internal static class ForestReviewFixtures
             "forest-dense" => ["FFFFF..", "FFFFFF.", ".FFFFF.", ".FFFFFF", "..FF..."],
             "forest-disconnected" => ["FF..F", "FF...", ".....", "F..FF", "...FF"],
             "forest-water" or "forest-updates" => [".rFFBg", "..FFFF", "~~~~~~", "~~~~~~", "..F..."],
+            "forest-piece-overlap" => [".r..B..g.", "FF.FF.FF.", ".r..B..g."],
             _ => [],
         };
         const int width = 10, height = 8;

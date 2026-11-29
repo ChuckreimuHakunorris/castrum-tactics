@@ -10,7 +10,7 @@ namespace CastrumTactics.Presentation.Tests;
 
 public sealed class ForestLayoutTests
 {
-    private static readonly Vector2 TextureSize = new(116, 128);
+    private static readonly Vector2 TextureSize = new(128, 126);
     private static readonly Vector2 Ground = new(0.49f, 0.98f);
 
     [Theory]
@@ -34,7 +34,7 @@ public sealed class ForestLayoutTests
         {
             Assert.InRange(tree.Placement.Center.X, 0, layout.Extent.X);
             Assert.InRange(tree.Placement.Center.Y, 0, layout.Extent.Y);
-            Assert.Equal(0.95f, tree.Footprint.Size.Y, 5);
+            Assert.Equal(0.95f, tree.Footprint.Size.X, 5);
             Assert.Equal(TextureSize.Aspect(), tree.Footprint.Size.Aspect(), 5);
         }
     }
@@ -42,10 +42,32 @@ public sealed class ForestLayoutTests
     [Fact]
     public void BothAxesUseTheSpecifiedMidpointsAndPerpendicularOffsets()
     {
-        Assert.Equal(new[] { new ForestPlacement(1000, 0, true), new ForestPlacement(1000, 1000, true) },
+        Assert.Equal(new[] { new ForestPlacement(2000, 1000, true), new ForestPlacement(2000, 2000, true) },
             Place(Resolve("FF")).Where(t => t.Placement.Connecting).Select(t => t.Placement).ToArray());
-        Assert.Equal(new[] { new ForestPlacement(0, 1000, true), new ForestPlacement(1000, 1000, true) },
+        Assert.Equal(new[] { new ForestPlacement(1000, 2000, true), new ForestPlacement(2000, 2000, true) },
             Place(Resolve("F/F")).Where(t => t.Placement.Connecting).Select(t => t.Placement).ToArray());
+    }
+
+    [Theory]
+    [InlineData("...../.FF../.~.../.....", 2000, 1000)]
+    [InlineData("...../.FF../..~../.....", 2000, 1000)]
+    [InlineData("...../..F../..F#./.....", 2000, 2000)]
+    [InlineData("FF/..", 1000, 1000)]
+    public void BothOtherSquaresMustSupportTheConnector(string pattern, int x, int y)
+    {
+        var layout = Resolve(pattern, pad: false);
+        Assert.Equal(2, layout.Tiles.Count);
+        Assert.Equal(new ForestPlacement(x, y, true),
+            Assert.Single(Place(layout), tree => tree.Placement.Connecting).Placement);
+        var tuned = layout.Place(ForestSettings.Defaults with { Offset = 0.25f }, TextureSize, Ground);
+        Assert.Single(tuned, tree => tree.Placement.Connecting);
+    }
+
+    [Fact]
+    public void ConnectorsCanTouchTwoForestTilesOrOneForestAndOnePlayableTile()
+    {
+        Assert.Contains(Place(Resolve("FF/FF")), tree => tree.Placement == new ForestPlacement(2000, 2000, true));
+        Assert.Contains(Place(Resolve("FF/F.")), tree => tree.Placement == new ForestPlacement(2000, 2000, true));
     }
 
     [Theory]
@@ -109,7 +131,7 @@ public sealed class ForestLayoutTests
             Assert.Null(visuals.At(position).Appearance!.Value.Accent);
             Assert.StartsWith("grass_base_", visuals.At(position).Appearance!.Value.Base.Id);
         }
-        _ = Place(visuals.Forest);
+        Assert.Equal(12, Place(visuals.Forest).Length);
         Assert.Equal(eligible, state.GetLegalSelections(PlayerId.PlayerOne).ToArray());
         var control = new Random(51);
         Assert.Equal(before, control.Next());
@@ -132,15 +154,22 @@ public sealed class ForestLayoutTests
         Assert.Throws<InvalidDataException>(() => RenderBenchmarkOptions.Parse("""{"forestRendering":"unsupported"}"""));
     }
 
-    private static ForestLayout Resolve(string pattern, uint seed = 42)
+    private static ForestLayout Resolve(string pattern, uint seed = 42, bool pad = true)
     {
         var rows = pattern.Split('/');
-        return ForestLayout.Resolve(rows[0].Length, rows.Length, seed, p =>
+        if (pad)
+        {
+            string margin = new('.', rows[0].Length + 2);
+            rows = [margin, .. rows.Select(row => "." + row + "."), margin];
+        }
+        return ForestLayout.Resolve(rows[0].Length, rows.Length, seed, p => At(p) == 'F', p => At(p) == '.')!;
+
+        char At(BoardPosition p)
         {
             Assert.InRange(p.X, 0, rows[0].Length - 1);
             Assert.InRange(p.Y, 0, rows.Length - 1);
-            return rows[p.Y][p.X] == 'F';
-        })!;
+            return rows[p.Y][p.X];
+        }
     }
 
     private static ForestTree[] Place(ForestLayout layout) => layout.Place(ForestSettings.Defaults, TextureSize, Ground);

@@ -25,23 +25,24 @@ internal sealed class ForestLayout
     private const int Half = Units / 2;
     private static readonly uint PrimaryHash = TerrainVisualRandom.HashText("forest-primary");
     private static readonly uint ConnectingHash = TerrainVisualRandom.HashText("forest-connecting");
-    private readonly (int X, int Y, bool Horizontal)[] _pairs;
+    private readonly (int X, int Y, int Dx, int Dy)[] _connectors;
     private readonly uint _seed;
     internal Vector2 Extent { get; }
     internal IReadOnlyList<BoardPosition> Tiles { get; }
 
-    private ForestLayout(int width, int height, List<BoardPosition> tiles, List<(int, int, bool)> pairs, uint seed)
+    private ForestLayout(int width, int height, List<BoardPosition> tiles, List<(int, int, int, int)> connectors, uint seed)
     {
         Extent = new Vector2(width, height);
         Tiles = tiles.ToArray();
-        _pairs = pairs.ToArray();
+        _connectors = connectors.ToArray();
         _seed = seed;
     }
 
-    internal static ForestLayout? Resolve(int width, int height, uint seed, Func<BoardPosition, bool> forest)
+    internal static ForestLayout? Resolve(int width, int height, uint seed, Func<BoardPosition, bool> forest,
+        Func<BoardPosition, bool> passable)
     {
         var tiles = new List<BoardPosition>();
-        var pairs = new List<(int, int, bool)>();
+        var connectors = new List<(int, int, int, int)>();
         for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
             {
@@ -49,27 +50,41 @@ internal sealed class ForestLayout
                 if (!forest(tile)) continue;
                 tiles.Add(tile);
                 // Examine only the east and south neighbor so each shared edge contributes once.
-                if (x + 1 < width && forest(new(x + 1, y))) pairs.Add(((x + 1) * Units, y * Units + Half, true));
-                if (y + 1 < height && forest(new(x, y + 1))) pairs.Add((x * Units + Half, (y + 1) * Units, false));
+                if (x + 1 < width && forest(new(x + 1, y)))
+                {
+                    AddConnector((x + 1) * Units, y * Units + Half, 0, -1, new(x, y - 1), new(x + 1, y - 1));
+                    AddConnector((x + 1) * Units, y * Units + Half, 0, 1, new(x, y + 1), new(x + 1, y + 1));
+                }
+                if (y + 1 < height && forest(new(x, y + 1)))
+                {
+                    AddConnector(x * Units + Half, (y + 1) * Units, -1, 0, new(x - 1, y), new(x - 1, y + 1));
+                    AddConnector(x * Units + Half, (y + 1) * Units, 1, 0, new(x + 1, y), new(x + 1, y + 1));
+                }
             }
-        return tiles.Count > 0 ? new ForestLayout(width, height, tiles, pairs, seed) : null;
+        return tiles.Count > 0 ? new ForestLayout(width, height, tiles, connectors, seed) : null;
+
+        void AddConnector(int x, int y, int dx, int dy, BoardPosition first, BoardPosition second)
+        {
+            // Check both other squares at the corner, even when tuning moves the tree inward.
+            if (SupportsConnector(first) && SupportsConnector(second))
+                connectors.Add((x, y, dx, dy));
+        }
+
+        bool SupportsConnector(BoardPosition tile) =>
+            tile.X >= 0 && tile.X < width && tile.Y >= 0 && tile.Y < height && (passable(tile) || forest(tile));
     }
 
     internal ForestTree[] Place(ForestSettings settings, Vector2 textureSize, Vector2 ground)
     {
         if (!settings.Enabled) return [];
-        var placements = new List<ForestPlacement>(Tiles.Count + _pairs.Length * 2);
+        var placements = new List<ForestPlacement>(Tiles.Count + _connectors.Length);
         foreach (var tile in Tiles) placements.Add(new(tile.X * Units + Half, tile.Y * Units + Half, false));
         if (settings.Connections)
         {
             int offset = (int)MathF.Round(Math.Clamp(settings.Offset, 0f, 0.5f) * Units);
             var connections = new HashSet<ForestPlacement>();
-            foreach (var (x, y, horizontal) in _pairs)
-            {
-                int dx = horizontal ? 0 : offset, dy = horizontal ? offset : 0;
-                connections.Add(new(x - dx, y - dy, true));
-                connections.Add(new(x + dx, y + dy, true));
-            }
+            foreach (var (x, y, dx, dy) in _connectors)
+                connections.Add(new(x + dx * offset, y + dy * offset, true));
             placements.AddRange(connections);
         }
 

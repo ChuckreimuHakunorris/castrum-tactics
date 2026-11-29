@@ -78,7 +78,8 @@ internal sealed class BoardVisuals
                 _tiles[position] = visual with { Appearance = appearance };
             }
         }
-        Forest = ForestLayout.Resolve(width, height, seed, position => At(position).Terrain == "forest");
+        Forest = ForestLayout.Resolve(width, height, seed, position => At(position).Terrain == "forest",
+            position => terrainAt(position) == TerrainType.Playable);
     }
 
     private static string? LegacyRockBase(TileVisual visual) => (visual.AuthoredVariant ? visual.ArtVariant : null) switch

@@ -2,14 +2,14 @@
 
 ## 10C.1f · Connected forest artwork
 
-The approved source is `tree_base_01.png`, 1254 × 1254 RGBA, with SHA-256 `66ac0b2f7b9389dd10eeda00ccebb732ce99cfbb554531ad227dae115b83505f`. The processor trims transparent margins after clearing source alpha below 8 and uses aspect-ratio-preserving Lanczos reduction to 116 × 128. It clears resampled alpha below 4. The production texture uses lossless import and linear sampling with mipmaps disabled. [Source and crop](assets/10c1f/tree-source.png)
+The updated approved source is `tree_base_01.png`, 1254 × 1254 RGBA, with SHA-256 `f64f7df2f07b04db495cdf0f88bc2cdd01a39179ae834ab09ac134d69253f7ab`. The processor trims transparent margins after clearing source alpha below 8 and uses aspect-ratio-preserving Lanczos reduction to 128 × 126. It clears resampled alpha below 4. The production texture uses lossless import and linear sampling with mipmaps disabled. [Source and crop](assets/10c1f/tree-source.png)
 
 ```sh
 python scripts/art/build-tree.py "$APPROVED_TREE_PNG"
 python scripts/art/build-tree.py "$APPROVED_TREE_PNG" --check
 ```
 
-The renderer adds one center tree per forest tile, two offsets per shared cardinal edge, and one tree at each unique connector position. Expected primary / connector counts are 1 / 0 for an isolated tile, 2 / 2 for either cardinal pair, 2 / 0 for the diagonal pair, 3 / 4 for a straight line, 3 / 3 for an L, 4 / 5 for 2 × 2 and 9 / 12 for 3 × 3. At zero offset each pair yields one midpoint. At 0.25 or 0.375, the eight candidates in 2 × 2 are distinct because the original pair geometry is retained. Global trunk-contact ordering includes both placement types. Terrain, pieces and legal selections use their existing authoritative state. [Placement geometry](VisualArchitecture.md#connected-forests)
+The renderer adds one center tree per forest tile and tests both corners along each shared cardinal edge. Each of the other two squares at a corner must be playable terrain or forest. Water, other impassable terrain and the board perimeter block that side. In playable surroundings, expected primary / connector counts are 1 / 0 for an isolated tile, 2 / 2 for either cardinal pair, 2 / 0 for the diagonal pair, 3 / 4 for a straight line, 3 / 3 for an L, 4 / 5 for 2 × 2 and 9 / 12 for 3 × 3. At zero offset each eligible pair yields one midpoint. At 0.25 or 0.375, the eight eligible candidates in 2 × 2 are distinct. Global trunk-contact ordering includes both placement types. [Placement geometry](VisualArchitecture.md#connected-forests)
 
 | Forest control | Default | Range or behavior |
 | --- | --- | --- |
@@ -23,13 +23,13 @@ The renderer adds one center tree per forest tile, two offsets per shared cardin
 | Placement markers | Off | White for primary, amber for connector |
 | Forest tile boundaries | Off | Highlight the forest tile footprint |
 
-In a desktop debug build, select Demonstration or Great Divide and press **F12**. Open **Forests** and toggle the markers or connectors. Each section resets independently, and **Reset all to defaults** restores the shipped tuning across all four sections. The wet-scene comparison shows primary trees reflecting with their actual size and orientation. Connecting trees may extend into neighboring cells for visual review. The piece and indicator layers stay above them, and the board frame clips any exterior overhang. The forest artwork awaits owner visual acceptance. [Debug Menu architecture](VisualArchitecture.md#debug-menu)
+In a desktop debug build, select Demonstration or Great Divide and press **F12**. Open **Forests** and toggle the markers or connectors. Each section resets independently, and **Reset all to defaults** restores the shipped tuning across all four sections. The wet-scene comparison shows primary trees reflecting with their actual size and orientation. Foreground connectors blend at 50% opacity where they cover the visible pixels of a knight, castle or grave. Indicators stay above the trees, and the board frame clips any exterior overhang. The forest artwork awaits owner visual acceptance. [Debug Menu architecture](VisualArchitecture.md#debug-menu)
 
 [Canonical placement patterns and markers](assets/10c1f/forest-placements.png) · [Size, offset and connector comparisons](assets/10c1f/forest-tuning.png) · [Board rim, reflections and gameplay readability](assets/10c1f/forest-context.png) · [Debug Menu section states](assets/10c1f/debug-menu.png)
 
 The native forest regression checks the eight placement counts, dry-map F12 access, independent collapsible sections, session state across map changes and close/reopen, and both types of reset. It checks the source texture dimensions, primary-only reflection count, mirrored orientation and adjusted reflection footprint on a wet fixture. The review covers the real Demonstration and Great Divide sidecars. The water, foam, reflection, draft and seeded CPU regressions also passed. [Forest performance procedure](RenderingBenchmarks.md#connected-forest-comparisons)
 
-Debug and Release builds passed with warnings treated as errors. All 495 automated tests, DocFX links, formatting and 96 protected archive checks passed. The Windows x64 debug export launched on the native Compatibility renderer. The Android ARM64 debug export contains the tree and matching water shader and retains the standard package ID and previous signing certificate. Signature Scheme v2 and 16 KiB ZIP alignment passed. Physical Android appearance, performance, memory, thermals and battery use remain pending. [Android playtesting](PlatformVerification.md#android-export)
+For the initial forest revision, Debug and Release builds passed with warnings treated as errors. All 495 automated tests, DocFX links, formatting and 96 protected archive checks passed. The Windows x64 debug export launched on the native Compatibility renderer. The signed Android ARM64 debug export retained the standard package ID and previous signing certificate and passed Signature Scheme v2 and 16 KiB ZIP alignment. The updated art and connector rule were checked in the native Windows forest review. Its shoreline fixture has seven primary trees and five eligible connectors. Physical Android testing remains pending. [Android playtesting](PlatformVerification.md#android-export)
 
 ## 10C.1g · Animated shoreline foam
 

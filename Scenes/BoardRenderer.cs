@@ -15,9 +15,10 @@ public partial class BoardRenderer : Control
 {
     private const int GridLayer = 1;
     private const int PieceLayer = 2;
-    private const int DamageLayer = 3;
-    private const int LegalTargetLayer = 4;
-    private const int SelectionLayer = 5;
+    private const int ForestPieceLayer = 3;
+    private const int DamageLayer = 4;
+    private const int LegalTargetLayer = 5;
+    private const int SelectionLayer = 6;
     private const float GraveFootprint = 1f;
     private const float FrameReserve = 6f;
     private static readonly Color GridColor = new("#18200d55");
@@ -30,6 +31,7 @@ public partial class BoardRenderer : Control
     private IReadOnlyDictionary<string, Variant>? _waterTuning;
     private Node2D? _waterForeground;
     private ForestSurface? _forestSurface;
+    private ForestPieceOverlay? _forestPieceOverlay;
     private ForestSettings _forestSettings = ForestSettings.Defaults;
     private WaterMode _waterMode;
     private readonly List<WaterReflection> _reflectedSources = [];
@@ -198,6 +200,15 @@ public partial class BoardRenderer : Control
             }
         }
         _forestSurface?.Use(layout, _forestSettings);
+        UpdateForestPieceOverlay();
+    }
+
+    private void UpdateForestPieceOverlay()
+    {
+        if (_forestSurface is not { } forest) return;
+        if (forest.Trees.Count > 0 && _forestPieceOverlay is null)
+            _forestPieceOverlay = new ForestPieceOverlay(this, ForestPieceLayer, forest.Texture);
+        _forestPieceOverlay?.Update(forest.Trees, _pieceSprites);
     }
 
     private bool DrawsTrees => _forestSettings.Enabled && _visuals?.Forest is not null;
@@ -350,6 +361,7 @@ public partial class BoardRenderer : Control
         DrawStyleBox(_frameStyle, geometry.Bounds.Grow(2));
         _waterSurface?.Fit(geometry.Bounds);
         _forestSurface?.Fit(geometry.Bounds);
+        _forestPieceOverlay?.Fit(geometry.Bounds, new Vector2(board.Width, board.Height));
         var insets = RockInsets(geometry);
         for (int y = 0; y < board.Height; y++)
         {
@@ -592,6 +604,7 @@ public partial class BoardRenderer : Control
         }
 
         LayoutPieceSprites(board);
+        UpdateForestPieceOverlay();
     }
 
     private (Sprite2D Sprite, float Footprint)? CreatePieceSprite(CellState cell, int castleMask)

@@ -53,7 +53,7 @@ Prioritize current battlefield representation and gameplay visibility. Keep the 
 13. Houses.
 14. Towns and villages.
 
-Connected forests use one approved tree over existing grass, with primary trees at tile centers and deduplicated connectors offset from shared cardinal edges. Evaluate unrestricted overhang and readability with the [Debug Menu](VisualArchitecture.md#debug-menu). For mountains, begin with cardinal connection masks and compatible edges, scale, lighting and perspective. Consider diagonal-sensitive corners during assembly review if the mountain layouts need them. Future follow-up includes default terrain variation and batching efficiency. [Game piece verification](BoardArtVerification.md#10c1a10c1d--approved-game-piece-artwork)
+Connected forests use one approved tree over existing grass, with primary trees at tile centers and deduplicated connectors offset from shared cardinal edges. Connector corners require both surrounding squares outside the forest pair to be playable or forest. Evaluate canopy overhang and readability with the [Debug Menu](VisualArchitecture.md#debug-menu). For mountains, begin with cardinal connection masks and compatible edges, scale, lighting and perspective. Consider diagonal-sensitive corners during assembly review if the mountain layouts need them. Future follow-up includes default terrain variation and batching efficiency. [Game piece verification](BoardArtVerification.md#10c1a10c1d--approved-game-piece-artwork)
 
 ## 10C.2 · Evidence-driven rendering optimization
 

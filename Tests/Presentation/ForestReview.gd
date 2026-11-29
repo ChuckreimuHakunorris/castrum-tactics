@@ -86,8 +86,8 @@ func verify() -> bool:
 		"Water adjustment from a dry board did not bind to the current material."):
 		return false
 	menu.find_child("ForestsReset", true, false).pressed.emit()
-	if not require(count() > 7 and is_equal_approx(water.get_shader_parameter("shore_foam_strength"), 0.50),
-		"The forest reset did not restore connectors independently."):
+	if not require(count() == 12 and is_equal_approx(water.get_shader_parameter("shore_foam_strength"), 0.50),
+		"The forest reset must restore the five eligible connectors by the water."):
 		return false
 	menu.find_child("FoamReset", true, false).pressed.emit()
 	menu.find_child("Reset", true, false).pressed.emit()
@@ -102,7 +102,7 @@ func verify() -> bool:
 		return false
 	var metadata: Texture2D = water.get_shader_parameter("reflected_tiles")
 	var lookup := metadata.get_image()
-	if not require(lookup.get_pixel(12, 3).b == 116.0 and lookup.get_pixel(12, 3).a == 128.0,
+	if not require(lookup.get_pixel(12, 3).b == 128.0 and lookup.get_pixel(12, 3).a == 126.0,
 		"The water lookup did not reuse the isolated tree texture."):
 		return false
 	checkbox("forest_mirror").button_pressed = true
@@ -116,7 +116,7 @@ func verify() -> bool:
 	slider("forest_primary_size").value = 125.0
 	await settle()
 	lookup = metadata.get_image()
-	if not require(is_equal_approx(lookup.get_pixel(13, 3).a, 1.25), "Reflection footprint did not follow the tree size."):
+	if not require(is_equal_approx(lookup.get_pixel(13, 3).a, 1.25 * 126.0 / 128.0), "Reflection footprint did not follow the tree size."):
 		return false
 	menu.find_child("Reset", true, false).pressed.emit()
 	root.size = Vector2i(460, 820)
@@ -162,7 +162,60 @@ func verify() -> bool:
 		return false
 	await capture("legacy", true)
 	menu.find_child("ForestsReset", true, false).pressed.emit()
-	return require(count() == 9, "Reset did not restore the forest mesh.")
+	if not require(count() == 9, "Reset did not restore the forest mesh."):
+		return false
+	return await verify_piece_overlap()
+
+func verify_piece_overlap() -> bool:
+	await fixture("piece-overlap")
+	var overlay := board.get_node_or_null("ForestPieceOverlay") as Node2D
+	if not require(overlay != null and overlay.get_child_count() >= 3, "All three piece shapes need foreground connectors."):
+		return false
+	# Keep animated indicators out of the pixel comparison.
+	var legal := board.get_node("LegalTargets") as Node2D
+	await capture("piece-overlap")
+	legal.hide()
+	overlay.hide()
+	var baseline := await read_view()
+	overlay.show()
+	var half := await read_view()
+	for mesh: MeshInstance2D in overlay.get_children():
+		(mesh.material as ShaderMaterial).set_shader_parameter("overlap_opacity", 1.0)
+	var full := await read_view()
+	for mesh: MeshInstance2D in overlay.get_children():
+		(mesh.material as ShaderMaterial).set_shader_parameter("overlap_opacity", 0.5)
+	legal.show()
+
+	var grid: Rect2 = board.call("GetRenderedGridBounds")
+	var transform := board.get_global_transform_with_canvas()
+	var scale := Vector2(half.get_size()) / root.get_visible_rect().size
+	var bounds := Rect2((transform * grid.position) * scale, (transform * grid.end - transform * grid.position) * scale)
+	var pitch := bounds.size / Vector2(10, 8)
+	var hits := {1: 0, 4: 0, 7: 0}
+	for y in range(ceili(bounds.position.y), floori(bounds.end.y)):
+		for x in range(ceili(bounds.position.x), floori(bounds.end.x)):
+			var before := baseline.get_pixel(x, y)
+			var after := half.get_pixel(x, y)
+			var solid := full.get_pixel(x, y)
+			if color_distance(before, solid) < 0.04:
+				continue
+			var tile := Vector2i(((Vector2(x + 0.5, y + 0.5) - bounds.position) / pitch).floor())
+			if not require(tile.y == 2 and hits.has(tile.x), "A connector affected a rear piece or terrain."):
+				return false
+			if not require(color_distance(after, before.lerp(solid, 0.5)) < 0.025,
+				"The foreground tree did not blend at half opacity."):
+				return false
+			hits[tile.x] += 1
+	return require(hits[1] > 10 and hits[4] > 10 and hits[7] > 10,
+		"The knight, castle and grave must each contain visible foreground overlap.")
+
+func read_view() -> Image:
+	await settle()
+	await RenderingServer.frame_post_draw
+	return root.get_texture().get_image()
+
+func color_distance(a: Color, b: Color) -> float:
+	return maxf(absf(a.r - b.r), maxf(absf(a.g - b.g), absf(a.b - b.b)))
 
 func fixture(pattern: String) -> void:
 	game.call("LoadForestReview", "forest-" + pattern)
