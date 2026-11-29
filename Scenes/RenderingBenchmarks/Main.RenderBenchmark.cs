@@ -77,9 +77,27 @@ public partial class Main
 
         _playerButtonMinimum = MeasurePlayerButtonMinimum(_playerOne, PlayerId.PlayerOne)
             .Max(MeasurePlayerButtonMinimum(_playerTwo, PlayerId.PlayerTwo));
-        string mapId = scenario is "small" or "turns" or "lifecycle" ? "demonstration" : "great-divide";
+        string mapId = scenario switch
+        {
+            "small" or "turns" or "lifecycle" => "demonstration",
+            "water-dry" => "open-meadow",
+            "water-lake" => "blockhouse",
+            "water-corners" => "island-keep",
+            "water-heavy" => "twin-basins",
+            _ => "great-divide",
+        };
         _mapChoice = PredefinedMapCatalog.BuiltIn.Get(mapId);
         StartMatch(_configuration);
+        _board.ConfigureWater(options.WaterEffects switch
+        {
+            "static" => WaterMode.Static,
+            "ripples" => WaterMode.Ripples,
+            "lapping" => WaterMode.Lapping,
+            "refraction" => WaterMode.Refraction,
+            "caustics" => WaterMode.Caustics,
+            "all" => WaterMode.All,
+            _ => WaterMode.Default,
+        });
 
         if (scenario == "damage" || _benchmarkSynthetic)
         {
@@ -93,7 +111,7 @@ public partial class Main
             return;
         }
 
-        if (scenario is not ("small" or "large")) return;
+        if (scenario is not ("small" or "large") && !scenario.StartsWith("water-", StringComparison.Ordinal)) return;
         while (_displayed.Phase == MatchPhase.Opening)
         {
             var starts = _displayed.EligiblePositions;

@@ -26,6 +26,9 @@ public partial class BoardRenderer : Control
     private BoardState? _board;
     private BoardVisuals? _visuals;
     private BoardVisuals? _anonymousVisuals;
+    private WaterSurface? _waterSurface;
+    private Node2D? _waterForeground;
+    private WaterMode _waterMode;
     private TerritoryAnalysis? _territory;
     private HashSet<BoardPosition> _eligiblePositions = [];
     private readonly List<(BoardPosition Position, Sprite2D Sprite, float Footprint)> _pieceSprites = [];
@@ -80,6 +83,24 @@ public partial class BoardRenderer : Control
     {
         _visuals = visuals;
         _anonymousVisuals = null;
+        if (visuals?.Water is { } water)
+        {
+            if (_waterSurface is null)
+            {
+                _waterSurface = new(this);
+                _waterForeground = new Node2D { Name = "WaterForeground" };
+                _waterForeground.Draw += DrawWaterForeground;
+                AddChild(_waterForeground);
+            }
+            _waterSurface.Use(water);
+            _waterSurface.SetEffects(_waterMode, !_preferences.ReduceMotion);
+            _waterForeground!.Show();
+        }
+        else
+        {
+            _waterSurface?.Hide();
+            _waterForeground?.Hide();
+        }
         QueueRedraw();
     }
 
@@ -111,6 +132,7 @@ public partial class BoardRenderer : Control
         }
 
         QueueRedraw();
+        _waterForeground?.QueueRedraw();
         ClearSelection();
     }
 
@@ -121,8 +143,23 @@ public partial class BoardRenderer : Control
         _preferences = preferences;
         if (!changed) return;
         ApplyLegalMaterial();
+        _waterSurface?.SetEffects(_waterMode, !_preferences.ReduceMotion);
         RedrawIndicators();
     }
+
+    internal void ConfigureWater(WaterMode mode)
+    {
+        _waterMode = mode;
+        _waterSurface?.SetEffects(mode, !_preferences.ReduceMotion);
+    }
+
+    private void SetWaterReviewMode(int mode) => ConfigureWater((WaterMode)mode);
+
+    internal Shader? WaterTuningShader => _visuals?.Water is null ? null : _waterSurface?.ActiveShader;
+
+    internal void SetWaterTuning(IReadOnlyDictionary<string, Variant> values) => _waterSurface?.SetTuning(values);
+
+    private int ReadWaterAtlasIndex(int x, int y) => _visuals?.Water?.At(new(x, y))?.Shape.AtlasIndex ?? -1;
 
     private void ApplyLegalMaterial()
     {
@@ -251,6 +288,7 @@ public partial class BoardRenderer : Control
         var geometry = GetGeometry(board);
         if (geometry.CellPitch <= 0 || _frameStyle is null) return;
         DrawStyleBox(_frameStyle, geometry.Bounds.Grow(2));
+        _waterSurface?.Fit(geometry.Bounds);
         var transform = GetViewportTransform() * GetGlobalTransform();
         Vector2 pixel = Vector2.One / new Vector2(transform.X.Length(), transform.Y.Length());
         // Match tile_grid's proportional width, one-pixel minimum and half-pixel coverage fringe.
@@ -262,6 +300,7 @@ public partial class BoardRenderer : Control
             for (int x = 0; x < board.Width; x++)
             {
                 var position = new BoardPosition(x, y);
+                if (_visuals?.Water?.At(position) is not null) continue;
                 Rect2 tile = geometry.GetCellRect(position);
                 CellState cell = board.GetCell(position);
                 TileVisual visual = (_visuals ?? _anonymousVisuals)?.At(position) ?? default;
@@ -274,6 +313,23 @@ public partial class BoardRenderer : Control
                 }
                 BoardTerrainArt.Draw(this, tile, cell, visual, rockArea);
                 DrawTerritory(tile, position);
+            }
+        }
+    }
+
+    private void DrawWaterForeground()
+    {
+        if (_board is not { } board || _visuals is not { Water: { } water } visuals || _waterForeground is not { } foreground) return;
+        var geometry = GetGeometry(board);
+        for (int y = 0; y < board.Height; y++)
+        {
+            for (int x = 0; x < board.Width; x++)
+            {
+                var position = new BoardPosition(x, y);
+                if (water.At(position) is not { Bridge: true }) continue;
+                Rect2 tile = geometry.GetCellRect(position);
+                WaterSurface.DrawBridge(foreground, tile, board.GetCell(position), visuals.At(position));
+                DrawTerritory(tile, position, foreground);
             }
         }
     }
@@ -514,6 +570,7 @@ public partial class BoardRenderer : Control
         QueueRedraw();
         _gridOverlay?.QueueRedraw();
         _damageOverlay?.QueueRedraw();
+        _waterForeground?.QueueRedraw();
         RedrawIndicators();
     }
 
@@ -532,7 +589,7 @@ public partial class BoardRenderer : Control
 
     private void LayoutBanner(BoardState board) => _scoreBanner?.AlignWith(GetGeometry(board).Bounds, BannerReserve);
 
-    private void DrawTerritory(Rect2 tile, BoardPosition position)
+    private void DrawTerritory(Rect2 tile, BoardPosition position, CanvasItem? canvas = null)
     {
         Color? factionColor = _territory?.GetControl(position) switch
         {
@@ -542,10 +599,11 @@ public partial class BoardRenderer : Control
         };
         if (factionColor is { } color)
         {
-            DrawRect(tile, new Color(color, 0.24f));
+            canvas ??= this;
+            canvas.DrawRect(tile, new Color(color, 0.24f));
             // The edge distinguishes faction tint from degradation when their ground colors are similar.
             float edge = Mathf.Min(2.5f, tile.Size.Y * 0.07f);
-            DrawRect(new Rect2(tile.Position.X, tile.End.Y - edge, tile.Size.X, edge), new Color(color, 0.68f));
+            canvas.DrawRect(new Rect2(tile.Position.X, tile.End.Y - edge, tile.Size.X, edge), new Color(color, 0.68f));
         }
     }
 }

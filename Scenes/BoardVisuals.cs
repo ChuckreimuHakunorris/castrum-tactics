@@ -35,6 +35,7 @@ internal sealed class BoardVisuals
     }
 
     internal TileVisual At(BoardPosition position) => _tiles.GetValueOrDefault(position);
+    internal WaterLayout? Water { get; private set; }
 
     internal static BoardVisuals Resolve(PredefinedMap map, string? source, Action<string> report)
     {
@@ -130,7 +131,9 @@ internal sealed class BoardVisuals
                 if (!tiles.TryAdd(position, visual))
                     throw new InvalidDataException($"Duplicate tile at {position}.");
             }
-            return new BoardVisuals(tiles, descriptor.Seed, pool);
+            var visuals = new BoardVisuals(tiles, descriptor.Seed, pool);
+            visuals.Water = WaterLayout.Resolve(descriptor.Width, descriptor.Height, visuals.At);
+            return visuals;
         }
         catch (Exception error) when (error is JsonException or InvalidDataException)
         {
@@ -176,8 +179,10 @@ internal sealed class BoardVisuals
             throw new InvalidDataException($"Terrain '{type}' is incompatible with {terrain} at {position}.");
         if (tile.Variant is null && entry.Directional)
             throw new InvalidDataException($"Terrain '{type}' requires an explicit orientation variant at {position}.");
-        string variant = tile.Variant ?? entry.Variants[Hash(mapId, seed, position) % entry.Variants.Length];
-        if (Array.IndexOf(entry.Variants, variant) < 0)
+        string? variant = tile.Variant;
+        if (variant is null && !WaterLayout.IsWater(type))
+            variant = entry.Variants[Hash(mapId, seed, position) % entry.Variants.Length];
+        if (variant is not null && Array.IndexOf(entry.Variants, variant) < 0)
             throw new InvalidDataException($"Unknown variant '{variant}' for '{type}' at {position}.");
         if (tile.Prop is { } prop && !TerrainCatalog.AllowsProp(type, prop))
             throw new InvalidDataException($"Prop '{prop}' is incompatible with '{type}' at {position}.");

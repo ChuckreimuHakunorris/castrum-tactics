@@ -135,6 +135,22 @@ public partial class Main : Control
         StartMatch(_configuration);
     }
 
+    private Window? _waterTuningWindow;
+
+    /// <summary>Opens the live water controls on a wet battlefield in a desktop debug build.</summary>
+    /// <param name="inputEvent">Key input that was unhandled by focused controls.</param>
+    public override void _UnhandledKeyInput(InputEvent inputEvent)
+    {
+        if (!OS.IsDebugBuild() || OS.HasFeature("mobile") || _benchmark is not null ||
+            inputEvent is not InputEventKey { Keycode: Key.F12, Pressed: true, Echo: false } ||
+            _board?.WaterTuningShader is not { } shader) return;
+
+        _waterTuningWindow ??= WaterTuningPanel.Create(this, shader, _board.SetWaterTuning);
+        _waterTuningWindow.Show();
+        _waterTuningWindow.GrabFocus();
+        GetViewport().SetInputAsHandled();
+    }
+
     /// <summary>Consumes completed CPU work on the scene and session's owning thread.</summary>
     /// <param name="delta">Elapsed time since the previous frame.</param>
     public override void _Process(double delta)

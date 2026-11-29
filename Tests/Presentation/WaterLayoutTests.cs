@@ -1,0 +1,132 @@
+using System.Security.Cryptography;
+using System.Text;
+using CastrumTactics.Domain;
+using CastrumTactics.Domain.Session;
+using Xunit;
+
+namespace CastrumTactics.Presentation.Tests;
+
+public sealed class WaterLayoutTests
+{
+    [Fact]
+    public void EveryNeighborhoodResolvesToTheExpectedNormalizedAtlasTile()
+    {
+        BoardPosition[] ring = [new(1, 0), new(2, 1), new(1, 2), new(0, 1), new(2, 0), new(2, 2), new(0, 2), new(0, 0)];
+        var seen = new HashSet<WaterShape>();
+        for (int mask = 0; mask < 256; mask++)
+        {
+            var layout = WaterLayout.Resolve(3, 3, At)!;
+            var shape = layout.At(new(1, 1))!.Value.Shape;
+            int shore = ~mask & 15;
+            Assert.Equal(shore, shape.Shore);
+            int inner = 0;
+            for (int i = 0; i < 4; i++)
+            {
+                int adjacent = (1 << i) | (1 << ((i + 1) % 4));
+                if ((shore & adjacent) == 0 && (mask & (16 << i)) == 0) inner |= 1 << i;
+            }
+            Assert.Equal(inner, shape.Inner);
+            Assert.Equal(shape, WaterShape.Atlas[shape.AtlasIndex]);
+            seen.Add(shape);
+
+            TileVisual At(BoardPosition position)
+            {
+                int bit = Array.IndexOf(ring, position);
+                return position == new BoardPosition(1, 1) || (bit >= 0 && (mask & (1 << bit)) != 0)
+                    ? new(TileVariant.Original, false, false, "lake") : default;
+            }
+        }
+        Assert.Equal(47, seen.Count);
+        Assert.Equal(16, seen.Select(shape => shape.Shore).Distinct().Count());
+    }
+
+    [Fact]
+    public void BridgesConnectOnlyAlongTheirWaterAxisWithMixedWaterNamesAndClosedBounds()
+    {
+        var layout = Resolve(".l.", "rwR", ".r.");
+        Assert.Equal(new WaterShape(10, 0), layout.At(new(1, 1))!.Value.Shape);
+        Assert.True(layout.At(new(1, 1))!.Value.Bridge);
+        Assert.Equal(11, layout.At(new(1, 0))!.Value.Shape.Shore);
+        Assert.Equal(14, layout.At(new(1, 2))!.Value.Shape.Shore);
+        Assert.Equal(15, layout.At(new(0, 1))!.Value.Shape.Shore);
+        Assert.Equal(15, layout.At(new(2, 1))!.Value.Shape.Shore);
+        Assert.Equal(5, Resolve("rsL").At(new(1, 0))!.Value.Shape.Shore);
+        Assert.Equal(15, Resolve("r").At(new(0, 0))!.Value.Shape.Shore);
+        Assert.Null(WaterLayout.Resolve(2, 2, _ => default));
+    }
+
+    [Fact]
+    public void DepthIncreasesAcrossTileBoundariesAndDryLandResetsDisconnectedPools()
+    {
+        var layout = Resolve("lll.r", "lll..", "lll..");
+        const int resolution = WaterDepth.Samples;
+        byte[] depth = WaterDepth.Build(layout, (shape, x, y) =>
+            (shape.Shore & 1) != 0 && y < 4 || (shape.Shore & 2) != 0 && x >= resolution - 4 ||
+            (shape.Shore & 4) != 0 && y >= resolution - 4 || (shape.Shore & 8) != 0 && x < 4);
+        byte At(int x, int y) => depth[y * layout.Width * resolution + x];
+        Assert.Equal(0, At(3 * resolution + 11, 11));
+        Assert.True(At(36, 36) > At(4 * resolution + 11, 11));
+        Assert.InRange(Math.Abs(At(23, 36) - At(24, 36)), 0, 5);
+    }
+
+    [Theory]
+    [InlineData("blockhouse", 12, "22674C13F9C96F89E772874283E7D044BDFAD4534629316620B61B03BF00AAE4")]
+    [InlineData("crownfall-basin", 13, "B729F621D0425007F8400A05C68F53F65865204293586A52A764BB4A072BFCCF")]
+    [InlineData("island-keep", 14, "8C87E02EB9235B20E5D98DB01D320737AA2637C7E18FB448E7A08161F8519C29")]
+    [InlineData("river-bend", 5, "989A283DA1F89F500293E642D8668C826CA67D4977C9065DD809B849720481A8")]
+    [InlineData("twin-basins", 20, "DBA7B4E3B643B938B716DFAB16B64A5513C80665EE5973C62F41564143AD55D4")]
+    public void WaterSidecarsPreserveCanonicalBoardsAndUnrelatedSeededChoices(string id, int count, string digest)
+    {
+        var map = PredefinedMapCatalog.BuiltIn.Get(id);
+        var definition = map.Definition;
+        var initial = new LocalGameSession(definition, RuleSet.Classic).Current;
+        var before = BoardVisuals.Resolve(map, null, Assert.Fail);
+        var descriptor = BoardVisuals.ReadEmbedded(id);
+        var after = BoardVisuals.Resolve(map, descriptor, Assert.Fail);
+        var again = BoardVisuals.Resolve(map, descriptor, Assert.Fail);
+        var restarted = new LocalGameSession(definition, RuleSet.Classic).Current;
+        Assert.Equal(initial.EligiblePositions.ToArray(), restarted.EligiblePositions.ToArray());
+        while (initial.Phase == MatchPhase.Opening)
+        {
+            Assert.Equal(initial.EligiblePositions.ToArray(), restarted.EligiblePositions.ToArray());
+            var starts = initial.EligiblePositions;
+            initial = initial.PreviewDraft(starts[0], starts[1]);
+            restarted = restarted.PreviewDraft(starts[0], starts[1]);
+        }
+        foreach (var owner in new[] { PlayerId.PlayerOne, PlayerId.PlayerTwo })
+            Assert.Equal(initial.GetMainPhaseLegalSelections(owner).ToArray(), restarted.GetMainPhaseLegalSelections(owner).ToArray());
+
+        Assert.NotNull(after.Water);
+        int water = 0;
+        var grid = new StringBuilder();
+        for (int y = 0; y < definition.Height; y++)
+        {
+            if (y > 0) grid.Append('\n');
+            for (int x = 0; x < definition.Width; x++)
+            {
+                var p = new BoardPosition(x, y);
+                bool inaccessible = definition.GetTerrain(p) == TerrainType.Inaccessible;
+                grid.Append(inaccessible ? '#' : definition.StartingPositions.Contains(p) ? 'S' : '.');
+                var tile = after.Water.At(p);
+                Assert.Equal(tile, again.Water!.At(p));
+                if (tile is not null)
+                {
+                    Assert.True(inaccessible);
+                    water++;
+                }
+                else Assert.Equal(before.At(p), after.At(p));
+            }
+        }
+        Assert.Equal(digest, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(grid.ToString()))));
+        Assert.Equal(count, water);
+    }
+
+    private static WaterLayout Resolve(params string[] rows) => WaterLayout.Resolve(rows[0].Length, rows.Length, p => rows[p.Y][p.X] switch
+    {
+        'r' => new(TileVariant.Original, false, false, "river"),
+        'l' or 'L' or 'R' => new(TileVariant.Original, false, false, "lake"),
+        'w' => new(TileVariant.Original, false, false, "bridge", "ew"),
+        's' => new(TileVariant.Original, false, false, "bridge", "ns"),
+        _ => default,
+    })!;
+}

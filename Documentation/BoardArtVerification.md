@@ -1,5 +1,73 @@
 # Board art verification
 
+## 10C.1g · Connected water
+
+The terrain and animation are implemented and await owner visual acceptance. Rivers, lakes and ponds use the same approved dry bed and shoreline components. The visible contour follows the artwork with a nominal 15% opaque bank and a narrow feather. Straight one-tile channels leave approximately 70% of the tile between their banks. The only new visual design is the procedural water surface. [Visual architecture](VisualArchitecture.md#connected-water)
+
+### Approved source inventory and preparation
+
+| Original | Dimensions | SHA-256 |
+| --- | --- | --- |
+| `waterbed_base.png` | 1254 × 1254 | `75addd885a33d903b111894ce4abbbdb3ca02e4e8dbda8164ccf95403377a944` |
+| `shore_edge.png` | 812 × 812 | `c150e25b8c1f99c7d1608c4b8e00079bf770106e560850749a1655a1aa701530` |
+| `shore_corner_outer_NE.png` | 810 × 810 | `bd3d2f11f1021b2e9d04bff347fdff69657d6ac38f33d29a0ef19bd218474d43` |
+| `shore_corner_inner_NE.png` | 1254 × 1254 | `7a1771ac7ed2de3311462d06a176da2602b9327248a42deea5eea1e988f67fc2` |
+
+Resample the bed to 128 × 128 and match the opposite edges with six-texel cosine feathers. Keep the resampled interior pixel-for-pixel. Trim the north strip to its usable 812 × 233 region and resample it to 128 × 27 including its feather. Normalize the northeast bend crop to a 64 × 64 quadrant, extend its short east run with the rotated approved straight strip and feather adjoining segments. Isolate the inner corner as a 24 × 24 insert and align its first four texels to the neighboring edge profiles. Rotation supplies the remaining orientations. Disjoint quadrants and premultiplied-alpha assembly keep the joined contours consistent. The generator checks the full adjoining atlas edge on all 256 neighborhoods. The straight strip's median width at 90% opacity is 19 texels, or 14.8% of a tile. The original files remain with the owner. [Source and corrected components](assets/10c1g/water-source-comparison.png) · [3 × 3 dry bed repeat](assets/10c1g/waterbed-repeat.png) · [All 47 shoreline shapes](assets/10c1g/water-topology.png)
+
+`Assets/Sprites/Board/Water` contains the 1056 × 792 `water-atlas.png` and `water-static.png`. The first packs bed and bank in RGB and the bank coverage in alpha. Two replicated texels separate each 128 × 128 slot from adjacent artwork. The second bakes a still water tint with the same shore geometry. Imports are lossless, with linear filtering and mipmaps disabled. Disable transparent-RGB repair for the shader atlas to preserve the bed stored beneath zero bank alpha. The eight 128 × 128 `bridge-{ew,ns}[-{1,2,3}].png` textures keep the existing decks and damage markings. Extraction trims only the baked background outside the board-facing timber area at pixels 29 through 98 on the narrow axis.
+
+The processor shifts yellow-green grass on the assembled banks toward the hue of the regular grass tiles. A hue, saturation and coverage mask limits the adjustment to the grassy shoreline. The color transform preserves value and saturation, and both atlases use the same adjusted grass.
+
+```sh
+python scripts/art/build-water.py "$APPROVED_ASSET_DIRECTORY"
+python scripts/art/build-water.py "$APPROVED_ASSET_DIRECTORY" --check
+python scripts/art/build-water.py "$APPROVED_ASSET_DIRECTORY" --check --previews
+```
+
+The checked production assets were generated with Pillow 10.3.0 and NumPy 1.26.4.
+
+### Shader controls
+
+The active renderer uses a shared board-space phase and a precomputed distance field. The defaults below follow the owner's Blockhouse tuning. Reduced motion and the map preview use a stationary shader with depth and transparency intact. The baked fallback retains the shoreline and visible bed with a fixed tint. The linked captures show the original review settings. [Effects comparison](assets/10c1g/water-review-effects.png) · [Dry bed, still water, depth and fallback](assets/10c1g/water-review-modes.png)
+
+| Parameter | Default | Role |
+| --- | --- | --- |
+| `shallow_color` / `deep_color` | `#12C2F0` / `#0E3F76` | Shore and interior colors shown as 8-bit RGB |
+| `min_opacity` / `max_opacity` / `depth_falloff` | 0.57 / 1.0 / 3.5 | Tint blend and depth curve |
+| `ripple_scale` / `ripple_amplitude` / `ripple_speed` | 5.8 / 0.019 / 0.55 | Gentle variation in board units |
+| `reflection_intensity` | 0.032 | Moving surface highlights |
+| `lapping_amplitude` / `lapping_speed` / `wet_bank_width` | 0.075 / 0.84 / 0.24 | Feathered contour coverage and light rim |
+| `refraction_intensity` | 0.014 | Submerged texture offset, tapered at tile boundaries |
+| `caustic_intensity` | 0.2 | Shallow submerged light patterns |
+| `animation_enabled` / `water_enabled` | true / true | Stationary preference and diagnostic dry-bed switch |
+
+On a wet battlefield in a desktop debug build, press **F12** to open the live water tuning window. Choose a color, drag a slider or enter a numeric value and confirm it to see the board update during the match. Close the window to keep the preview settings for the running game. **Reset to defaults** restores the values above. Set refraction or caustics to zero to disable that effect during tuning. Reduced motion continues to suppress animation, and the tuning window is unavailable during rendering benchmarks.
+
+### In-game review
+
+Coordinates below are zero-based. Only entries in the visual sidecars changed. Tests pin the full mechanical terrain and starts, compare legal moves from identical sessions and exercise unchanged grass and rock choices across descriptor reloads.
+
+| Battlefield | Water cells | Visual selection |
+| --- | ---: | --- |
+| Great Divide | 12 | Existing river in column 5 and its two east–west crossings. |
+| Blockhouse | 12 | Columns 2–5, rows 2–4 form a broad uninterrupted lake. |
+| Island Keep | 14 | Outer ring of columns 3–6 and rows 2–6 wraps the island and exercises inner and outer bends. |
+| Twin Basins | 20 | Columns 4–5 in rows 0–3 and 6–9 plus the pond in columns 0–1, rows 4–5. The other rocky group remains visible. |
+| River Bend | 5 | Existing cluster from (2, 1) through the elbow at (3, 2) to (3, 4). |
+| Crownfall Basin | 13 | Existing winding channel across columns 5–7 in rows 3–6, a western pool and the isolated pond at (2, 8). |
+
+The native Compatibility captures cover all six boards at 900 × 650, three boards at 460 × 820, the same geometry in the picker, and optional effects at a fixed viewport. The animations are captured from the running renderer. Sampled pixels on the Great Divide bridge deck and neighboring land stayed identical across both recordings while the channel changed. [River comparisons](assets/10c1g/water-review-rivers.png) · [Basin comparisons](assets/10c1g/water-review-basins.png) · [Portrait layouts](assets/10c1g/water-review-portrait.png) · [Default animation](assets/10c1g/water-motion-default.gif) · [All effects animation](assets/10c1g/water-motion-all-effects.gif)
+
+### Engineering verification
+
+- All 471 automated tests passed, including the normalized shoreline masks, bridge axes, visual depth, and map and visual-seed parity. Both existing Godot presentation regressions passed. The seeded Classic CPU match ended 11–12 after 30 Main turns.
+- The native Windows Compatibility smoke drew the shader, stationary water, dry bed and baked fallback. It also confirmed identical map-picker shore selection and independent optical toggles. The Windows debug export completed all nine performance runs on the GTX 1060.
+- The Android ARM64 debug export contains the same Compatibility shader and all five new sidecars. The APK verifies with Signature Scheme v2, 16 KiB ZIP alignment, package ID `com.castrumtactics.prototype` and the same signer as the preceding artwork APK. Gradle completed and the Godot console wrapper stalled during shutdown after the APK was written. Physical Android shader and animation checks remain pending.
+- Asset regeneration reproduced all ten production PNGs, and all 96 protected historical files passed checksum verification. The canonical map files, gameplay code, CPU code and previously approved production artwork matched the base revision.
+
+On Windows, launch the debug export and choose Great Divide in New Match to inspect the two crossings. Check Island Keep for inner corners and Blockhouse for the depth change toward the center. The signed ARM64 Android debug build uses the same maps, material and package ID. Use the [existing update script](PlatformVerification.md) and repeat those maps in portrait and landscape for owner review. [Water performance procedure](RenderingBenchmarks.md#connected-water-comparisons)
+
 ## 10C.1 · Approved grass damage and rock artwork
 
 Grass damage and inaccessible rocks are implemented and await owner in-game acceptance. The asset processor checks all seven approved originals before processing them.

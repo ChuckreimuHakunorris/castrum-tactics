@@ -10,6 +10,8 @@ internal partial class MapPreview : Control
     private readonly HashSet<BoardPosition> _starts = [];
     private MapDefinition? _map;
     private BoardVisuals? _visuals;
+    private WaterSurface? _waterSurface;
+    private Node2D? _waterForeground;
 
     internal void ShowMap(MapDefinition? map, BoardVisuals? visuals)
     {
@@ -17,6 +19,24 @@ internal partial class MapPreview : Control
         _visuals = visuals;
         _starts.Clear();
         if (map is not null) _starts.UnionWith(map.StartingPositions);
+        if (visuals?.Water is { } water)
+        {
+            if (_waterSurface is null)
+            {
+                _waterSurface = new(this);
+                _waterForeground = new Node2D { Name = "WaterForeground" };
+                _waterForeground.Draw += DrawWaterForeground;
+                AddChild(_waterForeground);
+            }
+            _waterSurface.Use(water);
+            _waterSurface.SetEffects(WaterMode.Static);
+            _waterForeground!.Show();
+        }
+        else
+        {
+            _waterSurface?.Hide();
+            _waterForeground?.Hide();
+        }
         QueueRedraw();
     }
 
@@ -28,15 +48,20 @@ internal partial class MapPreview : Control
 
     private string? GetVisualBase(int x, int y) => _visuals?.At(new BoardPosition(x, y)).Appearance?.Base.Id;
 
+    private int GetWaterAtlasIndex(int x, int y) => _visuals?.Water?.At(new(x, y))?.Shape.AtlasIndex ?? -1;
+
     public override void _Draw()
     {
         if (_map is not { } map || Size.X <= 0 || Size.Y <= 0) return;
         BoardGeometry geometry = GetGeometry(map);
         DrawRect(geometry.Bounds, Grid);
+        _waterSurface?.Fit(geometry.Bounds);
+        _waterForeground?.QueueRedraw();
         for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
             {
                 var position = new BoardPosition(x, y);
+                if (_visuals?.Water?.At(position) is not null) continue;
                 Rect2 tile = geometry.GetCellRect(position);
                 TileKind kind = TileAt(position);
                 var terrain = map.GetTerrain(position);
@@ -47,6 +72,24 @@ internal partial class MapPreview : Control
                     DraftShield.Draw(this, tile);
                 }
             }
+    }
+
+    private void DrawWaterForeground()
+    {
+        if (_map is not { } map || _visuals is not { Water: { } water } visuals || _waterForeground is not { } foreground) return;
+        BoardGeometry geometry = GetGeometry(map);
+        var bridge = new CellState(TerrainType.Playable, PieceType.None, null, TerrainCatalog.FullHealth);
+        for (int y = 0; y < map.Height; y++)
+        {
+            for (int x = 0; x < map.Width; x++)
+            {
+                var position = new BoardPosition(x, y);
+                if (water.At(position) is not { Bridge: true }) continue;
+                Rect2 rect = geometry.GetCellRect(position);
+                WaterSurface.DrawBridge(foreground, rect, bridge, visuals.At(position));
+                if (_starts.Contains(position)) DraftShield.Draw(foreground, rect);
+            }
+        }
     }
 
     private BoardGeometry GetGeometry(MapDefinition map) => new(Size, map.Width, map.Height);

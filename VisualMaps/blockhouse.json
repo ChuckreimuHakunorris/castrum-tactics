@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "width": 8,
+  "height": 7,
+  "tiles": [
+    {"x": 2, "y": 2, "terrain": "lake"},
+    {"x": 3, "y": 2, "terrain": "lake"},
+    {"x": 4, "y": 2, "terrain": "lake"},
+    {"x": 5, "y": 2, "terrain": "lake"},
+    {"x": 2, "y": 3, "terrain": "lake"},
+    {"x": 3, "y": 3, "terrain": "lake"},
+    {"x": 4, "y": 3, "terrain": "lake"},
+    {"x": 5, "y": 3, "terrain": "lake"},
+    {"x": 2, "y": 4, "terrain": "lake"},
+    {"x": 3, "y": 4, "terrain": "lake"},
+    {"x": 4, "y": 4, "terrain": "lake"},
+    {"x": 5, "y": 4, "terrain": "lake"}
+  ]
+}

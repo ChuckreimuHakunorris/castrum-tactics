@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "width": 5,
+  "height": 7,
+  "tiles": [
+    {"x": 2, "y": 1, "terrain": "river"},
+    {"x": 2, "y": 2, "terrain": "river"},
+    {"x": 3, "y": 2, "terrain": "river"},
+    {"x": 3, "y": 3, "terrain": "river"},
+    {"x": 3, "y": 4, "terrain": "river"}
+  ]
+}
