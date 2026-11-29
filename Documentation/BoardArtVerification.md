@@ -20,6 +20,8 @@ The native review compares the disabled effect, uniform core, varied core and fi
 
 [Foam profile](assets/10c1g/foam-profile-review.png) · [Width and strength comparisons](assets/10c1g/foam-tuning-review.png) · [Landscape maps and foam over reflections](assets/10c1g/foam-layout-review.png) · [Portrait layouts](assets/10c1g/foam-portrait-review.png) · [Island Keep motion](assets/10c1g/foam-island-keep-motion.gif) · [Great Divide bridge motion](assets/10c1g/foam-great-divide-motion.gif)
 
+All 473 automated tests passed, along with the existing Godot presentation regressions and the native reflection and foam reviews. The clean Windows x64 export uses the native Compatibility renderer. The clean Android ARM64 APK contains the exact shader and retains package ID `com.castrumtactics.prototype`, the existing signing certificate, Signature Scheme v2 and 16 KiB alignment. Physical Android foam appearance, performance and battery use remain pending. [Android playtesting procedure](PlatformVerification.md#android-export)
+
 ## 10C.1g · Water surface reflections
 
 Reflections are implemented and await owner visual acceptance. They use the accepted water shader and the exact artwork and color inputs for knights, singleton castles, connected castle variants, graves and rock foregrounds. Each water tile reflects only the source immediately north. At the default scale the reflection uses the same footprint as its source, flipped vertically within the receiving tile. The source's bottom margin becomes the reflection's top margin. A shared atlas supplies the production artwork and masks. The water pass clips reflections using the animated shore coverage and draws surface highlights over them. [Visual architecture](VisualArchitecture.md#connected-water)

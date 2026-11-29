@@ -234,6 +234,34 @@ The sampled static-board throughput stayed close for the wall and mixed fixtures
 
 Set `shoreFoam` to false and true in paired requests. Use the same seed, display, pacing and water options in each pair. `water-river`, `water-lake` and `water-corners` exercise a narrow crossing, open lake and complex banks. The option also works with the opt-in reflection fixtures. The previous water and reflection measurements record the behavior at their tested revisions.
 
+### Native Windows measurements
+
+The clean Windows debug export of `8342cbc16cc949c3d92c1314e55f14be4b1c5504` ran on the Intel Core i5-7500 and NVIDIA GTX 1060 3 GB in Godot 4.7.2 .NET OpenGL Compatibility. Each case used seed 42 and sampled a 900 × 650 client for four seconds after a two-second warm-up. Detailed counters were on. Viewport timing and CPU diagnostics were off. Normal pacing used a 59.973 Hz V-Sync display. Each cell in the timing columns gives FPS / P95 / P99 frame interval in ms.
+
+| Case | Foam off | Foam on | Median draws / objects / nodes | Texture estimate MiB |
+| --- | --- | --- | --- | ---: |
+| Dry control | 60.41 / 16.80 / 16.86 | 59.97 / 16.76 / 16.82 | 57 / 219 / 186 | 5.86 |
+| Narrow river | 59.97 / 16.81 / 16.89 | 59.97 / 16.77 / 16.80 | 187 / 395 / 191 | 10.55 |
+| Open lake | 59.97 / 16.82 / 16.92 | 59.97 / 16.76 / 16.79 | 77 / 257 / 191 | 16.27 |
+| Complex corners | 59.97 / 16.81 / 16.89 | 59.97 / 16.77 / 16.79 | 117 / 292 / 191 | 16.34 |
+| Water-heavy | 59.97 / 16.78 / 16.84 | 59.97 / 16.77 / 16.79 | 125 / 328 / 193 | 16.55 |
+
+Median intervals were 16.67–16.68 ms. Zero of 2,391 intervals exceeded 33.33 ms. Draw, object, node and texture estimates matched each pair. The wet cases recorded zero process allocation growth during sampling. The dry control recorded 8,200 B in each pass. Each board remained stationary and had zero sprite synchronization events. Foam uses shader time and shared bank coverage, with no per-frame managed update or geometry rebuild.
+
+#### Uncapped throughput
+
+Godot reported V-Sync disabled and an engine cap of zero. The client was still 900 × 650, with a reported render texture of 1465 × 1057. The figures measure render callbacks rather than isolated GPU execution.
+
+| Case | Foam off FPS | Off median / P95 / P99 ms | Foam on FPS | On median / P95 / P99 ms |
+| --- | ---: | --- | ---: | --- |
+| Dry control | 1639.73 | 0.58 / 0.80 / 0.95 | 1551.87 | 0.62 / 0.83 / 0.96 |
+| Narrow river | 921.73 | 1.05 / 1.34 / 1.58 | 942.08 | 1.02 / 1.30 / 1.50 |
+| Open lake | 1370.39 | 0.69 / 0.96 / 1.10 | 1507.72 | 0.64 / 0.84 / 0.98 |
+| Complex corners | 1141.93 | 0.84 / 1.11 / 1.26 | 1225.06 | 0.79 / 1.00 / 1.13 |
+| Water-heavy | 1150.15 | 0.83 / 1.11 / 1.29 | 1168.50 | 0.83 / 1.05 / 1.20 |
+
+The dry control varied by about 5.4% between passes, and the wet cases were faster in the second pass. Short runs in a fixed order leave the isolated shader cost unresolved. The lake's foam-on run crossed the sampler's next buffer threshold at 5,764 records. Other paired allocation estimates matched. Repeat randomized pairs with GPU timing to measure smaller differences. Physical Android performance and battery results remain pending.
+
 ## Output and metric definitions
 
 The app consumes `user://render-benchmark.json` once and moves it into `user://render-benchmarks/<run>/request.json`. Normal launches skip the collector when there is no request. The runner writes `run.json` with status, platform, adapter, OS, build, effective request and an index of completed cases. Each completed repetition gets its own JSON file and summary line. `invalid` includes the failure reason. If the process is killed, `running` marks an unfinished run and completed repetition files remain readable. Resize, orientation change or loss of focus during measurement invalidates the active run. The 1,000,000-sample buffer limit also invalidates a run rather than silently truncating it.
