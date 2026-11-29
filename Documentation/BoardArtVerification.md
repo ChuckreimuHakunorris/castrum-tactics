@@ -27,6 +27,10 @@ In a desktop debug build, select Demonstration or Great Divide and press **F12**
 
 [Canonical placement patterns and markers](assets/10c1f/forest-placements.png) · [Size, offset and connector comparisons](assets/10c1f/forest-tuning.png) · [Board rim, reflections and gameplay readability](assets/10c1f/forest-context.png) · [Debug Menu section states](assets/10c1f/debug-menu.png)
 
+The native forest regression checks the eight placement counts, dry-map F12 access, independent collapsible sections, session state across map changes and close/reopen, and both types of reset. It checks the source texture dimensions, primary-only reflection count, mirrored orientation and adjusted reflection footprint on a wet fixture. The review covers the real Demonstration and Great Divide sidecars. The water, foam, reflection, draft and seeded CPU regressions also passed. [Forest performance procedure](RenderingBenchmarks.md#connected-forest-comparisons)
+
+Debug and Release builds passed with warnings treated as errors. All 495 automated tests, DocFX links, formatting and 96 protected archive checks passed. The Windows x64 debug export launched on the native Compatibility renderer. The Android ARM64 debug export contains the tree and matching water shader and retains the standard package ID and previous signing certificate. Signature Scheme v2 and 16 KiB ZIP alignment passed. Physical Android appearance, performance, memory, thermals and battery use remain pending. [Android playtesting](PlatformVerification.md#android-export)
+
 ## 10C.1g · Animated shoreline foam
 
 The thin foam strip follows the half-coverage contour of the existing lapping mask. The shader converts the signed alpha difference to tile distance using the local mask gradient. Two shared battlefield-space waves vary brightness, and a third gently varies thickness. The soft cyan fringe is composited under the white core, above the existing surface and mirrored artwork. The water mask covers the land-facing edge. The existing rim and water math remain available when foam is disabled. [Visual architecture](VisualArchitecture.md#connected-water)
