@@ -198,6 +198,38 @@ Canvas counts, node counts and texture estimates matched the normal-pacing total
 
 Opt-in cases pair the same water and board with `reflections` set to false and true. Use `waterEffects: "static"` for a third pass with still water and reflections. Keep the window and ordinary presentation settings fixed across each pair. The fixed cases are `water-dry`, `reflections-empty`, `reflections-mixed`, `reflections-wall` and `reflections-heavy`. The reflection fixtures contain zero, ten, ten and nineteen visible sources respectively. `reflections-updates` cycles published board states and measures both `board-sync` and `sprite-sync`. Those events are nested. The existing scenario defaults and historical results retain their recorded configurations.
 
+### Native Windows measurements
+
+Five passes used the clean Windows debug export of `9497cf7b5fc2bef2789d2cc1c675d82d02fc378c` on the Intel Core i5-7500 and NVIDIA GTX 1060 3 GB, with Godot 4.7.2 .NET and OpenGL Compatibility. Each sampled a 900 × 650 client once for four seconds after two seconds of warm-up. Seed 42, ordinary presentation and detailed counters were used, with CPU diagnostics and viewport timing disabled. Normal presentation used V-Sync at 59.973 Hz.
+
+| Case | Off FPS / P95 ms | On FPS / P95 ms | Still on FPS / P95 ms | Median draws / objects / nodes |
+| --- | --- | --- | --- | --- |
+| Dry | 60.33 / 16.79 | 59.97 / 16.80 | 59.97 / 16.80 | 57 / 219 / 186 |
+| Empty shore | 59.97 / 16.79 | 59.97 / 16.83 | 59.97 / 16.80 | 142 / 307 / 185 |
+| Mixed shore | 59.97 / 16.81 | 59.97 / 16.81 | 59.97 / 16.81 | 156 / 334 / 191 |
+| Connected wall | 59.97 / 16.78 | 59.97 / 16.83 | 59.97 / 16.79 | 272 / 536 / 195 |
+| Reflection-heavy | 59.97 / 16.81 | 59.97 / 16.79 | 59.97 / 16.81 | 160 / 377 / 204 |
+| Board updates | 59.97 / 16.85 | 59.97 / 16.92 | 59.97 / 17.00 | 270 / 527 / 186 |
+
+V-Sync-limited medians were 16.67–16.68 ms and P99 reached 17.42 ms. Across 4,305 measured intervals, zero exceeded 33.33 ms. Median draw, object and node counts matched for each case across the three passes. The stationary wet cases recorded zero process allocation growth. The paired update case recorded 734,824 B with reflections off and 751,840 B on. P95 board synchronization was 0.581 ms off and 0.694 ms on. The nested sprite synchronization P95 was 0.113 ms off and 0.229 ms on. The update pass includes fixture construction and all ordinary presentation updates.
+
+The engine estimated about 4.26 MiB more texture memory on the wall, heavy and update cases with reflections enabled, and 5.68 MiB more on the mixed case. The dry and empty cases had identical memory estimates. The shared RGBA8 atlas is about 4.25 MiB. The remaining figures include engine resources and assets cached by earlier cases. The lookup updates when a source, artwork or footprint changes. Reflection motion uses shader time without a new frame callback or a geometry rebuild.
+
+#### Uncapped throughput
+
+The runner reported V-Sync disabled and an engine cap of zero. Measured FPS counts render callbacks. Frame intervals include engine and system work.
+
+| Case | Off FPS | Off median / P95 / P99 ms | On FPS | On median / P95 / P99 ms |
+| --- | ---: | --- | ---: | --- |
+| Dry | 1685.24 | 0.56 / 0.79 / 0.94 | 1682.31 | 0.57 / 0.78 / 0.92 |
+| Empty shore | 1142.23 | 0.84 / 1.10 / 1.25 | 1181.48 | 0.82 / 1.04 / 1.17 |
+| Mixed shore | 1089.98 | 0.88 / 1.14 / 1.34 | 1093.03 | 0.88 / 1.12 / 1.28 |
+| Connected wall | 756.69 | 1.27 / 1.65 / 1.92 | 761.21 | 1.26 / 1.62 / 1.79 |
+| Reflection-heavy | 975.96 | 0.99 / 1.29 / 1.66 | 1001.28 | 0.99 / 1.21 / 1.36 |
+| Board updates | 838.22 | 1.21 / 1.59 / 1.77 | 921.77 | 1.16 / 1.49 / 1.68 |
+
+The sampled static-board throughput stayed close for the wall and mixed fixtures. Short runs permit scheduling variation, including the faster empty control and update readings in the second pass. Use repeated randomized pairs and GPU timing to estimate small rendering costs. Stationary allocation estimates matched between the corresponding uncapped cases and include benchmark buffer growth. The dynamic uncapped pass also includes per-update fixture and instrumentation costs. Physical Android rendering time and power consumption remain pending.
+
 ## Output and metric definitions
 
 The app consumes `user://render-benchmark.json` once and moves it into `user://render-benchmarks/<run>/request.json`. Normal launches skip the collector when there is no request. The runner writes `run.json` with status, platform, adapter, OS, build, effective request and an index of completed cases. Each completed repetition gets its own JSON file and summary line. `invalid` includes the failure reason. If the process is killed, `running` marks an unfinished run and completed repetition files remain readable. Resize, orientation change or loss of focus during measurement invalidates the active run. The 1,000,000-sample buffer limit also invalidates a run rather than silently truncating it.

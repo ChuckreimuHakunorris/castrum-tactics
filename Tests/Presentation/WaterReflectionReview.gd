@@ -145,12 +145,38 @@ func verify_opening() -> bool:
 	if not require(count() == 1, "An actual opening placement did not reflect in the lake."):
 		return false
 	await capture("reflection-opening")
+	if not await verify_controls():
+		return false
 	game.get_node("%NewMatch").pressed.emit()
 	await settle()
 	var dialog := game.get_node("ConfirmNewMatch") as ConfirmationDialog
 	dialog.get_ok_button().pressed.emit()
 	await settle()
 	return require(count() == 0, "Starting the same battlefield again left a reflection in the lake.")
+
+func verify_controls() -> bool:
+	var shortcut := InputEventKey.new()
+	shortcut.keycode = KEY_F12
+	shortcut.pressed = true
+	Input.parse_input_event(shortcut)
+	await settle()
+	var window := game.get_node_or_null("WaterTuning") as Window
+	if not require(window != null and window.visible, "F12 did not open the water tuning panel."):
+		return false
+	var toggle := window.find_children("*", "CheckButton", true, false)[0] as CheckButton
+	var opacity := window.find_child("object_reflection_strength", true, false) as HSlider
+	var shader := board.get_node("WaterSurface").material as ShaderMaterial
+	toggle.button_pressed = false
+	opacity.value = 0.25
+	if not require(not shader.get_shader_parameter("object_reflections_enabled") and
+		is_equal_approx(shader.get_shader_parameter("object_reflection_strength"), 0.25),
+		"The reflection controls did not apply to the live shader."):
+		return false
+	window.find_child("Reset", true, false).pressed.emit()
+	window.close_requested.emit()
+	return require(shader.get_shader_parameter("object_reflections_enabled") and
+		is_equal_approx(shader.get_shader_parameter("object_reflection_strength"), 0.35),
+		"Reset did not restore the reflection defaults.")
 
 func choose_start(cell: Vector2) -> bool:
 	var grid: Rect2 = board.call("GetRenderedGridBounds")

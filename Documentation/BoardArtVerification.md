@@ -20,6 +20,10 @@ The native review uses a shoreline fixture with both factions, six pieces, all f
 
 [Composition steps](assets/10c1g/reflection-composition.png) · [Opacity and vertical scale comparisons](assets/10c1g/reflection-tuning.png) · [Portrait, landscape and map comparisons](assets/10c1g/reflection-layouts.png) · [Board updates](assets/10c1g/reflection-updates.png) · [Native animation](assets/10c1g/reflection-motion.gif)
 
+The warnings-as-errors solution, release export and Release benchmark builds passed. All 473 automated tests, both existing Godot presentation regressions, both native water reviews and the Release benchmark replay smoke passed. The native review also exercised the reflection switch, opacity slider and reset through F12. It compared the static water pixels before and after applying and disabling a reflection.
+
+The Windows x64 and Android ARM64 exports use the committed source and clean scene. The Android debug APK contains the exact Compatibility shader and uses package ID `com.castrumtactics.prototype`, the previous milestone's signer, APK Signature Scheme v2 and 16 KiB alignment. For phone playtesting, use the standard debug updater and open Blockhouse or Great Divide. Physical Android shader behavior, performance and battery use remain pending. [Android deployment](PlatformVerification.md#android-export)
+
 ## 10C.1g · Connected water
 
 The owner accepted the terrain and water animation after playtesting. Rivers, lakes and ponds use the same approved dry bed and shoreline components. The visible contour follows the artwork with a nominal 15% opaque bank and a narrow feather. Straight one-tile channels leave approximately 70% of the tile between their banks. [Visual architecture](VisualArchitecture.md#connected-water)
