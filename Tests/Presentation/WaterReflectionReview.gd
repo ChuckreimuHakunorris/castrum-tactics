@@ -160,7 +160,7 @@ func verify_controls() -> bool:
 	shortcut.pressed = true
 	Input.parse_input_event(shortcut)
 	await settle()
-	var window := game.get_node_or_null("WaterTuning") as Window
+	var window := game.get_node_or_null("DebugMenu") as Window
 	if not require(window != null and window.visible, "F12 did not open the water tuning panel."):
 		return false
 	var toggle := window.find_child("object_reflections_enabled", true, false) as CheckButton

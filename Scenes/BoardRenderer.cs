@@ -15,9 +15,10 @@ public partial class BoardRenderer : Control
 {
     private const int GridLayer = 1;
     private const int PieceLayer = 2;
-    private const int DamageLayer = 3;
-    private const int LegalTargetLayer = 4;
-    private const int SelectionLayer = 5;
+    private const int ForestPieceLayer = 3;
+    private const int DamageLayer = 4;
+    private const int LegalTargetLayer = 5;
+    private const int SelectionLayer = 6;
     private const float GraveFootprint = 1f;
     private const float FrameReserve = 6f;
     private static readonly Color GridColor = new("#18200d55");
@@ -27,7 +28,11 @@ public partial class BoardRenderer : Control
     private BoardVisuals? _visuals;
     private BoardVisuals? _anonymousVisuals;
     private WaterSurface? _waterSurface;
+    private IReadOnlyDictionary<string, Variant>? _waterTuning;
     private Node2D? _waterForeground;
+    private ForestSurface? _forestSurface;
+    private ForestPieceOverlay? _forestPieceOverlay;
+    private ForestSettings _forestSettings = ForestSettings.Defaults;
     private WaterMode _waterMode;
     private readonly List<WaterReflection> _reflectedSources = [];
     private bool _reflectionsDirty;
@@ -101,6 +106,7 @@ public partial class BoardRenderer : Control
             _waterSurface.SetReflectionRendering(_reflectionRendering);
             _waterSurface.SetFoamRendering(_foamRendering);
             _waterSurface.SetEffects(_waterMode, !_preferences.ReduceMotion);
+            if (_waterTuning is not null) _waterSurface.SetTuning(_waterTuning);
             _waterForeground!.Show();
         }
         else
@@ -108,6 +114,7 @@ public partial class BoardRenderer : Control
             _waterSurface?.Hide();
             _waterForeground?.Hide();
         }
+        SetForestLayout(visuals?.Forest);
         QueueRedraw();
     }
 
@@ -142,6 +149,7 @@ public partial class BoardRenderer : Control
 
         QueueRedraw();
         _waterForeground?.QueueRedraw();
+        _forestSurface?.Canvas.QueueRedraw();
         ClearSelection();
     }
 
@@ -164,9 +172,48 @@ public partial class BoardRenderer : Control
 
     private void SetWaterReviewMode(int mode) => ConfigureWater((WaterMode)mode);
 
-    internal Shader? WaterTuningShader => _visuals?.Water is null ? null : _waterSurface?.ActiveShader;
+    internal void SetWaterTuning(IReadOnlyDictionary<string, Variant> values)
+    {
+        _waterTuning = values;
+        _waterSurface?.SetTuning(values);
+    }
 
-    internal void SetWaterTuning(IReadOnlyDictionary<string, Variant> values) => _waterSurface?.SetTuning(values);
+    internal void SetForestTuning(ForestSettings settings)
+    {
+        if (settings == _forestSettings) return;
+        _forestSettings = settings;
+        SetForestLayout(_visuals?.Forest);
+        if (_board is { } board) UpdateWaterReflections(board);
+        QueueRedraw();
+    }
+
+    private void SetForestLayout(ForestLayout? layout)
+    {
+        if (layout is not null)
+        {
+            _forestSurface ??= new ForestSurface(this, DrawForestTerritory);
+            // The grid and pieces use higher Z indices. Within terrain, leave the bridge deck above trees.
+            if (_waterForeground is not null)
+            {
+                MoveChild(_forestSurface.Canvas, -1);
+                MoveChild(_waterForeground, -1);
+            }
+        }
+        _forestSurface?.Use(layout, _forestSettings);
+        UpdateForestPieceOverlay();
+    }
+
+    private void UpdateForestPieceOverlay()
+    {
+        if (_forestSurface is not { } forest) return;
+        if (forest.Trees.Count > 0 && _forestPieceOverlay is null)
+            _forestPieceOverlay = new ForestPieceOverlay(this, ForestPieceLayer, forest.Texture);
+        _forestPieceOverlay?.Update(forest.Trees, _pieceSprites);
+    }
+
+    private bool DrawsTrees => _forestSettings.Enabled && _visuals?.Forest is not null;
+
+    private int ReadForestTreeCount() => _forestSurface?.Trees.Count ?? 0;
 
     private int ReadWaterAtlasIndex(int x, int y) => _visuals?.Water?.At(new(x, y))?.Shape.AtlasIndex ?? -1;
 
@@ -313,6 +360,8 @@ public partial class BoardRenderer : Control
         if (geometry.CellPitch <= 0 || _frameStyle is null) return;
         DrawStyleBox(_frameStyle, geometry.Bounds.Grow(2));
         _waterSurface?.Fit(geometry.Bounds);
+        _forestSurface?.Fit(geometry.Bounds);
+        _forestPieceOverlay?.Fit(geometry.Bounds, new Vector2(board.Width, board.Height));
         var insets = RockInsets(geometry);
         for (int y = 0; y < board.Height; y++)
         {
@@ -323,15 +372,33 @@ public partial class BoardRenderer : Control
                 Rect2 tile = geometry.GetCellRect(position);
                 CellState cell = board.GetCell(position);
                 TileVisual visual = (_visuals ?? _anonymousVisuals)?.At(position) ?? default;
+                if (DrawsTrees && visual.Terrain == "forest")
+                {
+                    BoardTerrainArt.DrawForestFloor(this, tile, visual);
+                    continue;
+                }
                 Rect2? rockArea = null;
                 if (cell.Terrain == TerrainType.Inaccessible && visual.Terrain is null or "rock")
                 {
                     rockArea = RockArea(board, position, tile, insets);
                 }
                 BoardTerrainArt.Draw(this, tile, cell, visual, rockArea);
-                DrawTerritory(tile, position);
+                if (!DrawsTrees) DrawTerritory(tile, position);
             }
         }
+    }
+
+    private void DrawForestTerritory(CanvasItem canvas)
+    {
+        if (!DrawsTrees || _territory is null || _board is not { } board) return;
+        var geometry = GetGeometry(board);
+        for (int y = 0; y < board.Height; y++)
+            for (int x = 0; x < board.Width; x++)
+            {
+                var position = new BoardPosition(x, y);
+                if (_visuals?.Water?.At(position) is null)
+                    DrawTerritory(geometry.GetCellRect(position), position, canvas);
+            }
     }
 
     private (Vector2 Inner, Vector2 Outer) RockInsets(BoardGeometry geometry)
@@ -537,6 +604,7 @@ public partial class BoardRenderer : Control
         }
 
         LayoutPieceSprites(board);
+        UpdateForestPieceOverlay();
     }
 
     private (Sprite2D Sprite, float Footprint)? CreatePieceSprite(CellState cell, int castleMask)
@@ -648,6 +716,18 @@ public partial class BoardRenderer : Control
                 _reflectedSources.Add(new(target, new(rock, null, Colors.White), new(origin, size)));
             }
         }
+        if (_forestSurface is { } forest)
+            foreach (var tree in forest.Trees)
+            {
+                if (tree.Placement.Connecting) continue;
+                Vector2 center = tree.Placement.Center;
+                var source = new BoardPosition((int)center.X, (int)center.Y);
+                if (WaterReflections.Target(layout, source) is not { } target) continue;
+                Rect2 footprint = tree.Footprint;
+                var mirroredOrigin = new Vector2(footprint.Position.X - source.X, source.Y + 1 - footprint.End.Y);
+                _reflectedSources.Add(new(target, new(forest.Texture, null, Colors.White),
+                    new Rect2(mirroredOrigin, footprint.Size), tree.Mirror));
+            }
         surface.SetReflections(layout, _reflectedSources);
     }
 

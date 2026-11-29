@@ -1,5 +1,36 @@
 # Board art verification
 
+## 10C.1f · Connected forest artwork
+
+The updated approved source is `tree_base_01.png`, 1254 × 1254 RGBA, with SHA-256 `f64f7df2f07b04db495cdf0f88bc2cdd01a39179ae834ab09ac134d69253f7ab`. The processor trims transparent margins after clearing source alpha below 8 and uses aspect-ratio-preserving Lanczos reduction to 128 × 126. It clears resampled alpha below 4. The production texture uses lossless import and linear sampling with mipmaps disabled. [Source and crop](assets/10c1f/tree-source.png)
+
+```sh
+python scripts/art/build-tree.py "$APPROVED_TREE_PNG"
+python scripts/art/build-tree.py "$APPROVED_TREE_PNG" --check
+```
+
+The renderer adds one center tree per forest tile and tests both corners along each shared cardinal edge. Each of the other two squares at a corner must be playable terrain or forest. Water, other impassable terrain and the board perimeter block that side. In playable surroundings, expected primary / connector counts are 1 / 0 for an isolated tile, 2 / 2 for either cardinal pair, 2 / 0 for the diagonal pair, 3 / 4 for a straight line, 3 / 3 for an L, 4 / 5 for 2 × 2 and 9 / 12 for 3 × 3. At zero offset each eligible pair yields one midpoint. At 0.25 or 0.375, the eight eligible candidates in 2 × 2 are distinct. Global trunk-contact ordering includes both placement types. [Placement geometry](VisualArchitecture.md#connected-forests)
+
+| Forest control | Default | Range or behavior |
+| --- | --- | --- |
+| Forest artwork | On | Off shows the legacy preview artwork |
+| Connecting trees | On | Off leaves only the primary tree on each tile |
+| Primary size | 95% | 50–150% of a tile |
+| Connector size | 95% | 25–150% of a tile |
+| Connector offset | 0.50 | 0–0.50 tiles in steps of 0.025 |
+| Size variation | 0% | 0–25% per stable placement |
+| Horizontal mirroring | Off | Stable mirror choice with an anchored trunk |
+| Placement markers | Off | White for primary, amber for connector |
+| Forest tile boundaries | Off | Highlight the forest tile footprint |
+
+In a desktop debug build, select Demonstration or Great Divide and press **F12**. Open **Forests** and toggle the markers or connectors. Each section resets independently, and **Reset all to defaults** restores the shipped tuning across all four sections. The wet-scene comparison shows primary trees reflecting with their actual size and orientation. Foreground connectors blend at 50% opacity where they cover the visible pixels of a knight, castle or grave. Indicators stay above the trees, and the board frame clips any exterior overhang. The forest artwork awaits owner visual acceptance. [Debug Menu architecture](VisualArchitecture.md#debug-menu)
+
+[Canonical placement patterns and markers](assets/10c1f/forest-placements.png) · [Size, offset and connector comparisons](assets/10c1f/forest-tuning.png) · [Board rim, reflections and gameplay readability](assets/10c1f/forest-context.png) · [Debug Menu section states](assets/10c1f/debug-menu.png)
+
+The native forest regression checks the eight placement counts, dry-map F12 access, independent collapsible sections, session state across map changes and close/reopen, and both types of reset. It checks the source texture dimensions, primary-only reflection count, mirrored orientation and adjusted reflection footprint on a wet fixture. The review covers the real Demonstration and Great Divide sidecars. The native water regression switches from Great Divide to Open Meadow and back in both gameplay and the map picker. It verifies that the water layer becomes visible again and retains its cached depth texture. [Forest performance procedure](RenderingBenchmarks.md#connected-forest-comparisons)
+
+For the initial forest revision, Debug and Release builds passed with warnings treated as errors. All 495 automated tests, DocFX links, formatting and 96 protected archive checks passed. The Windows x64 debug export launched on the native Compatibility renderer. The signed Android ARM64 debug export retained the standard package ID and previous signing certificate and passed Signature Scheme v2 and 16 KiB ZIP alignment. The updated art and connector rule were checked in the native Windows forest review. Its shoreline fixture has seven primary trees and five eligible connectors. Physical Android testing remains pending. [Android playtesting](PlatformVerification.md#android-export)
+
 ## 10C.1g · Animated shoreline foam
 
 The thin foam strip follows the half-coverage contour of the existing lapping mask. The shader converts the signed alpha difference to tile distance using the local mask gradient. Two shared battlefield-space waves vary brightness, and a third gently varies thickness. The soft cyan fringe is composited under the white core, above the existing surface and mirrored artwork. The water mask covers the land-facing edge. The existing rim and water math remain available when foam is disabled. [Visual architecture](VisualArchitecture.md#connected-water)

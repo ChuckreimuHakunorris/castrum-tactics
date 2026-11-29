@@ -24,7 +24,7 @@
 
 ## Current
 
-**10C.1a–10C.1d**, **10C.1e.1**, grass damage and inaccessible rocks are implemented and await owner in-game acceptance. The owner accepted **10C.1g** unified water and its ambient animation. The north-neighbor reflections are implemented and await visual acceptance. Forests are the next environmental artwork family in the owner’s revised order. Sand and snow remain open. Then follow 10C.2 rendering optimization, 10D Android zoom and panning, 10E animation and feedback, and 10F curated battlefield beautification. [Reflection review](BoardArtVerification.md#10c1g--water-surface-reflections) · [Artwork priority](VisualDevelopmentRoadmap.md#environmental-artwork-priority)
+**10C.1a–10C.1d**, **10C.1e.1**, grass damage and inaccessible rocks are implemented and await owner in-game acceptance. The owner accepted **10C.1g** water, reflections and shoreline foam. **10C.1f** implements connected forests and the general F12 Debug Menu. Forest artwork awaits owner visual acceptance. Mountains, sand and snow remain open. Then follow 10C.2 rendering optimization, 10D Android zoom and panning, 10E animation and feedback, and 10F curated battlefield beautification. [Forest review](BoardArtVerification.md#10c1f--connected-forest-artwork) · [Artwork priority](VisualDevelopmentRoadmap.md#environmental-artwork-priority)
 
 ## Planned
 

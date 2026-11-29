@@ -15,6 +15,7 @@ internal sealed class WaterSurface
     internal const float DefaultLappingStrength = 0.075f;
     internal const float DefaultRefractionIntensity = 0.014f;
     internal const float DefaultCausticIntensity = 0.2f;
+    internal const string ShaderPath = "res://Shaders/connected_water.gdshader";
 
     private const string Directory = TerrainCatalog.AssetDirectory + "Water/";
     private const int Size = 128, Stride = 132, Columns = 8, Rows = 6, Padding = 2;
@@ -39,8 +40,6 @@ internal sealed class WaterSurface
 
     internal int ReflectionCount => _reflections?.Count ?? 0;
 
-    internal Shader? ActiveShader => _canvas.Material is ShaderMaterial ? _shader : null;
-
     internal WaterSurface(Node owner)
     {
         _canvas.Draw += Draw;
@@ -50,6 +49,7 @@ internal sealed class WaterSurface
 
     internal void Use(WaterLayout layout)
     {
+        _canvas.Show();
         if (ReferenceEquals(layout, _layout)) return;
         _layout = layout;
         _geometry = _shader is not null && _atlas is not null ? Cache.GetValue(layout, BuildGeometry) : null;
@@ -60,7 +60,6 @@ internal sealed class WaterSurface
             _material.SetShaderParameter("shore_distance", geometry.Depth);
             _material.SetShaderParameter("board_size", new Vector2(layout.Width, layout.Height));
         }
-        _canvas.Show();
         _canvas.QueueRedraw();
     }
 
@@ -165,7 +164,7 @@ internal sealed class WaterSurface
         if (_resourcesChecked) return;
         _resourcesChecked = true;
         _atlas = GD.Load<Texture2D>(Directory + "water-atlas.png");
-        var shader = GD.Load<Shader>("res://Shaders/connected_water.gdshader");
+        var shader = GD.Load<Shader>(ShaderPath);
         if (shader is not null && shader.GetShaderUniformList().Count > 0)
             _shader = shader;
     }

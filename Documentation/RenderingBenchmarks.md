@@ -262,6 +262,40 @@ Godot reported V-Sync disabled and an engine cap of zero. The client was still 9
 
 The dry control varied by about 5.4% between passes, and the wet cases were faster in the second pass. Short runs in a fixed order leave the isolated shader cost unresolved. The lake's foam-on run crossed the sampler's next buffer threshold at 5,764 records. Other paired allocation estimates matched. Repeat randomized pairs with GPU timing to measure smaller differences. Physical Android performance and battery results remain pending.
 
+## Connected forest comparisons
+
+Use opt-in cases `water-dry`, `forest-isolated`, `forest-small`, `forest-dense`, `forest-disconnected`, `forest-water` and `forest-updates`. Run the same request with `forestRendering` set to `legacy`, `primary` or `connected`. The first shows baked forest tiles, the second shows only center trees, and the third also draws connectors. The synthetic forest cases use a 10 × 8 viewport layout. The update case alternates two precomputed board snapshots with the same terrain and measures nested `board-sync` and `sprite-sync` events. The default scenario list retains its existing definitions.
+
+### Native Windows results
+
+These results record the initial forest build, before the replacement tree PNG, shoreline connector restrictions, foreground piece overlap and cached water visibility fix. The final configuration has no separate performance measurements.
+
+The Windows x64 debug export of `5c3970fda7303af0a26e0b4877b8bb61161affb2` used scenario version 2 and Godot 4.7.2 .NET on an Intel Core i5-7500 and NVIDIA GTX 1060 3 GB. The native Compatibility backend used OpenGL 3.3. The window was 900 × 650 in landscape with a reported render texture of 1465 × 1057. Each repetition used seed 42, two seconds of warm-up and four seconds of measurement with detailed counters on, standard presentation settings, viewport timing off and CPU search diagnostics off.
+
+All 27 repetitions completed. Board digests matched across modes and remained stable within each static case. The dry control uses the 6 × 5 Open Meadow map. The 10 × 8 fixtures include one forest tile, a 2 × 2 block, a dense stand of 24 tiles, 10 tiles in disconnected regions, and seven forest tiles bordering a 6 × 2 body of water. The water and update fixtures include a knight, castle and grave. The update case alternates one additional knight while keeping forest placement and water topology fixed.
+
+The 21 V-Sync repetitions ran at 59.973 Hz and averaged 59.97 FPS, with 60.27 FPS in the legacy dry control. Median frame intervals ranged from 16.67 to 16.68 ms, P95 from 16.79 to 16.95 ms, and P99 from 16.82 to 17.25 ms. None of the 5,023 samples exceeded 33.33 ms. The entries below are ordered legacy / primary / connected. Draws, objects, nodes and engine-reported texture memory are medians.
+
+| Case | P95 ms | P99 ms | Draw calls | Objects | Nodes | Texture MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dry | 16.80 / 16.79 / 16.81 | 16.87 / 16.86 / 16.85 | 57 / 57 / 57 | 219 / 219 / 219 | 186 / 186 / 186 | 5.86 / 5.86 / 5.86 |
+| Isolated | 16.79 / 16.82 / 16.81 | 16.88 / 16.99 / 16.90 | 97 / 97 / 97 | 257 / 258 / 258 | 186 / 186 / 186 | 10.38 / 10.29 / 10.29 |
+| 2 × 2 | 16.82 / 16.80 / 16.81 | 16.90 / 16.95 / 16.99 | 96 / 95 / 95 | 256 / 257 / 257 | 186 / 186 / 186 | 10.46 / 10.29 / 10.29 |
+| Dense | 16.82 / 16.83 / 16.80 | 16.94 / 16.93 / 16.87 | 103 / 93 / 93 | 254 / 255 / 255 | 186 / 186 / 186 | 10.46 / 10.29 / 10.29 |
+| Disconnected | 16.79 / 16.83 / 16.84 | 16.82 / 16.90 / 16.92 | 98 / 94 / 94 | 255 / 256 / 256 | 186 / 186 / 186 | 10.46 / 10.29 / 10.29 |
+| Water | 16.82 / 16.80 / 16.82 | 16.88 / 16.88 / 16.87 | 97 / 93 / 93 | 259 / 260 / 260 | 189 / 189 / 189 | 10.61 / 16.12 / 16.12 |
+| Updates | 16.95 / 16.88 / 16.83 | 17.18 / 17.07 / 17.25 | 97 / 93 / 93 | 259 / 260 / 260 | 189.5 / 189.5 / 189.5 | 10.67 / 16.18 / 16.18 |
+
+Board-sync P95 in the update case was 0.343 / 0.376 / 0.354 ms. The nested sprite-sync P95 was 0.179 / 0.209 / 0.166 ms. The cumulative process-managed allocation counter rose by 41,000 / 24,600 / 24,600 bytes in the respective update runs and recorded no increase within the settled V-Sync measurement windows. Snapshot changes reuse the forest layout and mesh while the visual terrain and settings stay the same.
+
+| Uncapped case | Average FPS (legacy / connected) | Median ms | P95 ms | P99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Dry | 1717.88 / 1712.99 | 0.56 / 0.57 | 0.73 / 0.73 | 0.85 / 0.85 |
+| Dense | 1339.00 / 1412.45 | 0.73 / 0.69 | 0.89 / 0.85 | 1.04 / 0.99 |
+| Water | 1370.47 / 1387.26 | 0.71 / 0.70 | 0.90 / 0.89 | 1.04 / 1.03 |
+
+The short samples show similar frame pacing and draw counts with connectors on and off. The water fixtures report about 5.5 MiB more engine texture memory with either tree mode. These measurements do not isolate the cause of that difference, and resource caching can affect the totals. The legacy preset uses the same build with the forest canvas hidden on forest boards, so it can retain the canvas and tree texture in the loaded scene. Process allocation includes benchmark instrumentation. These single repetitions on one GPU provide a local comparison. Physical Android appearance, performance, memory, thermals and battery use remain pending.
+
 ## Output and metric definitions
 
 The app consumes `user://render-benchmark.json` once and moves it into `user://render-benchmarks/<run>/request.json`. Normal launches skip the collector when there is no request. The runner writes `run.json` with status, platform, adapter, OS, build, effective request and an index of completed cases. Each completed repetition gets its own JSON file and summary line. `invalid` includes the failure reason. If the process is killed, `running` marks an unfinished run and completed repetition files remain readable. Resize, orientation change or loss of focus during measurement invalidates the active run. The 1,000,000-sample buffer limit also invalidates a run rather than silently truncating it.

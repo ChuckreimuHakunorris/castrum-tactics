@@ -36,6 +36,7 @@ internal sealed class BoardVisuals
 
     internal TileVisual At(BoardPosition position) => _tiles.GetValueOrDefault(position);
     internal WaterLayout? Water { get; private set; }
+    internal ForestLayout? Forest { get; private set; }
 
     internal static BoardVisuals Resolve(PredefinedMap map, string? source, Action<string> report)
     {
@@ -46,14 +47,11 @@ internal sealed class BoardVisuals
 
     internal static BoardVisuals Anonymous(BoardState board, Dictionary<BoardPosition, TileVisual>? previewTiles = null)
     {
-        var visuals = new BoardVisuals([]);
+        var visuals = new BoardVisuals(previewTiles is null ? [] : new(previewTiles));
+        if (previewTiles is not null)
+            visuals.Water = WaterLayout.Resolve(board.Width, board.Height, visuals.At);
         visuals.ResolveVariation(FormattableString.Invariant($"board:{board.Width}x{board.Height}"),
             board.Width, board.Height, position => board.GetCell(position).Terrain);
-        if (previewTiles is not null)
-        {
-            foreach (var (position, visual) in previewTiles) visuals._tiles[position] = visual;
-            visuals.Water = WaterLayout.Resolve(board.Width, board.Height, visuals.At);
-        }
         return visuals;
     }
 
@@ -66,18 +64,22 @@ internal sealed class BoardVisuals
             {
                 var position = new BoardPosition(x, y);
                 TileVisual visual = At(position);
+                if (visual.Appearance is not null) continue;
                 string type = visual.Terrain ?? TerrainCatalog.DefaultType(terrainAt(position));
-                if (TerrainCatalog.VariationPool(type, _pool) is not { } pool) continue;
+                if (TerrainCatalog.VariationPool(type == "forest" ? "grass" : type, _pool) is not { } pool) continue;
 
                 var appearance = type switch
                 {
                     "grass" => ResolveGrass(pool, seed, position, visual),
                     "rock" => pool.Select(seed, position, LegacyRockBase(visual)),
+                    "forest" => pool.Select(seed, position, suppressAutomaticAccent: true),
                     _ => pool.Select(seed, position),
                 };
                 _tiles[position] = visual with { Appearance = appearance };
             }
         }
+        Forest = ForestLayout.Resolve(width, height, seed, position => At(position).Terrain == "forest",
+            position => terrainAt(position) == TerrainType.Playable);
     }
 
     private static string? LegacyRockBase(TileVisual visual) => (visual.AuthoredVariant ? visual.ArtVariant : null) switch

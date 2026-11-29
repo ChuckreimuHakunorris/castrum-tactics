@@ -102,6 +102,12 @@ public sealed class TerrainVariationTests
                     if (map.Definition.GetTerrain(position) == TerrainType.Inaccessible)
                     {
                         if (visual.Terrain is null or "rock") Assert.NotNull(visual.Appearance);
+                        else if (visual.Terrain == "forest")
+                        {
+                            Assert.Contains(position, view.Forest!.Tiles);
+                            Assert.StartsWith("grass_base_", visual.Appearance!.Value.Base.Id);
+                            Assert.Null(visual.Appearance.Value.Accent);
+                        }
                         else Assert.Null(visual.Appearance);
                         continue;
                     }

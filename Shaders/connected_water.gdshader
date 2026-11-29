@@ -72,11 +72,14 @@ vec3 add_object_reflection(vec3 surface, vec3 tint, vec2 p, vec2 local, float ti
     if (image_uv.x < 0.0 || image_uv.x > 1.0) {
         return surface;
     }
+    vec4 faction = texelFetch(reflected_tiles, lookup + ivec2(2, 0), 0);
+    if (faction.a >= 2.0) {
+        image_uv.x = 1.0 - image_uv.x;
+    }
     vec2 atlas_size = vec2(textureSize(reflected_art, 0));
     vec2 uv = (pixels.xy + clamp(image_uv * pixels.zw, vec2(0.5), pixels.zw - 0.5)) / atlas_size;
     vec4 sprite = texture(reflected_art, uv);
-    vec4 faction = texelFetch(reflected_tiles, lookup + ivec2(2, 0), 0);
-    if (faction.a > 0.0) {
+    if (mod(faction.a, 2.0) > 0.0) {
         vec4 mask = texture(reflected_art, uv + vec2(0.0, 0.5));
         sprite.rgb = mix(sprite.rgb, sprite.rgb * faction.rgb, mask.r * mask.a);
     }

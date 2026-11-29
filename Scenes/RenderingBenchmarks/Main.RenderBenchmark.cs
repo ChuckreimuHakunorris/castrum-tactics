@@ -19,6 +19,8 @@ public partial class Main
     private CpuMatchCoordinator.DecisionSource? _benchmarkCpu;
     private int? _benchmarkSeed;
     private MainPhaseState? _benchmarkFixture;
+    private MainPhaseState? _forestUpdateExtraPiece;
+    private MainPhaseState? _forestUpdateInitial;
     private bool _benchmarkSynthetic;
     private bool _replaceAfterRestart;
 
@@ -55,6 +57,11 @@ public partial class Main
         _board.ApplyPreferences(new PresentationPreferences(options.ShowOpponent, !options.AnimateLegal));
         _board.SetReflectionRendering(options.Reflections ?? true);
         _board.SetFoamRendering(options.ShoreFoam ?? true);
+        _board.SetForestTuning(ForestSettings.Defaults with
+        {
+            Enabled = options.ForestRendering != "legacy",
+            Connections = options.ForestRendering != "primary",
+        });
         _banner.SetReducedMotion(!options.AnimateTube);
 
         _configuration = new MatchConfiguration(cpu ? GameMode.VersusCpu : GameMode.LocalMultiplayer,
@@ -108,6 +115,18 @@ public partial class Main
             return;
         }
 
+        if (ForestReviewFixtures.Scenarios.Contains(scenario))
+        {
+            _benchmarkSynthetic = true;
+            SetForestFixture(scenario);
+            if (scenario == "forest-updates")
+            {
+                _forestUpdateInitial = _benchmarkFixture;
+                _forestUpdateExtraPiece = ForestReviewFixtures.Create(scenario, additionalPiece: true).State;
+            }
+            return;
+        }
+
         if (scenario == "damage" || _benchmarkSynthetic)
         {
             var state = _benchmarkFixture = _benchmarkSynthetic ? RenderBenchmarkFixtures.Create(scenario) : RenderBenchmarkFixtures.ReplayHeavyDamage();
@@ -135,6 +154,13 @@ public partial class Main
         {
             long started = Stopwatch.GetTimestamp();
             SetReflectionFixture(scenario, (step + 1) % 5, false);
+            _benchmark?.Mark("board-sync", started);
+            return;
+        }
+        if (scenario == "forest-updates")
+        {
+            long started = Stopwatch.GetTimestamp();
+            PublishForestFixture(step % 2 == 0 ? _forestUpdateExtraPiece! : _forestUpdateInitial!);
             _benchmark?.Mark("board-sync", started);
             return;
         }
@@ -180,6 +206,28 @@ public partial class Main
     private void LoadReflectionReview(string scenario, int stage, bool refreshVisuals)
     {
         if (OS.IsDebugBuild()) SetReflectionFixture(scenario, stage, refreshVisuals);
+    }
+
+    private void LoadForestReview(string scenario)
+    {
+        if (OS.IsDebugBuild()) SetForestFixture(scenario);
+    }
+
+    private void SetForestFixture(string scenario)
+    {
+        var (state, visuals) = ForestReviewFixtures.Create(scenario);
+        _board.SetVisuals(visuals);
+        PublishForestFixture(state);
+        _activeMap.Text = "Forest review — 10 × 8";
+        _phase.Text = "Main";
+    }
+
+    private void PublishForestFixture(MainPhaseState state)
+    {
+        _benchmarkFixture = state;
+        _board.SetMatchBoard(state.Board, state.GetLegalSelections(PlayerId.PlayerOne), state.GetLegalSelections(PlayerId.PlayerTwo),
+            state.Territory, PlayerId.PlayerOne);
+        _banner.ShowTerritory(state.Board, state.Territory);
     }
 
     private void SetReflectionFixture(string scenario, int stage, bool refreshVisuals)

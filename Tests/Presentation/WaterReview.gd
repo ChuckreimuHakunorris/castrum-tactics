@@ -53,8 +53,8 @@ func check_surface(game: Node, board: Control) -> bool:
 	if not require(preview.call("GetWaterAtlasIndex", 5, 4) == water_index, "Picker and board disagree on shoreline geometry."):
 		return false
 	await save_frame("great-divide-picker")
-	dialog.get_cancel_button().pressed.emit()
-	await settle()
+	if not await check_cached_map_switch(game, board, dialog, preview):
+		return false
 	board.call("SetWaterReviewMode", 1)
 	await settle()
 	var static_a := await board_image(board)
@@ -90,6 +90,39 @@ func check_surface(game: Node, board: Control) -> bool:
 				return false
 	return true
 
+func check_cached_map_switch(game: Node, board: Control, dialog: ConfirmationDialog, preview: Control) -> bool:
+	var entries := dialog.get_node("Content/Settings/MapSelection/Picker/Scroll/Entries")
+	var preview_water := preview.get_node("WaterSurface") as Node2D
+	var board_water := board.get_node("WaterSurface") as Node2D
+	var preview_depth: Texture2D = preview_water.material.get_shader_parameter("shore_distance")
+	var board_depth: Texture2D = board_water.material.get_shader_parameter("shore_distance")
+	entries.get_node("open-meadow").pressed.emit()
+	await settle()
+	if not require(not preview_water.visible and preview.call("GetWaterAtlasIndex", 5, 4) == -1,
+		"Open Meadow preview did not hide the water layer."):
+		return false
+	entries.get_node("great-divide").pressed.emit()
+	await settle()
+	var preview_restored := require(preview_water.is_visible_in_tree() and
+		preview_water.material.get_shader_parameter("shore_distance") == preview_depth,
+		"Returning to Great Divide in the picker did not restore its cached water layer.")
+
+	entries.get_node("open-meadow").pressed.emit()
+	dialog.get_ok_button().pressed.emit()
+	await settle()
+	if not require(not board_water.visible and board.call("ReadWaterAtlasIndex", 5, 4) == -1,
+		"Starting Open Meadow did not hide the gameplay water layer."):
+		return false
+	game.get_node("%NewMatch").pressed.emit()
+	await settle()
+	entries.get_node("great-divide").pressed.emit()
+	dialog.get_ok_button().pressed.emit()
+	await settle()
+	var board_restored := require(board_water.is_visible_in_tree() and
+		board_water.material.get_shader_parameter("shore_distance") == board_depth,
+		"Returning to Great Divide in gameplay did not restore its cached water layer.")
+	return preview_restored and board_restored
+
 func check_tuning(game: Node, board: Control) -> bool:
 	board.call("SetWaterReviewMode", 0)
 	var shortcut := InputEventKey.new()
@@ -97,7 +130,7 @@ func check_tuning(game: Node, board: Control) -> bool:
 	shortcut.pressed = true
 	Input.parse_input_event(shortcut)
 	await settle()
-	var window := game.get_node_or_null("WaterTuning") as Window
+	var window := game.get_node_or_null("DebugMenu") as Window
 	if not require(window != null and window.visible, "F12 did not open the water tuning panel."):
 		return false
 	var opacity := window.find_child("min_opacity", true, false) as HSlider
