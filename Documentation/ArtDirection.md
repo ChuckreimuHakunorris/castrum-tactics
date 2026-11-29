@@ -47,7 +47,7 @@ Review the [terrain bank, damage matrix, tint tests and rendered boards](BoardAr
 
 Knights, singleton castles and gravestones use the owner’s approved full-color artwork. The gravestone retains its engraved cross, side stones and dirt mounds. Its silhouette contains no vegetation. The source set uses flat filenames under the owner’s external `D:\Game Projects\Files\Assets` directory. [Source inventory and processing](BoardArtVerification.md#10c1a10c1d--approved-game-piece-artwork)
 
-Connected castles use five approved graphics. Seven configurations share two south-facing façades, with gates identifying terminal walls and the uninterrupted façade serving horizontal middle sections. Eight configurations with a south connection use dark pavement, a centered crystal and ramparts on exposed north, east and west edges. Upright rampart blocks occupy a 4 × 4 subdivision grid. Each composition is baked offline and rendered with one piece sprite. [Assembly mapping and previews](BoardArtVerification.md#connected-castle-assembly)
+Standalone castle artwork is the application default. The optional connected style uses five approved graphics. Seven configurations share two south-facing façades, with gates identifying terminal walls and the uninterrupted façade serving horizontal middle sections. Eight configurations with a south connection use dark pavement, a centered crystal and ramparts on exposed north, east and west edges. Upright rampart blocks occupy a 4 × 4 subdivision grid. Each composition is baked offline and rendered with one piece sprite. [Assembly mapping and previews](BoardArtVerification.md#connected-castle-assembly)
 
 ## 8. Ground art and earlier placeholders
 

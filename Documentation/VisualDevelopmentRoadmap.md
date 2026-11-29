@@ -28,7 +28,7 @@ The owner tested 10B on Windows and accepted its rendering and asset architectur
 
 1. 10C.1a implements the knight with tintable red livery and gold lion heraldry.
 2. 10C.1b implements the singleton castle with a source-derived mask for the banner and foundation.
-3. 10C.1c implements full-tile connected castles assembled offline from façade art, a rampart block, pavement and a faction crystal. Roof tiles add a side rampart at each adjoining friendly façade. The owner approved the horizontal façade endcaps that distinguish opposing fortresses.
+3. 10C.1c implements full-tile connected castles assembled offline from façade art, a rampart block, pavement and a faction crystal. The owner chose to display standalone castles by default after playtesting. The connected variants, including roof ramparts and façade endcaps, remain available in the F12 Debug Menu.
 4. 10C.1d implements the neutral grave with surrounding dirt and no vegetation.
 5. 10C.1e.1 integrates the approved grass artwork and deterministic terrain variation. Implemented and awaiting owner in-game acceptance. Grass damage and inaccessible rock artwork are also implemented and awaiting owner in-game acceptance. Sand and snow retain their existing artwork. [Grass verification](BoardArtVerification.md#10c1e1--approved-grass-artwork) · [Damage and rock review](BoardArtVerification.md#10c1--approved-grass-damage-and-rock-artwork)
 6. 10C.1f implements connected forest artwork and the general F12 Debug Menu. The trees await owner visual acceptance. Mountains remain a future artwork family. [Forest verification](BoardArtVerification.md#10c1f--connected-forest-artwork)

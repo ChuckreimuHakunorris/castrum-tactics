@@ -304,6 +304,8 @@ Isolation clears alpha below 8 and crops to the surviving silhouette before sizi
 
 ### Connected castle assembly
 
+The application defaults to the standalone castle artwork. To review the connected variants below, press **F12** in a desktop debug build and enable **Castles → Connected castle artwork**. The listed assembly captures show the connected configuration.
+
 `CastleTopology` uses north, east, south and west bits 1, 2, 4 and 8. The output names use the mask of a representative base, with separate shared tint IDs. The following entries resolve to `wall-<base>_base.png` and `wall-<tint>_mask.png` under `Assets/Sprites/Board`. Mask zero uses the 104 × 104 `castle_base.png` and `castle_mask.png` pair.
 
 | Artwork mask | Base | Tint | Ramparts |

@@ -13,6 +13,7 @@ using Godot;
 /// </remarks>
 public partial class BoardRenderer : Control
 {
+    internal const bool DefaultCastleTiling = false;
     private const int GridLayer = 1;
     private const int PieceLayer = 2;
     private const int ForestPieceLayer = 3;
@@ -33,6 +34,7 @@ public partial class BoardRenderer : Control
     private ForestSurface? _forestSurface;
     private ForestPieceOverlay? _forestPieceOverlay;
     private ForestSettings _forestSettings = ForestSettings.Defaults;
+    private bool _castleTiling = DefaultCastleTiling;
     private WaterMode _waterMode;
     private readonly List<WaterReflection> _reflectedSources = [];
     private bool _reflectionsDirty;
@@ -185,6 +187,15 @@ public partial class BoardRenderer : Control
         SetForestLayout(_visuals?.Forest);
         if (_board is { } board) UpdateWaterReflections(board);
         QueueRedraw();
+    }
+
+    internal void SetCastleTiling(bool enabled)
+    {
+        if (enabled == _castleTiling) return;
+        _castleTiling = enabled;
+        if (_board is not { } board) return;
+        UpdatePieceSprites(board);
+        UpdateWaterReflections(board);
     }
 
     private void SetForestLayout(ForestLayout? layout)
@@ -592,7 +603,7 @@ public partial class BoardRenderer : Control
             {
                 var position = new BoardPosition(x, y);
                 CellState cell = cellAt(position);
-                int artworkMask = cell is { Piece: PieceType.Castle, Owner: { } owner }
+                int artworkMask = _castleTiling && cell is { Piece: PieceType.Castle, Owner: { } owner }
                     ? CastleTopology.ArtworkMask(position, owner, board.Width, board.Height, cellAt) : 0;
                 if (CreatePieceSprite(cell, artworkMask) is { } piece)
                 {

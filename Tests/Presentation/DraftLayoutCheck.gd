@@ -176,6 +176,22 @@ func check_connected_castles() -> void:
 	await play(board, two, submit, Vector2(2, 1), dimensions)
 	await play(board, one, submit, Vector2(1, 0), dimensions)
 	await play(board, two, submit, Vector2(3, 2), dimensions)
+	expect(piece_art_at(board, Vector2.ZERO, dimensions) == "castle_base.png" and
+		piece_art_at(board, Vector2(1, 0), dimensions) == "castle_base.png",
+		"Adjacent friendly castles should use singleton artwork by default.")
+	var shortcut := InputEventKey.new()
+	shortcut.keycode = KEY_F12
+	shortcut.pressed = true
+	game.call("_UnhandledKeyInput", shortcut)
+	var menu := game.get_node_or_null("DebugMenu") as Window
+	if menu == null:
+		expect(false, "F12 did not open the Debug Menu.")
+		return
+	var toggle := menu.find_child("castle_tiling", true, false) as CheckButton
+	expect(not toggle.button_pressed, "The castle artwork toggle should start off.")
+	toggle.button_pressed = true
+	menu.close_requested.emit()
+	await settle()
 	expect(piece_art_at(board, Vector2.ZERO, dimensions) == "wall-2_base.png" and
 		piece_art_at(board, Vector2(1, 0), dimensions) == "wall-8_base.png",
 		"Resolved friendly castles did not join along their shared edge.")
@@ -196,6 +212,17 @@ func check_connected_castles() -> void:
 		piece_art_at(board, Vector2(1, 0), dimensions) == "wall-12_base.png",
 		"The roof retained its eastern rampart after the neighboring facade became a roof.")
 	await capture("grass-connected-castles")
+	game.call("_UnhandledKeyInput", shortcut)
+	expect(menu.visible and toggle.button_pressed, "Castle tuning was lost when the Debug Menu closed.")
+	menu.find_child("CastlesReset", true, false).pressed.emit()
+	await settle()
+	expect(not toggle.button_pressed and piece_art_at(board, Vector2.ZERO, dimensions) == "castle_base.png",
+		"Resetting Castles did not restore standalone artwork.")
+	toggle.button_pressed = true
+	menu.find_child("Reset", true, false).pressed.emit()
+	await settle()
+	expect(not toggle.button_pressed and piece_art_at(board, Vector2(1, 0), dimensions) == "castle_base.png",
+		"Reset all did not restore standalone artwork.")
 	game.queue_free()
 	await process_frame
 

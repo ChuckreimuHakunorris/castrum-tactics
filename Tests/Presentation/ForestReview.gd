@@ -50,7 +50,7 @@ func verify() -> bool:
 	if not require(menu != null and menu.visible and menu.title == "Debug Menu" and count() == 0,
 		"F12 must open the general menu on a dry map."):
 		return false
-	for group in ["WaterSurface", "Reflections", "Foam", "Forests"]:
+	for group in ["WaterSurface", "Reflections", "Foam", "Forests", "Castles"]:
 		if not require(not menu.find_child(group + "Controls", true, false).visible, "A section began expanded."):
 			return false
 	await capture("menu-collapsed")

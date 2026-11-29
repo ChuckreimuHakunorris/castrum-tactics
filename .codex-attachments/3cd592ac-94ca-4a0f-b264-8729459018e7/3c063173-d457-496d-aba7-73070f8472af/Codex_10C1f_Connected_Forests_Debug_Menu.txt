@@ -1,0 +1,122 @@
+Milestone 10C.1f — Connected Forest Artwork and General Debug Menu
+
+Recommended effort: Extra High
+Environment: Local Codex
+Branch: feat/m10c1f-connected-forests
+
+1. Objective
+Replace existing forest artwork with the approved individual tree asset. Assemble dense forests procedurally using primary trees at tile centers and connecting trees between cardinally adjacent forest tiles. Generalize the existing F12 water tuning panel into a permanent, extensible Debug Menu for development and playtesting.
+
+2. Repository workflow
+Read AGENTS.md and relevant art direction, visual architecture, rendering benchmark and visual roadmap documentation. Start from latest integrated main including water, reflections and foam. Create feat/m10c1f-connected-forests. Preserve unrelated local changes. Implement, verify, commit, push and open a PR targeting main. Do not merge.
+
+3. Approved source artwork
+D:\Game Projects\Files\Assets\tree_base_01.png
+This sole approved new asset depicts a deciduous tree with rounded layered green canopy, bright yellow-green highlights, darker lower foliage, warm brown trunk and roots, smooth illustrated shading and transparent background. Preserve original unchanged. Permit transparent margin removal, alpha cleanup, aspect-ratio-preserving resampling, padding and import configuration only. Follow established provenance conventions and target 128-texel production scale. Do not redraw, recolor, reshape or generate additional artwork.
+
+4. Forest ground appearance
+Render trees over existing approved grass, using existing deterministic terrain variation where appropriate. Remove legacy baked forest artwork beneath trees. Suppress ordinary decorative accents underneath forest where interfering. Preserve surrounding playable grass appearance and existing inaccessible mechanical classification.
+
+5. Core placement algorithm
+Use tile units, X rightward, Y downward. Tile (x,y) occupies [x,x+1] by [y,y+1].
+Primary: one tree centered at (x+0.5,y+0.5) per forest tile.
+Horizontal adjacent pair (x,y), (x+1,y): add trees at (x+1,y) and (x+1,y+1), halfway between primary centers horizontally and offset half a tile vertically in either direction.
+Vertical adjacent pair (x,y), (x,y+1): add trees at (x,y+1) and (x+1,y+1), halfway between primary centers vertically and offset half a tile horizontally in either direction.
+No extra tree directly at the midpoint by default. Diagonal-only adjacency generates no connecting trees. Apply both rules throughout the board; no authored connectivity tileset required.
+
+6. Deduplication
+Render each unique connecting placement once, using stable integer or half-grid keys rather than approximate floating-point equality. Deduplicate canonical identities before optional size variation. Multiple generators must not independently choose variants for a coincident tree.
+Expected counts (primary / connecting / total):
+Isolated: 1 / 0 / 1
+Horizontal pair: 2 / 2 / 4
+Vertical pair: 2 / 2 / 4
+Diagonal pair: 2 / 0 / 2
+Three-tile straight line: 3 / 4 / 7
+Three-tile L: 3 / 3 / 6
+2x2: 4 / 5 / 9
+3x3: 9 / 12 / 21
+For 2x2, four adjacency pairs yield eight candidates, four sharing the central intersection.
+
+7. Tree size and positioning
+Initially use identical artwork and nominal size for primary and connecting trees. Maximum footprint approximately 95% of tile width and height, preserving aspect ratio. Center trimmed artwork consistently around placement point. No automatic reduction or inward correction by default. Expose both sizes in Debug Menu.
+
+8. Draw ordering
+Sort all tree placements globally north-to-south using ground contact near trunk base. Northern trees draw first; southern trees draw later. Stable horizontal ordering and deterministic tie-breaker at equal depth. Do not separate primary and connecting trees into rendering layers or render tile-by-tile. Southern primary trees must be able to obscure northern connecting trees and vice versa.
+
+9. Gameplay readability
+Initially preserve unrestricted overhang for owner evaluation. Do not clip each tree to its forest tile. Grid lines, actual pieces, legal target indicators and territory indicators must remain readable above forest artwork. No input interception or accessibility changes. Clip at outer battlefield bounds to protect surrounding UI. Provide adjusters to evaluate readability. Smaller connectors, inward offsets or conditional fading are possible later solutions; do not enable automatic corrections before playtesting.
+
+10. Deterministic generation
+Resolve placements from visual terrain configuration and existing visual seed conventions. Same map and seed must yield identical arrangements across match/application restarts, board updates, window sizes and platforms. Do not consume gameplay RNG. Cache resolved placements until relevant terrain configuration changes. Support future artwork variants via stable placement identities, but only one variant is authorized now.
+
+11. Optional variation
+Provide deterministic size variation and horizontal mirroring, both disabled by default. Preserve proportions and trunk alignment; derive choices from stable placement identity. No per-turn changes, arbitrary rotations or vertical mirroring. No new artwork.
+
+12. Rendering architecture
+Use shared forest drawing layer, cached drawing commands, batched geometry or equivalent efficient approach. Avoid individual tree nodes unless justified by measurement. Share texture; preserve global depth order. Recalculate display geometry on layout changes without rerolling placements. No per-frame managed allocations or continuous geometry rebuilding. Maintain Godot OpenGL Compatibility on Windows and Android and future camera pan/zoom compatibility. No tree animation yet.
+
+13. Water reflections
+Allow primary trees immediately north of water to reflect under existing north-neighbor model, with actual rendered artwork, size and horizontal orientation, without grass backdrop. Connecting-tree reflections deferred; no generalized cross-tile projection. Preserve existing reflection, foam and water defaults. Check existing atlas capacity; never silently discard existing reflection artwork. Document capacity limitations and technical changes.
+
+14. Map integration
+Replace legacy forest rendering wherever visual descriptors specify forest. Accept both legacy variants for backward compatibility. No new mechanical terrain or changes to canonical maps, starts, accessibility, legal moves or gameplay. Use existing forest maps and controlled presentation fixtures for verification.
+
+PART B — GENERAL DEBUG MENU
+
+15. Rename and generalize F12 panel
+Rename visible Water tuning window to Debug Menu. Restructure WaterTuningPanel as appropriate into extensible general-purpose interface. Preserve F12 shortcut. Open on dry and wet battlefields in supported desktop debug builds, without requiring water shader. Keep existing restrictions for release, mobile and benchmarks. No separate forest window; all tuning controls belong in this menu.
+
+16. Permanent development convention
+Document Debug Menu as central location for future useful development/playtesting adjusters: environment rendering, artwork placement and scale, shader strengths, animation speeds, UI layout, camera/zoom, rendering diagnostics and performance switches. Do not implement those future systems now. Update developer instructions/project documentation so future tasks know where to add controls. Keep architecture modular.
+
+17. Collapsible sections
+Initial sections: Water surface, Object reflections, Shoreline foam, Forests. Each independently expands/collapses with clickable header and visible indicator. Multiple sections can be open. Collapsing hides controls without changing values, rebuilding materials or resetting state. Retain scrollable interface, sensible initially collapsed states, and expansion state across closing/reopening. Inapplicable sections remain identifiable, optionally with inactive explanation. Menu must open on dry maps.
+
+18. Preserve existing controls
+Migrate all water, reflection and foam controls, ranges, live updates, reduced motion and reset functionality to their respective sections. Preserve final owner-approved defaults, not earlier values. Keep controls working across maps. Do not remove useful controls to reduce clutter.
+
+19. Forest controls
+All adjustments update actual renderer immediately. Initial defaults and suggested ranges:
+- Forest artwork enabled: true (on/off)
+- Connecting trees enabled: true (on/off)
+- Primary tree size: 95% (50–150%)
+- Connecting tree size: 95% (25–150%)
+- Connecting tree offset: 0.50 tiles (0–0.50)
+- Deterministic size variation: 0% (0–25%)
+- Horizontal mirroring: false (on/off)
+- Show placement markers: false (on/off)
+- Highlight forest tile boundaries: false (on/off)
+Sizes relative to tile dimensions; equal percentages represent equal nominal footprints. Offset controls perpendicular displacement from pair midpoint. At 0.5, exact grid intersections; at zero, opposing candidates converge and must deduplicate.
+Preserve relationship between candidates and generating pairs so formerly coincident candidates can separate at reduced offsets. Deduplicate coincident final placements. Use stable identities and ordering. Canonical counts must match section 6. Document nondefault behavior.
+Placement markers: white primary, amber connecting. Boundary highlighting clearly identifies inaccessible forest tiles. Diagnostics disabled by default, do not affect input or mechanics. Optionally display compact forest tile, primary, unique connector and total counts.
+
+20. Reset functionality
+Per-section Reset to defaults plus global Reset all to defaults. Each section reset affects only that section. Global reset restores committed owner-approved defaults. No gameplay or terrain changes; expansion state independent.
+
+21. Debug Menu state and lifecycle
+Temporary session-only tuning. Preserve values while closed and across map changes/restarts. Bind controls to current renderer; no stale callbacks to disposed objects. No requirement for every terrain renderer to exist when constructing menu. Do not automatically write experimental values into committed source or production configuration.
+
+PART C — VERIFICATION
+
+22. Automated forest placement tests
+Test one primary per tile; isolated and diagonal-only cases; exact horizontal and vertical offsets; deduplication and expected counts in section 6; stable placement identities and deterministic variation; north-to-south sorting and equal-depth tie-breaker; board boundaries; nondefault offsets including zero and half-tile; irregular and non-square boards; unchanged mechanical terrain and gameplay RNG.
+
+23. Debug Menu regression tests
+Test F12 on dry/wet maps; independent expansion/collapse; preserved values and expansion state after collapse and reopening; live forest updates; existing water/reflection/foam controls; section/global resets; map changes and fresh bindings; debug-only availability; benchmark restrictions. Opening/closing must not mutate gameplay state.
+
+24. Visual verification
+Produce actual Godot screenshots, not external mockups, for isolated tree, horizontal pair, vertical pair, diagonal pair, straight line, L shape, 2x2, 3x3, irregular dense forest, and battlefield boundary. Horizontal/vertical examples with and without placement markers. Show exact half-tile placements, connectors off/on, global sorting. Compare connecting sizes 60%, 80%, 95%, 110% with fixed primary size. Compare offsets 0.25, 0.375, 0.50 tiles. Include forests bordering playable knights, castles, graves and legal targets; evaluate readability despite overhang. Include water adjacency and primary-tree reflections. Capture portrait and landscape. Show menu all collapsed, Forests expanded, and multiple sections expanded. Final tuning subject to owner acceptance.
+
+25. Performance verification
+Compare old forest rendering with new assembly: no forest, isolated trees, small connected forest, large dense forest, disconnected regions, forest bordering water. Compare connectors off/on. Record FPS, frame-time distributions, draws, objects, nodes, texture memory, allocations, battlefield configuration/layout and board sync costs. Verify no continuous regeneration during gameplay. Native Windows where available; Android ARM64 export compatibility. Physical Android performance, memory, thermals and battery pending unless measured. Do not undertake deferred 10C.2 optimization.
+
+26. Documentation
+Update art direction, visual architecture, board art verification, visual roadmap, rendering benchmarks, decision log and developer instructions. Record source filename/dimensions/checksum, processing, placement, adjacency, deduplication, draw order, deterministic variation, reflections/limitations, readability, defaults, Debug Menu architecture, collapsible sections, reset behavior, verification and performance. Establish Debug Menu as standard location for future adjusters. Forest artwork awaiting owner visual acceptance.
+
+27. Scope restrictions
+Do not change gameplay rules, mechanical terrain, health, territory, draft, CPU, gameplay randomness, canonical maps, approved artwork or protected archives. Do not implement new tree variants, mountains, snow trees, seasonal art, sway/wind, procedural tree artwork, generalized multi-tile reflections, camera controls, unrelated optimization or player-facing graphics settings.
+
+28. Final verification and PR
+Run applicable repository checks: Debug/Release builds with warnings as errors, existing/new tests, Godot presentation regressions, native rendering verification, docs/formatting, protected archive integrity, Windows export/launch, Android ARM64 export, package identity/signing/alignment.
+PR title: Milestone 10C.1f — Connected Forest Artwork and General Debug Menu
+Include implementation summary, artwork provenance, placement algorithm, deduplication, draw order, renderer, reflection integration, Debug Menu architecture and collapsible sections, complete parameter inventory, actual screenshots, marker/readability comparisons, performance, automated results, limitations and owner tuning/playtesting instructions. Provide PR URL and await owner review. Do not merge.

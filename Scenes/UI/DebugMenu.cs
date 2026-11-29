@@ -7,7 +7,7 @@ using Godot;
 internal static class DebugMenu
 {
     internal static Window Create(Control owner, Action<IReadOnlyDictionary<string, Variant>> applyWater,
-        Action<ForestSettings> applyForest)
+        Action<ForestSettings> applyForest, Action<bool> applyCastleTiling)
     {
         const int width = 375;
         Vector2 viewport = owner.GetViewportRect().Size;
@@ -42,17 +42,20 @@ internal static class DebugMenu
         var reflections = new Section(fields, "Reflections", "Object reflections", ApplyWater);
         var foam = new Section(fields, "Foam", "Shoreline foam", ApplyWater);
         var forest = new Section(fields, "Forests", "Forests", ApplyForest);
+        var castles = new Section(fields, "Castles", "Castles", ApplyCastles);
         AddWaterSections(surface, reflections, foam);
         AddForestSection(forest);
+        castles.Toggle("castle_tiling", "Connected castle artwork", BoardRenderer.DefaultCastleTiling);
 
         var reset = new Button { Name = "Reset", Text = "Reset all to defaults" };
         column.AddChild(reset);
         reset.Pressed += () =>
         {
-            foreach (var section in new[] { surface, reflections, foam, forest }) section.Reset(notify: false);
+            foreach (var section in new[] { surface, reflections, foam, forest, castles }) section.Reset(notify: false);
             foreach (var section in new[] { surface, reflections, foam }) MergeWater(section.Values);
             applyWater(waterValues);
             ApplyForest(forest.Values);
+            ApplyCastles(castles.Values);
         };
         return window;
 
@@ -72,6 +75,8 @@ internal static class DebugMenu
             values["forest_primary_size"].AsSingle() / 100, values["forest_connecting_size"].AsSingle() / 100,
             values["forest_offset"].AsSingle(), values["forest_variation"].AsSingle() / 100,
             values["forest_mirror"].AsBool(), values["forest_markers"].AsBool(), values["forest_boundaries"].AsBool()));
+
+        void ApplyCastles(IReadOnlyDictionary<string, Variant> values) => applyCastleTiling(values["castle_tiling"].AsBool());
     }
 
     private static void AddWaterSections(Section surface, Section reflections, Section foam)

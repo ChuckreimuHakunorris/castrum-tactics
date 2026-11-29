@@ -41,6 +41,10 @@ func verify() -> bool:
 	await settle()
 	if not require(count() == 10, "Expected six reflected pieces and four foreground rocks."):
 		return false
+	if not require(lookup(4, 4, 0) == lookup(5, 4, 0), "Adjacent castles should reflect the default singleton artwork."):
+		return false
+	board.call("SetCastleTiling", true)
+	await settle()
 	var red := lookup(1, 4, 2)
 	var blue := lookup(2, 4, 2)
 	if not require(red.r > red.b and blue.b > blue.r and red.a == 1.0 and blue.a == 1.0,
