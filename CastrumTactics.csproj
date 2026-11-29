@@ -15,6 +15,7 @@
     <EmbeddedResource Include="VisualMaps/*.json" LogicalName="CastrumTactics.VisualMaps.%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="CastrumTactics.Presentation.Tests" />
     <Compile Remove="Domain/**/*.cs;AI/**/*.cs;Tests/**/*.cs;Benchmarks/**/*.cs;scripts/**/*.cs" />
+    <Compile Include="Tests/Presentation/MapPreviewFixture.cs" Condition="'$(CastrumPreviewReview)' == 'true'" />
     <!-- Android exports stage copies of Godot scripts under these generated paths. -->
     <Compile Remove="android/build/build/**/*.cs;android/build/src/main/assets/**/*.cs" />
   </ItemGroup>

@@ -38,6 +38,8 @@ items:
         href: ArchitectureRefactoring.md
       - name: Visual architecture
         href: VisualArchitecture.md
+      - name: Schematic map preview
+        href: MapPreviewVerification.md
       - name: Decision log
         href: DecisionLog.md
   - name: Research and benchmarks

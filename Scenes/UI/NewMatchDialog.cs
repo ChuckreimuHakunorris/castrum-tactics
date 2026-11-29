@@ -27,11 +27,11 @@ internal partial class NewMatchDialog : ConfirmationDialog
 
     internal static string Describe(PredefinedMap map) => $"{map.Name} — {map.Definition.Width} × {map.Definition.Height}";
 
-    private Func<PredefinedMap, BoardVisuals?> _loadVisuals = null!;
+    private Func<PredefinedMap, BoardVisuals?> _loadPreviewVisuals = null!;
 
-    internal void Initialize(bool versusCpu, Func<PredefinedMap, BoardVisuals?> loadVisuals)
+    internal void Initialize(bool versusCpu, Func<PredefinedMap, BoardVisuals?> loadPreviewVisuals)
     {
-        _loadVisuals = loadVisuals;
+        _loadPreviewVisuals = loadPreviewVisuals;
         GetOkButton().ThemeTypeVariation = "PrimaryButton";
 
         // Bound the content independently of the window footer, including while wrapped text is remeasured.
@@ -141,7 +141,6 @@ internal partial class NewMatchDialog : ConfirmationDialog
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        _preview.Resized += _preview.QueueRedraw;
         details.AddChild(_preview);
         _previewDetail = new Label
         {
@@ -206,11 +205,11 @@ internal partial class NewMatchDialog : ConfirmationDialog
         MapChoice = map;
         _entries.First(entry => entry.Map == map).Button.SetPressedNoSignal(true);
         _caption.Text = map is null ? "Random Map" : Describe(map);
-        _preview.ShowMap(map?.Definition, map is null ? null : _loadVisuals(map));
+        _preview.ShowMap(map?.Definition, map is null ? null : _loadPreviewVisuals(map));
         _preview.Visible = map is not null;
         _previewDetail.SizeFlagsVertical = map is null ? Control.SizeFlags.ExpandFill : Control.SizeFlags.Fill;
         _previewDetail.Text = map is null ? "The battlefield is chosen when the match begins."
-            : $"Gold dots mark {map.Definition.StartingPositions.Count} draft positions.";
+            : $"Gold shields mark {map.Definition.StartingPositions.Count} draft positions.";
     }
 
     private async void FocusSelectionAfterLayout(PredefinedMap? map)

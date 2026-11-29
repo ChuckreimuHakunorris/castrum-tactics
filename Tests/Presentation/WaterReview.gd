@@ -50,7 +50,8 @@ func check_surface(game: Node, board: Control) -> bool:
 	await settle()
 	var dialog: ConfirmationDialog = game.get_node("ConfirmNewMatch")
 	var preview := dialog.get_node("Content/Settings/MapSelection/Preview/Board")
-	if not require(preview.call("GetWaterAtlasIndex", 5, 4) == water_index, "Picker and board disagree on shoreline geometry."):
+	if not require(preview.call("GetTerrainIcon", 5, 4) == "Water" and preview.get_child_count() == 0,
+		"Picker omitted schematic water or created production rendering nodes."):
 		return false
 	await save_frame("great-divide-picker")
 	if not await check_cached_map_switch(game, board, dialog, preview):
@@ -92,20 +93,17 @@ func check_surface(game: Node, board: Control) -> bool:
 
 func check_cached_map_switch(game: Node, board: Control, dialog: ConfirmationDialog, preview: Control) -> bool:
 	var entries := dialog.get_node("Content/Settings/MapSelection/Picker/Scroll/Entries")
-	var preview_water := preview.get_node("WaterSurface") as Node2D
 	var board_water := board.get_node("WaterSurface") as Node2D
-	var preview_depth: Texture2D = preview_water.material.get_shader_parameter("shore_distance")
 	var board_depth: Texture2D = board_water.material.get_shader_parameter("shore_distance")
 	entries.get_node("open-meadow").pressed.emit()
 	await settle()
-	if not require(not preview_water.visible and preview.call("GetWaterAtlasIndex", 5, 4) == -1,
-		"Open Meadow preview did not hide the water layer."):
+	if not require(preview.call("GetTerrainIcon", 5, 4) == "Grass" and preview.get_child_count() == 0,
+		"Open Meadow picker retained schematic water or production rendering nodes."):
 		return false
 	entries.get_node("great-divide").pressed.emit()
 	await settle()
-	var preview_restored := require(preview_water.is_visible_in_tree() and
-		preview_water.material.get_shader_parameter("shore_distance") == preview_depth,
-		"Returning to Great Divide in the picker did not restore its cached water layer.")
+	var preview_restored := require(preview.call("GetTerrainIcon", 5, 4) == "Water" and preview.get_child_count() == 0,
+		"Returning to Great Divide did not restore the schematic water.")
 
 	entries.get_node("open-meadow").pressed.emit()
 	dialog.get_ok_button().pressed.emit()

@@ -207,7 +207,7 @@ public partial class Main : Control
         _newMatch = GetNode<Button>("%NewMatch");
         _newMatchDialog = GetNode<NewMatchDialog>("ConfirmNewMatch");
         bool versusCpu = _configuration.CpuPlayer.HasValue;
-        _newMatchDialog.Initialize(versusCpu, LoadVisuals);
+        _newMatchDialog.Initialize(versusCpu, LoadPreviewVisuals);
 
         var panel = (StyleBoxFlat)_controls.GetThemeStylebox("panel").Duplicate();
         foreach (Side side in new[] { Side.Left, Side.Top, Side.Right, Side.Bottom })
@@ -288,13 +288,19 @@ public partial class Main : Control
 
     private BoardVisuals LoadVisuals(PredefinedMap map)
     {
-        string? source = _visualOverrides.GetValueOrDefault(map.Id) ?? BoardVisuals.ReadEmbedded(map.Id);
+        string? source = ReadVisualDescriptor(map);
         if (_forestVisuals.TryGetValue(map, out var previous) && previous.Source == source) return previous.Visuals;
         var visuals = BoardVisuals.Resolve(map, source, message => GD.PushWarning(message));
         if (visuals.Forest is not null) _forestVisuals[map] = (source, visuals);
         else _forestVisuals.Remove(map);
         return visuals;
     }
+
+    private BoardVisuals? LoadPreviewVisuals(PredefinedMap map)
+        => BoardVisuals.LoadPreview(map.Definition, map.Id, ReadVisualDescriptor(map), message => GD.PushWarning(message));
+
+    private string? ReadVisualDescriptor(PredefinedMap map)
+        => _visualOverrides.GetValueOrDefault(map.Id) ?? BoardVisuals.ReadEmbedded(map.Id);
 
     private void UpdateLayout()
     {
