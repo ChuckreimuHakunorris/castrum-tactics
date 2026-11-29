@@ -180,7 +180,7 @@ internal static class RenderBenchmarkFixtures
             cells.Add((new(x, y), new(TerrainType.Playable, type, owner, type == PieceType.Grave ? 0 : 3)));
     }
 
-    private static MainPhaseState Evaluate(TerrainType[,] terrain, List<(BoardPosition, CellState)> cells)
+    internal static MainPhaseState Evaluate(TerrainType[,] terrain, IReadOnlyList<(BoardPosition, CellState)> cells)
     {
         var fixture = new BoardState(new MapDefinition(terrain.GetLength(1), terrain.GetLength(0), terrain, []));
         var resolve = typeof(BoardState).GetMethod("WithResolvedCells", BindingFlags.Instance | BindingFlags.NonPublic,

@@ -135,19 +135,20 @@ public partial class Main : Control
         StartMatch(_configuration);
     }
 
-    private Window? _waterTuningWindow;
+    private Window? _debugMenu;
 
-    /// <summary>Opens the live water controls on a wet battlefield in a desktop debug build.</summary>
+    internal static bool DebugMenuAvailable(bool debug, bool mobile, bool benchmark) => debug && !mobile && !benchmark;
+
+    /// <summary>Opens the presentation Debug Menu in a desktop debug build.</summary>
     /// <param name="inputEvent">Key input that was unhandled by focused controls.</param>
     public override void _UnhandledKeyInput(InputEvent inputEvent)
     {
-        if (!OS.IsDebugBuild() || OS.HasFeature("mobile") || _benchmark is not null ||
-            inputEvent is not InputEventKey { Keycode: Key.F12, Pressed: true, Echo: false } ||
-            _board?.WaterTuningShader is not { } shader) return;
+        if (!DebugMenuAvailable(OS.IsDebugBuild(), OS.HasFeature("mobile"), _benchmark is not null) ||
+            inputEvent is not InputEventKey { Keycode: Key.F12, Pressed: true, Echo: false } || _board is null) return;
 
-        _waterTuningWindow ??= WaterTuningPanel.Create(this, shader, _board.SetWaterTuning);
-        _waterTuningWindow.Show();
-        _waterTuningWindow.GrabFocus();
+        _debugMenu ??= DebugMenu.Create(this, _board.SetWaterTuning, _board.SetForestTuning);
+        _debugMenu.Show();
+        _debugMenu.GrabFocus();
         GetViewport().SetInputAsHandled();
     }
 
@@ -283,10 +284,16 @@ public partial class Main : Control
         _background.MotionEnabled = _ambientMotionAvailable && !preferences.ReduceMotion;
     }
 
-    private BoardVisuals? LoadVisuals(PredefinedMap map)
+    private readonly Dictionary<PredefinedMap, (string? Source, BoardVisuals Visuals)> _forestVisuals = [];
+
+    private BoardVisuals LoadVisuals(PredefinedMap map)
     {
         string? source = _visualOverrides.GetValueOrDefault(map.Id) ?? BoardVisuals.ReadEmbedded(map.Id);
-        return BoardVisuals.Resolve(map, source, message => GD.PushWarning(message));
+        if (_forestVisuals.TryGetValue(map, out var previous) && previous.Source == source) return previous.Visuals;
+        var visuals = BoardVisuals.Resolve(map, source, message => GD.PushWarning(message));
+        if (visuals.Forest is not null) _forestVisuals[map] = (source, visuals);
+        else _forestVisuals.Remove(map);
+        return visuals;
     }
 
     private void UpdateLayout()

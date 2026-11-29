@@ -12,6 +12,7 @@ internal partial class MapPreview : Control
     private BoardVisuals? _visuals;
     private WaterSurface? _waterSurface;
     private Node2D? _waterForeground;
+    private ForestSurface? _forestSurface;
 
     internal void ShowMap(MapDefinition? map, BoardVisuals? visuals)
     {
@@ -37,6 +38,16 @@ internal partial class MapPreview : Control
             _waterSurface?.Hide();
             _waterForeground?.Hide();
         }
+        if (visuals?.Forest is not null)
+        {
+            _forestSurface ??= new ForestSurface(this, DrawForestStarts);
+            if (_waterForeground is not null)
+            {
+                MoveChild(_forestSurface.Canvas, -1);
+                MoveChild(_waterForeground, -1);
+            }
+        }
+        _forestSurface?.Use(visuals?.Forest, ForestSettings.Defaults);
         QueueRedraw();
     }
 
@@ -56,6 +67,8 @@ internal partial class MapPreview : Control
         BoardGeometry geometry = GetGeometry(map);
         DrawRect(geometry.Bounds, Grid);
         _waterSurface?.Fit(geometry.Bounds);
+        _forestSurface?.Fit(geometry.Bounds);
+        _forestSurface?.Canvas.QueueRedraw();
         _waterForeground?.QueueRedraw();
         for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
@@ -66,12 +79,23 @@ internal partial class MapPreview : Control
                 TileKind kind = TileAt(position);
                 var terrain = map.GetTerrain(position);
                 var cell = new CellState(terrain, PieceType.None, null, terrain == TerrainType.Playable ? TerrainCatalog.FullHealth : 0);
-                BoardTerrainArt.Draw(this, tile.Grow(-geometry.CellPitch * 0.035f), cell, _visuals?.At(position) ?? default);
-                if (kind == TileKind.Start)
+                var visual = _visuals?.At(position) ?? default;
+                Rect2 inset = tile.Grow(-geometry.CellPitch * 0.035f);
+                if (visual.Terrain == "forest") BoardTerrainArt.DrawForestFloor(this, inset, visual);
+                else BoardTerrainArt.Draw(this, inset, cell, visual);
+                if (kind == TileKind.Start && _visuals?.Forest is null)
                 {
                     DraftShield.Draw(this, tile);
                 }
             }
+    }
+
+    private void DrawForestStarts(CanvasItem canvas)
+    {
+        if (_map is not { } map) return;
+        var geometry = GetGeometry(map);
+        foreach (var start in _starts)
+            if (_visuals?.Water?.At(start) is null) DraftShield.Draw(canvas, geometry.GetCellRect(start));
     }
 
     private void DrawWaterForeground()

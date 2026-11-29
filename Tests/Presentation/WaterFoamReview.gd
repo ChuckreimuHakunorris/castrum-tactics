@@ -145,7 +145,7 @@ func verify_controls() -> bool:
 	event.pressed = true
 	Input.parse_input_event(event)
 	await settle()
-	var window := game.get_node_or_null("WaterTuning") as Window
+	var window := game.get_node_or_null("DebugMenu") as Window
 	if not require(window != null and window.visible, "F12 did not open on wet terrain."):
 		return false
 	var toggle := window.find_child("shore_foam_enabled", true, false) as CheckButton

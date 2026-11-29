@@ -6,13 +6,14 @@ using Godot;
 using CastrumTactics.Domain;
 
 internal readonly record struct ReflectionArt(Texture2D Texture, Texture2D? Mask, Color Faction);
-internal readonly record struct WaterReflection(BoardPosition Target, ReflectionArt Art, Rect2 Footprint);
+internal readonly record struct WaterReflection(BoardPosition Target, ReflectionArt Art, Rect2 Footprint, bool Mirror = false);
 
 internal sealed class WaterReflections
 {
     private const int Columns = 8, Rows = 4, Slot = 132, Padding = 2;
     private const int AtlasWidth = Columns * Slot, SheetHeight = Rows * Slot;
     private static readonly Dictionary<(Texture2D, Texture2D?), Vector2I> Slots = [];
+    private static readonly HashSet<Texture2D> ReportedUnsupportedArt = [];
     private static Image? _atlas;
     private static ImageTexture? _atlasTexture;
     private ImageTexture? _lookup;
@@ -46,7 +47,8 @@ internal sealed class WaterReflections
             var faction = source.Art.Faction;
             image.SetPixel(x, y, new Color(origin.X, origin.Y, extent.X, extent.Y));
             image.SetPixel(x + 1, y, new Color(footprint.Position.X, footprint.Position.Y, footprint.Size.X, footprint.Size.Y));
-            image.SetPixel(x + 2, y, new Color(faction.R, faction.G, faction.B, source.Art.Mask is null ? 0 : 1));
+            int flags = (source.Art.Mask is null ? 0 : 1) + (source.Mirror ? 2 : 0);
+            image.SetPixel(x + 2, y, new Color(faction.R, faction.G, faction.B, flags));
             _active.Add(source);
         }
         if (_active.Count == 0) return false;
@@ -72,7 +74,12 @@ internal sealed class WaterReflections
         var key = (art.Texture, art.Mask);
         if (Slots.TryGetValue(key, out var origin)) return origin;
         if (Slots.Count == Columns * Rows || art.Texture.GetWidth() > Slot - 2 * Padding ||
-            art.Texture.GetHeight() > Slot - 2 * Padding) return null;
+            art.Texture.GetHeight() > Slot - 2 * Padding)
+        {
+            if (ReportedUnsupportedArt.Add(art.Texture))
+                GD.PushWarning($"Reflection artwork {art.Texture.ResourcePath} exceeds the atlas capacity (32 slots of 128 × 128).");
+            return null;
+        }
 
         _atlas ??= Image.CreateEmpty(AtlasWidth, SheetHeight * 2, false, Image.Format.Rgba8);
         int index = Slots.Count;

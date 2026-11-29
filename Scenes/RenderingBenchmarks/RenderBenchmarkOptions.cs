@@ -44,6 +44,7 @@ internal sealed record RenderBenchmarkOptions
     public string? WaterEffects { get; init; }
     public bool? Reflections { get; init; }
     public bool? ShoreFoam { get; init; }
+    public string? ForestRendering { get; init; }
 
     internal bool AnimateAmbient => AmbientMotion ?? !ReduceMotion;
     internal bool AnimateLegal => LegalMotion ?? !ReduceMotion;
@@ -72,9 +73,11 @@ internal sealed record RenderBenchmarkOptions
             throw new InvalidDataException("Warm-up must be 0–300 s, measurement 1–1800 s and repetitions 1–10.");
         if (options.WaterEffects is not (null or "static" or "ripples" or "lapping" or "refraction" or "caustics" or "all"))
             throw new InvalidDataException("Unknown water effects preset.");
+        if (options.ForestRendering is not (null or "legacy" or "primary" or "connected"))
+            throw new InvalidDataException("Unknown forest rendering preset.");
         if (cases.Length < 1 || cases.Distinct().Count() != cases.Length ||
             Array.Exists(cases, scenario => !Scenarios.Contains(scenario) && !WaterScenarios.Contains(scenario) &&
-                !RenderBenchmarkFixtures.ReflectionScenarios.Contains(scenario)))
+                !RenderBenchmarkFixtures.ReflectionScenarios.Contains(scenario) && !ForestReviewFixtures.Scenarios.Contains(scenario)))
             throw new InvalidDataException("Provide distinct, known scenario IDs.");
         return options with { Cases = cases, WarmupSeconds = warmup, MeasureSeconds = measure, Repetitions = repetitions };
     }

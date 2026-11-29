@@ -1,5 +1,32 @@
 # Board art verification
 
+## 10C.1f · Connected forest artwork
+
+The approved source is `tree_base_01.png`, 1254 × 1254 RGBA, with SHA-256 `66ac0b2f7b9389dd10eeda00ccebb732ce99cfbb554531ad227dae115b83505f`. The processor trims transparent margins after clearing source alpha below 8 and uses aspect-ratio-preserving Lanczos reduction to 116 × 128. It clears resampled alpha below 4. The production texture uses lossless import and linear sampling with mipmaps disabled. [Source and crop](assets/10c1f/tree-source.png)
+
+```sh
+python scripts/art/build-tree.py "$APPROVED_TREE_PNG"
+python scripts/art/build-tree.py "$APPROVED_TREE_PNG" --check
+```
+
+The renderer adds one center tree per forest tile, two offsets per shared cardinal edge, and one tree at each unique connector position. Expected primary / connector counts are 1 / 0 for an isolated tile, 2 / 2 for either cardinal pair, 2 / 0 for the diagonal pair, 3 / 4 for a straight line, 3 / 3 for an L, 4 / 5 for 2 × 2 and 9 / 12 for 3 × 3. At zero offset each pair yields one midpoint. At 0.25 or 0.375, the eight candidates in 2 × 2 are distinct because the original pair geometry is retained. Global trunk-contact ordering includes both placement types. Terrain, pieces and legal selections use their existing authoritative state. [Placement geometry](VisualArchitecture.md#connected-forests)
+
+| Forest control | Default | Range or behavior |
+| --- | --- | --- |
+| Forest artwork | On | Off shows the legacy preview artwork |
+| Connecting trees | On | Off leaves only the primary tree on each tile |
+| Primary size | 95% | 50–150% of a tile |
+| Connector size | 95% | 25–150% of a tile |
+| Connector offset | 0.50 | 0–0.50 tiles in steps of 0.025 |
+| Size variation | 0% | 0–25% per stable placement |
+| Horizontal mirroring | Off | Stable mirror choice with an anchored trunk |
+| Placement markers | Off | White for primary, amber for connector |
+| Forest tile boundaries | Off | Highlight the forest tile footprint |
+
+In a desktop debug build, select Demonstration or Great Divide and press **F12**. Open **Forests** and toggle the markers or connectors. Each section resets independently, and **Reset all to defaults** restores the shipped tuning across all four sections. The wet-scene comparison shows primary trees reflecting with their actual size and orientation. Connecting trees may extend into neighboring cells for visual review. The piece and indicator layers stay above them, and the board frame clips any exterior overhang. The forest artwork awaits owner visual acceptance. [Debug Menu architecture](VisualArchitecture.md#debug-menu)
+
+[Canonical placement patterns and markers](assets/10c1f/forest-placements.png) · [Size, offset and connector comparisons](assets/10c1f/forest-tuning.png) · [Board rim, reflections and gameplay readability](assets/10c1f/forest-context.png) · [Debug Menu section states](assets/10c1f/debug-menu.png)
+
 ## 10C.1g · Animated shoreline foam
 
 The thin foam strip follows the half-coverage contour of the existing lapping mask. The shader converts the signed alpha difference to tile distance using the local mask gradient. Two shared battlefield-space waves vary brightness, and a third gently varies thickness. The soft cyan fringe is composited under the white core, above the existing surface and mirrored artwork. The water mask covers the land-facing edge. The existing rim and water math remain available when foam is disabled. [Visual architecture](VisualArchitecture.md#connected-water)

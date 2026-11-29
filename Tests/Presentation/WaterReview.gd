@@ -97,7 +97,7 @@ func check_tuning(game: Node, board: Control) -> bool:
 	shortcut.pressed = true
 	Input.parse_input_event(shortcut)
 	await settle()
-	var window := game.get_node_or_null("WaterTuning") as Window
+	var window := game.get_node_or_null("DebugMenu") as Window
 	if not require(window != null and window.visible, "F12 did not open the water tuning panel."):
 		return false
 	var opacity := window.find_child("min_opacity", true, false) as HSlider

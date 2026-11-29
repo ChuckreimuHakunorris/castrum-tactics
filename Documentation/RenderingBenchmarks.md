@@ -262,6 +262,10 @@ Godot reported V-Sync disabled and an engine cap of zero. The client was still 9
 
 The dry control varied by about 5.4% between passes, and the wet cases were faster in the second pass. Short runs in a fixed order leave the isolated shader cost unresolved. The lake's foam-on run crossed the sampler's next buffer threshold at 5,764 records. Other paired allocation estimates matched. Repeat randomized pairs with GPU timing to measure smaller differences. Physical Android performance and battery results remain pending.
 
+## Connected forest comparisons
+
+Use opt-in cases `water-dry`, `forest-isolated`, `forest-small`, `forest-dense`, `forest-disconnected`, `forest-water` and `forest-updates`. Run the same request with `forestRendering` set to `legacy`, `primary` or `connected`. The first shows baked forest tiles, the second shows only center trees, and the third also draws connectors. The synthetic forest cases use a 10 × 8 viewport layout. The update case alternates two precomputed board snapshots with the same terrain and measures nested `board-sync` and `sprite-sync` events. The default scenario list retains its existing definitions.
+
 ## Output and metric definitions
 
 The app consumes `user://render-benchmark.json` once and moves it into `user://render-benchmarks/<run>/request.json`. Normal launches skip the collector when there is no request. The runner writes `run.json` with status, platform, adapter, OS, build, effective request and an index of completed cases. Each completed repetition gets its own JSON file and summary line. `invalid` includes the failure reason. If the process is killed, `running` marks an unfinished run and completed repetition files remain readable. Resize, orientation change or loss of focus during measurement invalidates the active run. The 1,000,000-sample buffer limit also invalidates a run rather than silently truncating it.

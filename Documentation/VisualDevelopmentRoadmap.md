@@ -31,7 +31,7 @@ The owner tested 10B on Windows and accepted its rendering and asset architectur
 3. 10C.1c implements full-tile connected castles assembled offline from façade art, a rampart block, pavement and a faction crystal. Roof tiles add a side rampart at each adjoining friendly façade. The owner approved the horizontal façade endcaps that distinguish opposing fortresses.
 4. 10C.1d implements the neutral grave with surrounding dirt and no vegetation.
 5. 10C.1e.1 integrates the approved grass artwork and deterministic terrain variation. Implemented and awaiting owner in-game acceptance. Grass damage and inaccessible rock artwork are also implemented and awaiting owner in-game acceptance. Sand and snow retain their existing artwork. [Grass verification](BoardArtVerification.md#10c1e1--approved-grass-artwork) · [Damage and rock review](BoardArtVerification.md#10c1--approved-grass-damage-and-rock-artwork)
-6. 10C.1f covers forest and mountain autotiles.
+6. 10C.1f implements connected forest artwork and the general F12 Debug Menu. The trees await owner visual acceptance. Mountains remain a future artwork family. [Forest verification](BoardArtVerification.md#10c1f--connected-forest-artwork)
 7. 10C.1g integrates the owner-approved river, lake and pond family, continuous water under existing bridges and water-specific ambient animation. North-neighbor reflections and animated shoreline foam are implemented and await owner visual acceptance. [Connected water review](BoardArtVerification.md#10c1g--connected-water) · [Reflection review](BoardArtVerification.md#10c1g--water-surface-reflections) · [Foam review](BoardArtVerification.md#10c1g--animated-shoreline-foam)
 8. 10C.1h covers remaining terrain, vegetation, ruins and settlements.
 
@@ -53,7 +53,7 @@ Prioritize current battlefield representation and gameplay visibility. Keep the 
 13. Houses.
 14. Towns and villages.
 
-Forests are the next environmental artwork family. Start forests and mountains with the 16 cardinal masks. Neighbors should form continuous forests and ranges, with compatible edges, consistent scale, lighting and perspective, and artwork constrained to its assigned footprint. Keep deterministic variants seam-safe. Build reusable adjacency-driven rendering and review assembled boards. Consider diagonal-sensitive corners if assembled configurations need them. Future follow-up includes default terrain variation and an investigation of batching efficiency. [Game piece verification](BoardArtVerification.md#10c1a10c1d--approved-game-piece-artwork)
+Connected forests use one approved tree over existing grass, with primary trees at tile centers and deduplicated connectors offset from shared cardinal edges. Evaluate unrestricted overhang and readability with the [Debug Menu](VisualArchitecture.md#debug-menu). For mountains, begin with cardinal connection masks and compatible edges, scale, lighting and perspective. Consider diagonal-sensitive corners during assembly review if the mountain layouts need them. Future follow-up includes default terrain variation and batching efficiency. [Game piece verification](BoardArtVerification.md#10c1a10c1d--approved-game-piece-artwork)
 
 ## 10C.2 · Evidence-driven rendering optimization
 

@@ -25,7 +25,7 @@ internal static class BoardTerrainArt
         string? replacement = type == "grass" && damage > 0 ? GrassDamageTextures[damage - 1] : null;
         if (replacement is not null) return (replacement, false, false);
         if (type == "rock") return (visual.Appearance?.Base.Texture ?? TerrainCatalog.PlainRock, false, false);
-        string? texture = visual.Appearance?.Base.Texture ?? (type == "grass" ? TerrainCatalog.PlainGrass : null);
+        string? texture = type == "forest" ? null : visual.Appearance?.Base.Texture ?? (type == "grass" ? TerrainCatalog.PlainGrass : null);
         return (texture, visual.Variant == TileVariant.Weathered, true);
     }
 
@@ -95,6 +95,9 @@ internal static class BoardTerrainArt
     internal static Texture2D? RockForeground(CellState cell, TileVisual visual) =>
         cell.Terrain == TerrainType.Inaccessible && visual.Terrain is null or "rock"
             ? GetTexture(GetTexturePath(cell, visual)) : null;
+
+    internal static void DrawForestFloor(CanvasItem canvas, Rect2 tile, TileVisual visual) =>
+        canvas.DrawTextureRect(GetTexture(visual.Appearance?.Base.Texture ?? TerrainCatalog.PlainGrass), tile, false);
 
     internal static Rect2 FitRock(Texture2D texture, Rect2 available)
     {
