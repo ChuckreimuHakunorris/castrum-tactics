@@ -76,6 +76,8 @@ The native test walks the actual picker at 900 × 650, 461 × 789 and 1013 × 52
 
 The preview has one Control and caches its icon identities when the map changes. It redraws on selection, Control transform or size changes, and relevant viewport resizing. Geometry and fixed drawing arrays are reused during redraws. No production tile textures, water or forest layouts are required for the picker. The native water review exercises the real gameplay shader and verifies that gameplay retains its cached water resources through map changes. The render comparison uses stationary gameplay water to compare the same frame reliably. The Great Divide gameplay crop is pixel-identical between the original and updated builds, and before and after opening New Match.
 
-The warnings-as-errors Debug solution, ExportRelease game, Android managed target and Release benchmark builds passed. The Classic and Knight Support headless runs, native water review, benchmark smoke replay, formatting checks, DocFX build and all 96 protected archive digests passed. The Windows x64 debug export produced a PE32+ executable, its game pack and the managed sidecar files.
+The warnings-as-errors Debug solution, ExportRelease game, Android managed target and Release benchmark builds passed. All 528 xUnit tests passed. The Classic and Knight Support headless runs, native forest, water, foam and reflection reviews, benchmark smoke replay, formatting checks, DocFX build and all 96 protected archive digests passed.
+
+The Windows x64 debug export produced a PE32+ executable, its game pack and the managed sidecar files. The Android debug export produced a signed ARM64-only APK for `com.castrumtactics.prototype` with minimum API 24 and target API 36. APK Signature Scheme v2 and 16 KiB alignment passed. The package used a disposable debug signing key.
 
 Physical Android rotation and native Windows launch are device follow-ups. See the [platform procedures](PlatformVerification.md).
