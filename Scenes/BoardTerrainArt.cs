@@ -58,9 +58,7 @@ internal static class BoardTerrainArt
             Rect2 available = rockArea ?? tile;
             if (!available.HasArea()) return;
             var texture = GetTexture(rockPath);
-            Vector2 extent = texture.GetSize();
-            Vector2 size = extent * Mathf.Min(available.Size.X / extent.X, available.Size.Y / extent.Y);
-            canvas.DrawTextureRect(texture, new Rect2(available.GetCenter() - size / 2, size), false);
+            canvas.DrawTextureRect(texture, FitRock(texture, available), false);
             return;
         }
         Color tint = surface.Tint ? Weathered : Colors.White;
@@ -92,6 +90,17 @@ internal static class BoardTerrainArt
             if (visual.StoneAccent)
                 canvas.DrawTextureRect(rock, new Rect2(tile.Position + tile.Size * 0.76f, tile.Size * 0.15f), false);
         }
+    }
+
+    internal static Texture2D? RockForeground(CellState cell, TileVisual visual) =>
+        cell.Terrain == TerrainType.Inaccessible && visual.Terrain is null or "rock"
+            ? GetTexture(GetTexturePath(cell, visual)) : null;
+
+    internal static Rect2 FitRock(Texture2D texture, Rect2 available)
+    {
+        Vector2 extent = texture.GetSize();
+        Vector2 size = extent * Mathf.Min(available.Size.X / extent.X, available.Size.Y / extent.Y);
+        return new Rect2(available.GetCenter() - size / 2, size);
     }
 
     private static void DrawAccent(CanvasItem canvas, Rect2 tile, TerrainAccentPlacement accent)

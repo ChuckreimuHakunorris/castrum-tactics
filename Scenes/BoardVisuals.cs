@@ -44,11 +44,16 @@ internal sealed class BoardVisuals
         return visuals;
     }
 
-    internal static BoardVisuals Anonymous(BoardState board)
+    internal static BoardVisuals Anonymous(BoardState board, Dictionary<BoardPosition, TileVisual>? previewTiles = null)
     {
         var visuals = new BoardVisuals([]);
         visuals.ResolveVariation(FormattableString.Invariant($"board:{board.Width}x{board.Height}"),
             board.Width, board.Height, position => board.GetCell(position).Terrain);
+        if (previewTiles is not null)
+        {
+            foreach (var (position, visual) in previewTiles) visuals._tiles[position] = visual;
+            visuals.Water = WaterLayout.Resolve(board.Width, board.Height, visuals.At);
+        }
         return visuals;
     }
 

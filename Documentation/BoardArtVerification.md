@@ -1,8 +1,54 @@
 # Board art verification
 
+## 10C.1g · Animated shoreline foam
+
+The thin foam strip follows the half-coverage contour of the existing lapping mask. The shader converts the signed alpha difference to tile distance using the local mask gradient. Two shared battlefield-space waves vary brightness, and a third gently varies thickness. The soft cyan fringe is composited under the white core, above the existing surface and mirrored artwork. The water mask covers the land-facing edge. The existing rim and water math remain available when foam is disabled. [Visual architecture](VisualArchitecture.md#connected-water)
+
+| Shader parameter | Default |
+| --- | --- |
+| `shore_foam_enabled` | true |
+| `shore_foam_strength` | 0.75 |
+| `shore_foam_width` | 2 texels in a 128-texel tile |
+| `shore_foam_core` / `shore_foam_fringe` | `#F8FFFC` / `#D5F8F9` |
+| `shore_foam_fringe_width` / `shore_foam_fringe_opacity` | 2.7 × width / 0.16 × opacity |
+| `shore_foam_thickness_variation` | 0.33 |
+| `shore_foam_brightness_variation` / `shore_foam_speed` | 1.0 / 1.0 |
+
+Press **F12** on a wet battlefield in a desktop debug build and scroll to **Shoreline foam**. **Foam thickness** ranges from 0.5 to 6 texels in steps of 0.5. **Foam strength** ranges from 0 to 1 in steps of 0.05. **Reset to defaults** restores the settings above. Reduced motion holds the shape and variation stationary. The baked fallback displays still water without foam. The integrated effect awaits owner visual acceptance. [Performance procedure](RenderingBenchmarks.md#shoreline-foam-comparisons)
+
+The native review compares the disabled effect, uniform core, varied core and finished fringe on Blockhouse. Pixel checks cover banks on either side of tile joins, an interior grid edge, open water, dry grass, Island Keep's inner and outer corners, and an exposed river bank and covered bridge deck on Great Divide. With foam disabled, the still-water capture matched the pre-foam shader pixel for pixel. Run `Tests/Presentation/WaterFoamReview.gd` under the native renderer to repeat the review.
+
+[Foam profile](assets/10c1g/foam-profile-review.png) · [Width and strength comparisons](assets/10c1g/foam-tuning-review.png) · [Landscape maps and foam over reflections](assets/10c1g/foam-layout-review.png) · [Portrait layouts](assets/10c1g/foam-portrait-review.png) · [Island Keep motion](assets/10c1g/foam-island-keep-motion.gif) · [Great Divide bridge motion](assets/10c1g/foam-great-divide-motion.gif)
+
+All 473 automated tests passed, along with the existing Godot presentation regressions and the native reflection and foam reviews. The clean Windows x64 export uses the native Compatibility renderer. The clean Android ARM64 APK contains the exact shader and retains package ID `com.castrumtactics.prototype`, the existing signing certificate, Signature Scheme v2 and 16 KiB alignment. Physical Android foam appearance, performance and battery use remain pending. [Android playtesting procedure](PlatformVerification.md#android-export)
+
+## 10C.1g · Water surface reflections
+
+Reflections are implemented and await owner visual acceptance. They use the accepted water shader and the exact artwork and color inputs for knights, singleton castles, connected castle variants, graves and rock foregrounds. Each water tile reflects only the source immediately north. At the default scale the reflection uses the same footprint as its source, flipped vertically within the receiving tile. The source's bottom margin becomes the reflection's top margin. A shared atlas supplies the production artwork and masks. The water pass clips reflections using the animated shore coverage and draws surface highlights over them. [Visual architecture](VisualArchitecture.md#connected-water)
+
+| Parameter | Default | Effect |
+| --- | --- | --- |
+| `object_reflections_enabled` | true | Reflect eligible north-neighbor artwork |
+| `object_reflection_strength` | 0.50 | Maximum opacity before silhouette, fade and coverage |
+| `object_reflection_scale` | 1.00 | Vertical scale, with 0.85 and 0.78 available for comparison |
+| `object_reflection_fade` | 1.8 | Distance exponent |
+| `object_reflection_displacement` | 0.029 | Combined horizontal ripple amplitude as a fraction of a tile |
+| `object_reflection_speed` | 1.05 | Shared time multiplier |
+| `object_reflection_tint` | 0.31 | Blend toward the local water tint |
+
+Press **F12** on a wet battlefield in a desktop debug build and scroll to **Object reflections**. Set **Reflection ripple** to zero for an exact horizontal alignment and vary **Reflection height** to compare the mirrored proportions. Reduced motion keeps stationary reflections. The artwork toggle removes the reflections alone. Existing water settings apply to both comparisons.
+
+The native review uses a shoreline fixture with both factions, six pieces, all four rock formations and irregular banks, plus a real draft placement on Blockhouse. The fixture also publishes placement, faction change, joined castles, a grave and an empty restart through the ordinary board renderer. Replay the review from the Godot project with `--script Tests/Presentation/WaterReflectionReview.gd`. [Performance procedure](RenderingBenchmarks.md#water-reflection-comparisons)
+
+Original review captures use the initial reflection settings and north-bank offset. [Composition steps](assets/10c1g/reflection-composition.png) · [Opacity and vertical scale comparisons](assets/10c1g/reflection-tuning.png) · [Portrait, landscape and map comparisons](assets/10c1g/reflection-layouts.png) · [Board updates](assets/10c1g/reflection-updates.png) · [Native animation](assets/10c1g/reflection-motion.gif)
+
+The warnings-as-errors solution, release export and Release benchmark builds passed. All 473 automated tests, both existing Godot presentation regressions, both native water reviews and the Release benchmark replay smoke passed. The native review also exercised the reflection switch, opacity slider and reset through F12. It compared the static water pixels before and after applying and disabling a reflection.
+
+The Windows x64 and Android ARM64 exports use the committed source and clean scene. The Android debug APK contains the exact Compatibility shader and uses package ID `com.castrumtactics.prototype`, the previous milestone's signer, APK Signature Scheme v2 and 16 KiB alignment. For phone playtesting, use the standard debug updater and open Blockhouse or Great Divide. Physical Android shader behavior, performance and battery use remain pending. [Android deployment](PlatformVerification.md#android-export)
+
 ## 10C.1g · Connected water
 
-The terrain and animation are implemented and await owner visual acceptance. Rivers, lakes and ponds use the same approved dry bed and shoreline components. The visible contour follows the artwork with a nominal 15% opaque bank and a narrow feather. Straight one-tile channels leave approximately 70% of the tile between their banks. The only new visual design is the procedural water surface. [Visual architecture](VisualArchitecture.md#connected-water)
+The owner accepted the terrain and water animation after playtesting. Rivers, lakes and ponds use the same approved dry bed and shoreline components. The visible contour follows the artwork with a nominal 15% opaque bank and a narrow feather. Straight one-tile channels leave approximately 70% of the tile between their banks. [Visual architecture](VisualArchitecture.md#connected-water)
 
 ### Approved source inventory and preparation
 

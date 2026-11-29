@@ -194,6 +194,74 @@ The runner reported V-Sync disabled and an engine cap of zero, with the same cli
 
 Canvas counts, node counts and texture estimates matched the normal-pacing totals. Allocation estimates ranged from 553,392 to 1,299,408 B per case. The uncapped sampler preallocates 1,441 frame records for four seconds and grows its buffer as needed. The common 553,392 B delta matches two capacity increases for the 64-byte frame records, and the runs with more than 5,764 samples needed an additional increase. One short pass per preset leaves GPU cost and small differences, including the faster all-effects lake result, unresolved. Physical Android shader runtime, rendering performance, sustained thermals and battery use remain to be checked on the device.
 
+## Water reflection comparisons
+
+Opt-in cases pair the same water and board with `reflections` set to false and true. Use `waterEffects: "static"` for a third pass with still water and reflections. Keep the window and ordinary presentation settings fixed across each pair. The fixed cases are `water-dry`, `reflections-empty`, `reflections-mixed`, `reflections-wall` and `reflections-heavy`. The reflection fixtures contain zero, ten, ten and nineteen visible sources respectively. `reflections-updates` cycles published board states and measures both `board-sync` and `sprite-sync`. Those events are nested. The existing scenario defaults and historical results retain their recorded configurations.
+
+### Native Windows measurements
+
+Five passes used the clean Windows debug export of `9497cf7b5fc2bef2789d2cc1c675d82d02fc378c` on the Intel Core i5-7500 and NVIDIA GTX 1060 3 GB, with Godot 4.7.2 .NET and OpenGL Compatibility. Each sampled a 900 × 650 client once for four seconds after two seconds of warm-up. Seed 42, ordinary presentation and detailed counters were used, with CPU diagnostics and viewport timing disabled. Normal presentation used V-Sync at 59.973 Hz.
+
+| Case | Off FPS / P95 ms | On FPS / P95 ms | Still on FPS / P95 ms | Median draws / objects / nodes |
+| --- | --- | --- | --- | --- |
+| Dry | 60.33 / 16.79 | 59.97 / 16.80 | 59.97 / 16.80 | 57 / 219 / 186 |
+| Empty shore | 59.97 / 16.79 | 59.97 / 16.83 | 59.97 / 16.80 | 142 / 307 / 185 |
+| Mixed shore | 59.97 / 16.81 | 59.97 / 16.81 | 59.97 / 16.81 | 156 / 334 / 191 |
+| Connected wall | 59.97 / 16.78 | 59.97 / 16.83 | 59.97 / 16.79 | 272 / 536 / 195 |
+| Reflection-heavy | 59.97 / 16.81 | 59.97 / 16.79 | 59.97 / 16.81 | 160 / 377 / 204 |
+| Board updates | 59.97 / 16.85 | 59.97 / 16.92 | 59.97 / 17.00 | 270 / 527 / 186 |
+
+V-Sync-limited medians were 16.67–16.68 ms and P99 reached 17.42 ms. Across 4,305 measured intervals, zero exceeded 33.33 ms. Median draw, object and node counts matched for each case across the three passes. The stationary wet cases recorded zero process allocation growth. The paired update case recorded 734,824 B with reflections off and 751,840 B on. P95 board synchronization was 0.581 ms off and 0.694 ms on. The nested sprite synchronization P95 was 0.113 ms off and 0.229 ms on. The update pass includes fixture construction and all ordinary presentation updates.
+
+The engine estimated about 4.26 MiB more texture memory on the wall, heavy and update cases with reflections enabled, and 5.68 MiB more on the mixed case. The dry and empty cases had identical memory estimates. The shared RGBA8 atlas is about 4.25 MiB. The remaining figures include engine resources and assets cached by earlier cases. The lookup updates when a source, artwork or footprint changes. Reflection motion uses shader time without a new frame callback or a geometry rebuild.
+
+#### Uncapped throughput
+
+The runner reported V-Sync disabled and an engine cap of zero. Measured FPS counts render callbacks. Frame intervals include engine and system work.
+
+| Case | Off FPS | Off median / P95 / P99 ms | On FPS | On median / P95 / P99 ms |
+| --- | ---: | --- | ---: | --- |
+| Dry | 1685.24 | 0.56 / 0.79 / 0.94 | 1682.31 | 0.57 / 0.78 / 0.92 |
+| Empty shore | 1142.23 | 0.84 / 1.10 / 1.25 | 1181.48 | 0.82 / 1.04 / 1.17 |
+| Mixed shore | 1089.98 | 0.88 / 1.14 / 1.34 | 1093.03 | 0.88 / 1.12 / 1.28 |
+| Connected wall | 756.69 | 1.27 / 1.65 / 1.92 | 761.21 | 1.26 / 1.62 / 1.79 |
+| Reflection-heavy | 975.96 | 0.99 / 1.29 / 1.66 | 1001.28 | 0.99 / 1.21 / 1.36 |
+| Board updates | 838.22 | 1.21 / 1.59 / 1.77 | 921.77 | 1.16 / 1.49 / 1.68 |
+
+The sampled static-board throughput stayed close for the wall and mixed fixtures. Short runs permit scheduling variation, including the faster empty control and update readings in the second pass. Use repeated randomized pairs and GPU timing to estimate small rendering costs. Stationary allocation estimates matched between the corresponding uncapped cases and include benchmark buffer growth. The dynamic uncapped pass also includes per-update fixture and instrumentation costs. Physical Android rendering time and power consumption remain pending.
+
+## Shoreline foam comparisons
+
+Set `shoreFoam` to false and true in paired requests. Use the same seed, display, pacing and water options in each pair. `water-river`, `water-lake` and `water-corners` exercise a narrow crossing, open lake and complex banks. The option also works with the opt-in reflection fixtures. The previous water and reflection measurements record the behavior at their tested revisions.
+
+### Native Windows measurements
+
+The clean Windows debug export of `8342cbc16cc949c3d92c1314e55f14be4b1c5504` ran on the Intel Core i5-7500 and NVIDIA GTX 1060 3 GB in Godot 4.7.2 .NET OpenGL Compatibility. Each case used seed 42 and sampled a 900 × 650 client for four seconds after a two-second warm-up. Detailed counters were on. Viewport timing and CPU diagnostics were off. Normal pacing used a 59.973 Hz V-Sync display. Each cell in the timing columns gives FPS / P95 / P99 frame interval in ms.
+
+| Case | Foam off | Foam on | Median draws / objects / nodes | Texture estimate MiB |
+| --- | --- | --- | --- | ---: |
+| Dry control | 60.41 / 16.80 / 16.86 | 59.97 / 16.76 / 16.82 | 57 / 219 / 186 | 5.86 |
+| Narrow river | 59.97 / 16.81 / 16.89 | 59.97 / 16.77 / 16.80 | 187 / 395 / 191 | 10.55 |
+| Open lake | 59.97 / 16.82 / 16.92 | 59.97 / 16.76 / 16.79 | 77 / 257 / 191 | 16.27 |
+| Complex corners | 59.97 / 16.81 / 16.89 | 59.97 / 16.77 / 16.79 | 117 / 292 / 191 | 16.34 |
+| Water-heavy | 59.97 / 16.78 / 16.84 | 59.97 / 16.77 / 16.79 | 125 / 328 / 193 | 16.55 |
+
+Median intervals were 16.67–16.68 ms. Zero of 2,391 intervals exceeded 33.33 ms. Draw, object, node and texture estimates matched each pair. The wet cases recorded zero process allocation growth during sampling. The dry control recorded 8,200 B in each pass. Each board remained stationary and had zero sprite synchronization events. Foam uses shader time and shared bank coverage, with no per-frame managed update or geometry rebuild.
+
+#### Uncapped throughput
+
+Godot reported V-Sync disabled and an engine cap of zero. The client was still 900 × 650, with a reported render texture of 1465 × 1057. The figures measure render callbacks rather than isolated GPU execution.
+
+| Case | Foam off FPS | Off median / P95 / P99 ms | Foam on FPS | On median / P95 / P99 ms |
+| --- | ---: | --- | ---: | --- |
+| Dry control | 1639.73 | 0.58 / 0.80 / 0.95 | 1551.87 | 0.62 / 0.83 / 0.96 |
+| Narrow river | 921.73 | 1.05 / 1.34 / 1.58 | 942.08 | 1.02 / 1.30 / 1.50 |
+| Open lake | 1370.39 | 0.69 / 0.96 / 1.10 | 1507.72 | 0.64 / 0.84 / 0.98 |
+| Complex corners | 1141.93 | 0.84 / 1.11 / 1.26 | 1225.06 | 0.79 / 1.00 / 1.13 |
+| Water-heavy | 1150.15 | 0.83 / 1.11 / 1.29 | 1168.50 | 0.83 / 1.05 / 1.20 |
+
+The dry control varied by about 5.4% between passes, and the wet cases were faster in the second pass. Short runs in a fixed order leave the isolated shader cost unresolved. The lake's foam-on run crossed the sampler's next buffer threshold at 5,764 records. Other paired allocation estimates matched. Repeat randomized pairs with GPU timing to measure smaller differences. Physical Android performance and battery results remain pending.
+
 ## Output and metric definitions
 
 The app consumes `user://render-benchmark.json` once and moves it into `user://render-benchmarks/<run>/request.json`. Normal launches skip the collector when there is no request. The runner writes `run.json` with status, platform, adapter, OS, build, effective request and an index of completed cases. Each completed repetition gets its own JSON file and summary line. `invalid` includes the failure reason. If the process is killed, `running` marks an unfinished run and completed repetition files remain readable. Resize, orientation change or loss of focus during measurement invalidates the active run. The 1,000,000-sample buffer limit also invalidates a run rather than silently truncating it.

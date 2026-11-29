@@ -53,6 +53,8 @@ public partial class Main
         _replaceAfterRestart = false;
         _background.MotionEnabled = options.AnimateAmbient;
         _board.ApplyPreferences(new PresentationPreferences(options.ShowOpponent, !options.AnimateLegal));
+        _board.SetReflectionRendering(options.Reflections ?? true);
+        _board.SetFoamRendering(options.ShoreFoam ?? true);
         _banner.SetReducedMotion(!options.AnimateTube);
 
         _configuration = new MatchConfiguration(cpu ? GameMode.VersusCpu : GameMode.LocalMultiplayer,
@@ -99,6 +101,13 @@ public partial class Main
             _ => WaterMode.Default,
         });
 
+        if (RenderBenchmarkFixtures.ReflectionScenarios.Contains(scenario))
+        {
+            _benchmarkSynthetic = true;
+            SetReflectionFixture(scenario, 0, true);
+            return;
+        }
+
         if (scenario == "damage" || _benchmarkSynthetic)
         {
             var state = _benchmarkFixture = _benchmarkSynthetic ? RenderBenchmarkFixtures.Create(scenario) : RenderBenchmarkFixtures.ReplayHeavyDamage();
@@ -122,6 +131,13 @@ public partial class Main
 
     internal void AdvanceBenchmarkMatch(string scenario, int step)
     {
+        if (scenario == "reflections-updates")
+        {
+            long started = Stopwatch.GetTimestamp();
+            SetReflectionFixture(scenario, (step + 1) % 5, false);
+            _benchmark?.Mark("board-sync", started);
+            return;
+        }
         if (_match.Cpu?.Failure is { } failure) throw new InvalidOperationException("Benchmark CPU failed.", failure);
         if (_replaceAfterRestart)
         {
@@ -159,6 +175,23 @@ public partial class Main
         var second = collide ? first : BenchmarkChoice(PlayerId.PlayerTwo, step + 1);
         BenchmarkSubmit(PlayerId.PlayerOne, first);
         BenchmarkSubmit(PlayerId.PlayerTwo, second);
+    }
+
+    private void LoadReflectionReview(string scenario, int stage, bool refreshVisuals)
+    {
+        if (OS.IsDebugBuild()) SetReflectionFixture(scenario, stage, refreshVisuals);
+    }
+
+    private void SetReflectionFixture(string scenario, int stage, bool refreshVisuals)
+    {
+        var (state, visuals) = RenderBenchmarkFixtures.Reflections(scenario, stage);
+        _benchmarkFixture = state;
+        if (refreshVisuals) _board.SetVisuals(visuals);
+        _board.SetMatchBoard(state.Board, state.GetLegalSelections(PlayerId.PlayerOne), state.GetLegalSelections(PlayerId.PlayerTwo),
+            state.Territory, PlayerId.PlayerOne);
+        _banner.ShowTerritory(state.Board, state.Territory);
+        _activeMap.Text = "Shoreline reflection review";
+        _phase.Text = "Main";
     }
 
     private BoardPosition BenchmarkChoice(PlayerId player, int step)

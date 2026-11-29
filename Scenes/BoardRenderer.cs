@@ -29,6 +29,10 @@ public partial class BoardRenderer : Control
     private WaterSurface? _waterSurface;
     private Node2D? _waterForeground;
     private WaterMode _waterMode;
+    private readonly List<WaterReflection> _reflectedSources = [];
+    private bool _reflectionsDirty;
+    private bool _reflectionRendering = true;
+    private bool _foamRendering = true;
     private TerritoryAnalysis? _territory;
     private HashSet<BoardPosition> _eligiblePositions = [];
     private readonly List<(BoardPosition Position, Sprite2D Sprite, float Footprint)> _pieceSprites = [];
@@ -85,6 +89,7 @@ public partial class BoardRenderer : Control
         _anonymousVisuals = null;
         if (visuals?.Water is { } water)
         {
+            _reflectionsDirty = true;
             if (_waterSurface is null)
             {
                 _waterSurface = new(this);
@@ -93,6 +98,8 @@ public partial class BoardRenderer : Control
                 AddChild(_waterForeground);
             }
             _waterSurface.Use(water);
+            _waterSurface.SetReflectionRendering(_reflectionRendering);
+            _waterSurface.SetFoamRendering(_foamRendering);
             _waterSurface.SetEffects(_waterMode, !_preferences.ReduceMotion);
             _waterForeground!.Show();
         }
@@ -126,10 +133,12 @@ public partial class BoardRenderer : Control
             LayoutBanner(board);
             long syncStart = BenchmarkSpriteSync is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             UpdatePieceSprites(board);
+            UpdateWaterReflections(board);
             BenchmarkSpriteSync?.Invoke(syncStart);
             _gridOverlay?.QueueRedraw();
             _damageOverlay?.QueueRedraw();
         }
+        else if (_reflectionsDirty) UpdateWaterReflections(board);
 
         QueueRedraw();
         _waterForeground?.QueueRedraw();
@@ -160,6 +169,21 @@ public partial class BoardRenderer : Control
     internal void SetWaterTuning(IReadOnlyDictionary<string, Variant> values) => _waterSurface?.SetTuning(values);
 
     private int ReadWaterAtlasIndex(int x, int y) => _visuals?.Water?.At(new(x, y))?.Shape.AtlasIndex ?? -1;
+
+    private int ReadWaterReflectionCount() => _visuals?.Water is null ? 0 : _waterSurface?.ReflectionCount ?? 0;
+
+    internal void SetReflectionRendering(bool enabled)
+    {
+        _reflectionRendering = enabled;
+        _waterSurface?.SetReflectionRendering(enabled);
+        if (_board is { } board) UpdateWaterReflections(board);
+    }
+
+    internal void SetFoamRendering(bool enabled)
+    {
+        _foamRendering = enabled;
+        _waterSurface?.SetFoamRendering(enabled);
+    }
 
     private void ApplyLegalMaterial()
     {
@@ -289,12 +313,7 @@ public partial class BoardRenderer : Control
         if (geometry.CellPitch <= 0 || _frameStyle is null) return;
         DrawStyleBox(_frameStyle, geometry.Bounds.Grow(2));
         _waterSurface?.Fit(geometry.Bounds);
-        var transform = GetViewportTransform() * GetGlobalTransform();
-        Vector2 pixel = Vector2.One / new Vector2(transform.X.Length(), transform.Y.Length());
-        // Match tile_grid's proportional width, one-pixel minimum and half-pixel coverage fringe.
-        float halfLinePixels = Mathf.Max(0.5f, 0.02f * geometry.CellPitch / Mathf.Max(pixel.X, pixel.Y));
-        Vector2 inner = pixel * (halfLinePixels + 0.5f);
-        Vector2 outer = pixel * (Mathf.Max(1, halfLinePixels) + 0.5f);
+        var insets = RockInsets(geometry);
         for (int y = 0; y < board.Height; y++)
         {
             for (int x = 0; x < board.Width; x++)
@@ -307,15 +326,26 @@ public partial class BoardRenderer : Control
                 Rect2? rockArea = null;
                 if (cell.Terrain == TerrainType.Inaccessible && visual.Terrain is null or "rock")
                 {
-                    rockArea = tile.GrowIndividual(
-                        x == 0 ? -outer.X : -inner.X, y == 0 ? -outer.Y : -inner.Y,
-                        x == board.Width - 1 ? -outer.X : -inner.X, y == board.Height - 1 ? -outer.Y : -inner.Y);
+                    rockArea = RockArea(board, position, tile, insets);
                 }
                 BoardTerrainArt.Draw(this, tile, cell, visual, rockArea);
                 DrawTerritory(tile, position);
             }
         }
     }
+
+    private (Vector2 Inner, Vector2 Outer) RockInsets(BoardGeometry geometry)
+    {
+        var transform = GetViewportTransform() * GetGlobalTransform();
+        Vector2 pixel = Vector2.One / new Vector2(transform.X.Length(), transform.Y.Length());
+        // Match tile_grid's proportional width, one-pixel minimum and half-pixel coverage fringe.
+        float halfLinePixels = Mathf.Max(0.5f, 0.02f * geometry.CellPitch / Mathf.Max(pixel.X, pixel.Y));
+        return (pixel * (halfLinePixels + 0.5f), pixel * (Mathf.Max(1, halfLinePixels) + 0.5f));
+    }
+
+    private static Rect2 RockArea(BoardState board, BoardPosition p, Rect2 tile, (Vector2 Inner, Vector2 Outer) inset) =>
+        tile.GrowIndividual(p.X == 0 ? -inset.Outer.X : -inset.Inner.X, p.Y == 0 ? -inset.Outer.Y : -inset.Inner.Y,
+            p.X == board.Width - 1 ? -inset.Outer.X : -inset.Inner.X, p.Y == board.Height - 1 ? -inset.Outer.Y : -inset.Inner.Y);
 
     private void DrawWaterForeground()
     {
@@ -565,6 +595,7 @@ public partial class BoardRenderer : Control
         {
             LayoutBanner(board);
             LayoutPieceSprites(board);
+            UpdateWaterReflections(board);
         }
 
         QueueRedraw();
@@ -581,6 +612,43 @@ public partial class BoardRenderer : Control
         {
             FactionPieceArt.Place(sprite, geometry.GetCellRect(position), footprint);
         }
+    }
+
+    private void UpdateWaterReflections(BoardState board)
+    {
+        _reflectionsDirty = false;
+        if (!_reflectionRendering || _visuals is not { Water: { } layout } visuals || _waterSurface is not { } surface) return;
+        var geometry = GetGeometry(board);
+        if (geometry.CellPitch <= 0 || layout.Width != board.Width || layout.Height != board.Height) return;
+
+        _reflectedSources.Clear();
+        foreach (var (source, sprite, footprint) in _pieceSprites)
+        {
+            if (WaterReflections.Target(layout, source) is not { } target) continue;
+            var material = sprite.Material as ShaderMaterial;
+            var mask = material?.GetShaderParameter("recolor_mask_linear").As<Texture2D>();
+            Color faction = material?.GetShaderParameter("faction_color").AsColor() ?? Colors.White;
+            Vector2 size = sprite.Texture.GetSize() * FactionPieceArt.GetScale(sprite.Texture.GetSize(), Vector2.One, footprint);
+            _reflectedSources.Add(new(target, new(sprite.Texture, mask, faction), new((Vector2.One - size) / 2, size)));
+        }
+
+        var insets = RockInsets(geometry);
+        for (int y = 0; y < board.Height - 1; y++)
+        {
+            for (int x = 0; x < board.Width; x++)
+            {
+                var source = new BoardPosition(x, y);
+                if (WaterReflections.Target(layout, source) is not { } target ||
+                    BoardTerrainArt.RockForeground(board.GetCell(source), visuals.At(source)) is not { } rock) continue;
+                var tile = geometry.GetCellRect(source);
+                var fit = BoardTerrainArt.FitRock(rock, RockArea(board, source, tile, insets));
+                if (!fit.HasArea()) continue;
+                Vector2 size = fit.Size / tile.Size;
+                Vector2 origin = new((fit.Position.X - tile.Position.X) / tile.Size.X, (tile.End.Y - fit.End.Y) / tile.Size.Y);
+                _reflectedSources.Add(new(target, new(rock, null, Colors.White), new(origin, size)));
+            }
+        }
+        surface.SetReflections(layout, _reflectedSources);
     }
 
     private float BannerReserve => _scoreBanner is null ? 0 : TerritoryScoreBanner.ReservedHeight(Size.Y);

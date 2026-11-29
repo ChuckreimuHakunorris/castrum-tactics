@@ -16,6 +16,9 @@ internal static class RenderBenchmarkFixtures
         "R..r....b..B", "RRRR....BBBB", "RRRR....BBBB", "RR......BBBB",
     ];
 
+    internal static readonly string[] ReflectionScenarios =
+        ["reflections-empty", "reflections-mixed", "reflections-wall", "reflections-heavy", "reflections-updates"];
+
     internal static bool IsSynthetic(string scenario) => scenario is "castles" or "damage-extreme" or "targets";
 
     internal static MainPhaseState ReplayHeavyDamage()
@@ -103,7 +106,83 @@ internal static class RenderBenchmarkFixtures
             }
 
         // The synthetic board uses the same immutable cell factory as resolution without widening the Domain API.
-        var fixture = new BoardState(new MapDefinition(12, 12, terrain, []));
+        return Evaluate(terrain, cells);
+    }
+
+    internal static (MainPhaseState State, BoardVisuals Visuals) Reflections(string scenario, int stage = 0)
+    {
+        const int size = 12;
+        var terrain = new TerrainType[size, size];
+        var cells = new List<(BoardPosition, CellState)>();
+        var visual = new Dictionary<BoardPosition, TileVisual>();
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+                terrain[y, x] = TerrainType.Playable;
+        for (int y = 4; y <= 7; y++)
+            for (int x = y == 4 ? 1 : 2; x <= (y == 7 ? 9 : 10); x++)
+                Water(x, y);
+
+        switch (scenario)
+        {
+            case "reflections-empty":
+                break;
+            case "reflections-wall":
+                for (int x = 1; x <= 10; x++)
+                    Piece(x, 3, PieceType.Castle, PlayerId.PlayerOne);
+                break;
+            case "reflections-heavy":
+                for (int x = 1; x <= 10; x++)
+                {
+                    Piece(x, 3, PieceType.Castle, x < 6 ? PlayerId.PlayerOne : PlayerId.PlayerTwo);
+                    if (x < 10)
+                    {
+                        Water(x, 10);
+                        Piece(x, 9, PieceType.Knight, x % 2 == 0 ? PlayerId.PlayerTwo : PlayerId.PlayerOne);
+                    }
+                }
+                break;
+            case "reflections-updates":
+                if (stage != 0)
+                {
+                    Piece(4, 3, stage == 4 ? PieceType.Grave : stage == 3 ? PieceType.Castle : PieceType.Knight,
+                        stage == 4 ? null : stage == 1 ? PlayerId.PlayerOne : PlayerId.PlayerTwo);
+                    if (stage == 3) Piece(5, 3, PieceType.Castle, PlayerId.PlayerTwo);
+                }
+                break;
+            default:
+                Piece(1, 3, PieceType.Knight, PlayerId.PlayerOne);
+                Piece(2, 3, PieceType.Knight, PlayerId.PlayerTwo);
+                Piece(3, 3, PieceType.Grave, null);
+                Piece(4, 3, PieceType.Castle, PlayerId.PlayerOne);
+                Piece(5, 3, PieceType.Castle, PlayerId.PlayerTwo);
+                Piece(6, 3, PieceType.Castle, PlayerId.PlayerTwo);
+                for (int x = 7; x <= 10; x++)
+                {
+                    terrain[3, x] = TerrainType.Inaccessible;
+                    var position = new BoardPosition(x, 3);
+                    var art = TerrainCatalog.VariationPool("rock", TerrainCatalog.DefaultPoolVersion)!
+                        .Select(0, position, $"rock_0{x - 6}");
+                    visual.Add(position, new(TileVariant.Original, false, false, "rock", Appearance: art));
+                }
+                break;
+        }
+
+        var state = Evaluate(terrain, cells);
+        return (state, BoardVisuals.Anonymous(state.Board, visual));
+
+        void Water(int x, int y)
+        {
+            terrain[y, x] = TerrainType.Inaccessible;
+            visual.Add(new(x, y), new(TileVariant.Original, false, false, "lake"));
+        }
+
+        void Piece(int x, int y, PieceType type, PlayerId? owner) =>
+            cells.Add((new(x, y), new(TerrainType.Playable, type, owner, type == PieceType.Grave ? 0 : 3)));
+    }
+
+    private static MainPhaseState Evaluate(TerrainType[,] terrain, List<(BoardPosition, CellState)> cells)
+    {
+        var fixture = new BoardState(new MapDefinition(terrain.GetLength(1), terrain.GetLength(0), terrain, []));
         var resolve = typeof(BoardState).GetMethod("WithResolvedCells", BindingFlags.Instance | BindingFlags.NonPublic,
             null, [typeof(IReadOnlyList<(BoardPosition, CellState)>)], null)!;
         var board = (BoardState)resolve.Invoke(fixture, [cells])!;

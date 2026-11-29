@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using Godot;
@@ -115,7 +116,8 @@ internal sealed partial class RenderBenchmarkRunner(Main game, RenderBenchmarkRe
                 }
             }
 
-            if (!_synthetic && elapsed >= _nextAction && Scenario is "turns" or "lifecycle" or "monster" or "extended")
+            if (elapsed >= _nextAction && ((!_synthetic && Scenario is "turns" or "lifecycle" or "monster" or "extended") ||
+                Scenario == "reflections-updates"))
             {
                 game.AdvanceBenchmarkMatch(Scenario, _step++);
                 _nextAction = elapsed + (Scenario == "lifecycle" ? 0.25 : 0.35);
@@ -151,7 +153,7 @@ internal sealed partial class RenderBenchmarkRunner(Main game, RenderBenchmarkRe
         _needsCase = false;
         _step = 0;
         _nextAction = 0.20;
-        _synthetic = RenderBenchmarkFixtures.IsSynthetic(Scenario);
+        _synthetic = RenderBenchmarkFixtures.IsSynthetic(Scenario) || RenderBenchmarkFixtures.ReflectionScenarios.Contains(Scenario);
         int nominalRate = Options.Pacing == "uncapped" ? 360 : 90;
         _capture = new RenderBenchmarkCapture(Math.Min(MaximumSamples, (int)(Options.MeasureSeconds!.Value * nominalRate) + 1));
         long started = Stopwatch.GetTimestamp();
