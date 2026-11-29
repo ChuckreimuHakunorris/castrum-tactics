@@ -43,6 +43,7 @@ internal sealed record RenderBenchmarkOptions
     public bool CpuDiagnostics { get; init; }
     public string? WaterEffects { get; init; }
     public bool? Reflections { get; init; }
+    public bool? ShoreFoam { get; init; }
 
     internal bool AnimateAmbient => AmbientMotion ?? !ReduceMotion;
     internal bool AnimateLegal => LegalMotion ?? !ReduceMotion;

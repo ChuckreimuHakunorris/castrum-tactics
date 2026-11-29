@@ -163,7 +163,7 @@ func verify_controls() -> bool:
 	var window := game.get_node_or_null("WaterTuning") as Window
 	if not require(window != null and window.visible, "F12 did not open the water tuning panel."):
 		return false
-	var toggle := window.find_children("*", "CheckButton", true, false)[0] as CheckButton
+	var toggle := window.find_child("object_reflections_enabled", true, false) as CheckButton
 	var opacity := window.find_child("object_reflection_strength", true, false) as HSlider
 	var shader := board.get_node("WaterSurface").material as ShaderMaterial
 	var expected := {

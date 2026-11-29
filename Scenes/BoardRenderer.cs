@@ -32,6 +32,7 @@ public partial class BoardRenderer : Control
     private readonly List<WaterReflection> _reflectedSources = [];
     private bool _reflectionsDirty;
     private bool _reflectionRendering = true;
+    private bool _foamRendering = true;
     private TerritoryAnalysis? _territory;
     private HashSet<BoardPosition> _eligiblePositions = [];
     private readonly List<(BoardPosition Position, Sprite2D Sprite, float Footprint)> _pieceSprites = [];
@@ -98,6 +99,7 @@ public partial class BoardRenderer : Control
             }
             _waterSurface.Use(water);
             _waterSurface.SetReflectionRendering(_reflectionRendering);
+            _waterSurface.SetFoamRendering(_foamRendering);
             _waterSurface.SetEffects(_waterMode, !_preferences.ReduceMotion);
             _waterForeground!.Show();
         }
@@ -175,6 +177,12 @@ public partial class BoardRenderer : Control
         _reflectionRendering = enabled;
         _waterSurface?.SetReflectionRendering(enabled);
         if (_board is { } board) UpdateWaterReflections(board);
+    }
+
+    internal void SetFoamRendering(bool enabled)
+    {
+        _foamRendering = enabled;
+        _waterSurface?.SetFoamRendering(enabled);
     }
 
     private void ApplyLegalMaterial()

@@ -58,6 +58,8 @@ The board collects reflection sources from resolved piece sprites and isolated r
 
 The water pass samples vertically mirrored artwork within the water tile, blends it over the shaded bed and applies existing ripples, highlights and shoreline lapping above it. The same animated coverage clips the bank. A narrow horizontal ripple taper at tile edges preserves joined castle sections. Future environmental art can opt in by supplying its isolated texture and actual drawn footprint at the board source selection boundary. [Reflection parameters and verification](BoardArtVerification.md#10c1g--water-surface-reflections)
 
+Shoreline foam uses the half-coverage contour of that same animated bank mask. Shader derivatives express distance from this contour in tile units. The shader blends a pale fringe and a white core over the surface, and the existing water coverage clips both. Battlefield-space waves vary brightness and width around corners and across tiles. Reduced motion uses deterministic phase zero. The foam shares the existing shader pass, with no extra geometry or texture. [Foam settings and review](BoardArtVerification.md#10c1g--animated-shoreline-foam)
+
 ## Layers and transforms
 
 | Order | Owner |

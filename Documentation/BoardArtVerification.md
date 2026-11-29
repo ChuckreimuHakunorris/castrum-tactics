@@ -1,5 +1,25 @@
 # Board art verification
 
+## 10C.1g · Animated shoreline foam
+
+The thin foam strip follows the half-coverage contour of the existing lapping mask. The shader converts the signed alpha difference to tile distance using the local mask gradient. Two shared battlefield-space waves vary brightness, and a third gently varies thickness. The soft cyan fringe is composited under the white core, above the existing surface and mirrored artwork. The water mask covers the land-facing edge. The existing rim and water math remain available when foam is disabled. [Visual architecture](VisualArchitecture.md#connected-water)
+
+| Shader parameter | Default |
+| --- | --- |
+| `shore_foam_enabled` | true |
+| `shore_foam_strength` | 0.75 |
+| `shore_foam_width` | 2 texels in a 128-texel tile |
+| `shore_foam_core` / `shore_foam_fringe` | `#F8FFFC` / `#D5F8F9` |
+| `shore_foam_fringe_width` / `shore_foam_fringe_opacity` | 2.7 × width / 0.16 × opacity |
+| `shore_foam_thickness_variation` | 0.33 |
+| `shore_foam_brightness_variation` / `shore_foam_speed` | 1.0 / 1.0 |
+
+Press **F12** on a wet battlefield in a desktop debug build and scroll to **Shoreline foam**. **Foam thickness** ranges from 0.5 to 6 texels in steps of 0.5. **Foam strength** ranges from 0 to 1 in steps of 0.05. **Reset to defaults** restores the settings above. Reduced motion holds the shape and variation stationary. The baked fallback displays still water without foam. The integrated effect awaits owner visual acceptance. [Performance procedure](RenderingBenchmarks.md#shoreline-foam-comparisons)
+
+The native review compares the disabled effect, uniform core, varied core and finished fringe on Blockhouse. Pixel checks cover banks on either side of tile joins, an interior grid edge, open water, dry grass, Island Keep's inner and outer corners, and an exposed river bank and covered bridge deck on Great Divide. With foam disabled, the still-water capture matched the pre-foam shader pixel for pixel. Run `Tests/Presentation/WaterFoamReview.gd` under the native renderer to repeat the review.
+
+[Foam profile](assets/10c1g/foam-profile-review.png) · [Width and strength comparisons](assets/10c1g/foam-tuning-review.png) · [Landscape maps and foam over reflections](assets/10c1g/foam-layout-review.png) · [Portrait layouts](assets/10c1g/foam-portrait-review.png) · [Island Keep motion](assets/10c1g/foam-island-keep-motion.gif) · [Great Divide bridge motion](assets/10c1g/foam-great-divide-motion.gif)
+
 ## 10C.1g · Water surface reflections
 
 Reflections are implemented and await owner visual acceptance. They use the accepted water shader and the exact artwork and color inputs for knights, singleton castles, connected castle variants, graves and rock foregrounds. Each water tile reflects only the source immediately north. At the default scale the reflection uses the same footprint as its source, flipped vertically within the receiving tile. The source's bottom margin becomes the reflection's top margin. A shared atlas supplies the production artwork and masks. The water pass clips reflections using the animated shore coverage and draws surface highlights over them. [Visual architecture](VisualArchitecture.md#connected-water)

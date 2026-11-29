@@ -230,6 +230,10 @@ The runner reported V-Sync disabled and an engine cap of zero. Measured FPS coun
 
 The sampled static-board throughput stayed close for the wall and mixed fixtures. Short runs permit scheduling variation, including the faster empty control and update readings in the second pass. Use repeated randomized pairs and GPU timing to estimate small rendering costs. Stationary allocation estimates matched between the corresponding uncapped cases and include benchmark buffer growth. The dynamic uncapped pass also includes per-update fixture and instrumentation costs. Physical Android rendering time and power consumption remain pending.
 
+## Shoreline foam comparisons
+
+Set `shoreFoam` to false and true in paired requests. Use the same seed, display, pacing and water options in each pair. `water-river`, `water-lake` and `water-corners` exercise a narrow crossing, open lake and complex banks. The option also works with the opt-in reflection fixtures. The previous water and reflection measurements record the behavior at their tested revisions.
+
 ## Output and metric definitions
 
 The app consumes `user://render-benchmark.json` once and moves it into `user://render-benchmarks/<run>/request.json`. Normal launches skip the collector when there is no request. The runner writes `run.json` with status, platform, adapter, OS, build, effective request and an index of completed cases. Each completed repetition gets its own JSON file and summary line. `invalid` includes the failure reason. If the process is killed, `running` marks an unfinished run and completed repetition files remain readable. Resize, orientation change or loss of focus during measurement invalidates the active run. The 1,000,000-sample buffer limit also invalidates a run rather than silently truncating it.

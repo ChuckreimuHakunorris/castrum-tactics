@@ -54,6 +54,7 @@ public partial class Main
         _background.MotionEnabled = options.AnimateAmbient;
         _board.ApplyPreferences(new PresentationPreferences(options.ShowOpponent, !options.AnimateLegal));
         _board.SetReflectionRendering(options.Reflections ?? true);
+        _board.SetFoamRendering(options.ShoreFoam ?? true);
         _banner.SetReducedMotion(!options.AnimateTube);
 
         _configuration = new MatchConfiguration(cpu ? GameMode.VersusCpu : GameMode.LocalMultiplayer,
