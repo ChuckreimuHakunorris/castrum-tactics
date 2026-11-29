@@ -23,7 +23,7 @@ uniform sampler2D reflected_art : filter_linear, repeat_disable;
 uniform sampler2D reflected_tiles : filter_nearest, repeat_disable;
 uniform bool has_reflection_sources = false;
 uniform bool object_reflections_enabled = true;
-uniform float object_reflection_strength = 0.50;
+uniform float object_reflection_strength = 0.80;
 uniform float object_reflection_scale = 1.0;
 uniform float object_reflection_fade = 1.8;
 uniform float object_reflection_displacement = 0.029;

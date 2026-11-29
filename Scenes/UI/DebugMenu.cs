@@ -103,7 +103,7 @@ internal static class DebugMenu
         Number(surface, "refraction_intensity", "Refraction", 0, 0.04, 0.001);
         Number(surface, "caustic_intensity", "Caustics", 0, 0.2, 0.001);
         reflections.Toggle("object_reflections_enabled", "Object reflections", Default("object_reflections_enabled").AsBool());
-        Number(reflections, "object_reflection_strength", "Reflection opacity", 0, 0.5, 0.01);
+        Number(reflections, "object_reflection_strength", "Reflection opacity", 0, 1, 0.01);
         Number(reflections, "object_reflection_scale", "Reflection height", 0.5, 1, 0.01);
         Number(reflections, "object_reflection_fade", "Reflection fade", 0.1, 3, 0.05);
         Number(reflections, "object_reflection_displacement", "Reflection ripple", 0, 0.05, 0.001);

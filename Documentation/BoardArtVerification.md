@@ -60,7 +60,7 @@ Reflections are implemented and await owner visual acceptance. They use the acce
 | Parameter | Default | Effect |
 | --- | --- | --- |
 | `object_reflections_enabled` | true | Reflect eligible north-neighbor artwork |
-| `object_reflection_strength` | 0.50 | Maximum opacity before silhouette, fade and coverage |
+| `object_reflection_strength` | 0.80 | Maximum opacity before silhouette, fade and coverage |
 | `object_reflection_scale` | 1.00 | Vertical scale, with 0.85 and 0.78 available for comparison |
 | `object_reflection_fade` | 1.8 | Distance exponent |
 | `object_reflection_displacement` | 0.029 | Combined horizontal ripple amplitude as a fraction of a tile |
@@ -71,7 +71,7 @@ Press **F12** on a wet battlefield in a desktop debug build and scroll to **Obje
 
 The native review uses a shoreline fixture with both factions, six pieces, all four rock formations and irregular banks, plus a real draft placement on Blockhouse. The fixture also publishes placement, faction change, joined castles, a grave and an empty restart through the ordinary board renderer. Replay the review from the Godot project with `--script Tests/Presentation/WaterReflectionReview.gd`. [Performance procedure](RenderingBenchmarks.md#water-reflection-comparisons)
 
-Original review captures use the initial reflection settings and north-bank offset. [Composition steps](assets/10c1g/reflection-composition.png) · [Opacity and vertical scale comparisons](assets/10c1g/reflection-tuning.png) · [Portrait, landscape and map comparisons](assets/10c1g/reflection-layouts.png) · [Board updates](assets/10c1g/reflection-updates.png) · [Native animation](assets/10c1g/reflection-motion.gif)
+Original review captures use the initial reflection settings, including a default opacity of 0.50, and the original north-bank offset. [Composition steps](assets/10c1g/reflection-composition.png) · [Opacity and vertical scale comparisons](assets/10c1g/reflection-tuning.png) · [Portrait, landscape and map comparisons](assets/10c1g/reflection-layouts.png) · [Board updates](assets/10c1g/reflection-updates.png) · [Native animation](assets/10c1g/reflection-motion.gif)
 
 The warnings-as-errors solution, release export and Release benchmark builds passed. All 473 automated tests, both existing Godot presentation regressions, both native water reviews and the Release benchmark replay smoke passed. The native review also exercised the reflection switch, opacity slider and reset through F12. It compared the static water pixels before and after applying and disabling a reflection.
 

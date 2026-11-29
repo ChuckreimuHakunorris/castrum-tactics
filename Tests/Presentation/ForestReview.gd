@@ -92,7 +92,7 @@ func verify() -> bool:
 	menu.find_child("FoamReset", true, false).pressed.emit()
 	menu.find_child("Reset", true, false).pressed.emit()
 	if not require(is_equal_approx(water.get_shader_parameter("shore_foam_strength"), 0.75) and
-		is_equal_approx(slider("object_reflection_strength").value, 0.50) and
+		is_equal_approx(slider("object_reflection_strength").value, 0.80) and
 		is_equal_approx(slider("min_opacity").value, 0.57), "Global defaults no longer match the approved water build."):
 		return false
 	await settle()

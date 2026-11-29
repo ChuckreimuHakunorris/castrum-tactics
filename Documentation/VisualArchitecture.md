@@ -56,6 +56,8 @@ In matches, a connecting tree whose trunk contact is below the bottom of a knigh
 
 ## Debug Menu
 
+In **Object reflections**, **Reflection opacity** ranges from 0.00 to 1.00 in steps of 0.01 and defaults to 0.80.
+
 Press **F12** on a wet or dry board in a desktop debug build. The menu opens with collapsed sections for Water surface, Object reflections, Shoreline foam, Forests and Castles. Sections own their controls and default values. Collapse and close preserve the user's values and expansion state. Section reset reapplies that section, and global reset restores all shipped tuning. Settings live for the current match scene across map replacement and restart. The board holds pending water values for the next wet map. Released builds, mobile builds and benchmark sessions keep the menu disabled.
 
 Castles use standalone artwork by default. **Castles → Connected castle artwork** enables the retained tiling rules and refreshes the current sprites, water reflections and foreground forest overlap from the same board snapshot.

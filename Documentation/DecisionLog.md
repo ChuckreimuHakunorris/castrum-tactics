@@ -4,6 +4,7 @@ The linked records carry the original rationale and evidence. Add durable decisi
 
 | Status | Context and decision | Rationale and consequence |
 | --- | --- | --- |
+| Accepted | Extend the F12 reflection opacity range to 1.00 and set the default to 0.80. | The shader and Debug Menu use the same default. [Debug Menu](VisualArchitecture.md#debug-menu) |
 | Accepted | Use Godot .NET with C# and the Compatibility renderer for Windows and Android. | C# keeps domain rules shareable and testable independently of Godot. Desktop and Android require separate export verification. [Technology stack](GameDesign.md#22-intended-platforms-and-technology-direction) |
 | Accepted | Keep rules in the engine-independent Domain assembly and coordinate local play through `IGameSession`. | Local modes share the authoritative rules. A future remote adapter can preserve the presentation boundary, and its protocol and authority model remain open. [Session architecture](SessionArchitecture.md) |
 | Accepted | Publish immutable snapshots containing the resolved state and submitted flags. The session owns pending choices and round identity. | Both actors evaluate the same board. A stale command must be rejected within its session, and the worker validates session identity as well as round ID. [CPU worker lifecycle](CpuArchitecture.md#milestone-8b-integration-lifecycle) |

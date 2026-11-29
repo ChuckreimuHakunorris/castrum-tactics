@@ -94,7 +94,7 @@ func verify() -> bool:
 		material.set_shader_parameter("object_reflection_strength", strength)
 		await settle()
 		await capture("reflection-opacity-%02d" % roundi(strength * 100))
-	material.set_shader_parameter("object_reflection_strength", 0.50)
+	material.set_shader_parameter("object_reflection_strength", 0.80)
 	for height in [1.0, 0.85, 0.78]:
 		material.set_shader_parameter("object_reflection_scale", height)
 		await settle()
@@ -171,7 +171,7 @@ func verify_controls() -> bool:
 	var opacity := window.find_child("object_reflection_strength", true, false) as HSlider
 	var shader := board.get_node("WaterSurface").material as ShaderMaterial
 	var expected := {
-		"object_reflection_strength": 0.50,
+		"object_reflection_strength": 0.80,
 		"object_reflection_scale": 1.0,
 		"object_reflection_fade": 1.8,
 		"object_reflection_displacement": 0.029,
@@ -183,10 +183,10 @@ func verify_controls() -> bool:
 		if not require(is_equal_approx(slider.value, expected[field]), "Unexpected tuning default for " + field):
 			return false
 	toggle.button_pressed = false
-	opacity.value = 0.25
+	opacity.value = 1.0
 	if not require(not shader.get_shader_parameter("object_reflections_enabled") and
-		is_equal_approx(shader.get_shader_parameter("object_reflection_strength"), 0.25),
-		"The reflection controls did not apply to the live shader."):
+		is_equal_approx(shader.get_shader_parameter("object_reflection_strength"), 1.0),
+		"The reflection controls did not apply to the live shader at maximum opacity."):
 		return false
 	window.find_child("Reset", true, false).pressed.emit()
 	window.close_requested.emit()
