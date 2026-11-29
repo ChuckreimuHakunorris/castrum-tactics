@@ -1,6 +1,6 @@
 # Predefined maps
 
-The library contains 100 hand-authored battlefields in `Maps/`, including 29 retained original maps, the 50 Milestone 8B.2 maps, and 21 Milestone 8C.1 replacements. Normal startup draws one uniformly at random. **New Match** offers every battlefield in alphabetical order with a map filter and static preview. **Random Map** draws from the full library when the match starts. The dialog remembers the last confirmed choice and uses the startup override as its initial selection. Cancel leaves the active session and the remembered choice in place. **Restart Draft** and **Restart Match** restore the same battlefield.
+The library contains 100 hand-authored battlefields in `Maps/`, including 29 retained original maps, the 50 Milestone 8B.2 maps, and 21 Milestone 8C.1 replacements. Normal startup draws one uniformly at random. **New Match** offers every battlefield in alphabetical order with a map filter and a [schematic preview](MapPreviewVerification.md). **Random Map** draws from the full library when the match starts. The dialog remembers the last confirmed choice and uses the startup override as its initial selection. Cancel leaves the active session and the remembered choice in place. **Restart Draft** and **Restart Match** restore the same battlefield.
 
 ## File format
 

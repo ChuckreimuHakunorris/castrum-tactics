@@ -1,0 +1,174 @@
+using CastrumTactics.Domain;
+using Godot;
+
+internal enum MapPreviewIcon
+{
+    Grass, Water, Forest, Mountain, Rock, BridgeEastWest, BridgeNorthSouth, Snow, Sand,
+    Bush, BerryBush, Ruin, House, Town, SnowMountain,
+}
+
+internal static class MapPreviewIcons
+{
+    private static readonly Color Grass = new("#8CBA58");
+    private static readonly Color BlockedGround = new("#6E914F");
+    private static readonly Color Water = new("#419FCE");
+    private static readonly Color Snow = new("#E0E9ED");
+    private static readonly Color Sand = new("#DCC18A");
+    private static readonly Color Deck = new("#B68B53");
+    private static readonly Color Plank = new("#896438");
+    private static readonly Color Rail = new("#795732");
+    private static readonly Color Leaves = new("#315F3B");
+    private static readonly Color Canopy = new("#447F45");
+    private static readonly Color Stone = new("#626975");
+    private static readonly Color Facet = new("#838C98");
+    private static readonly Color Snowcap = new("#FCFDFE");
+    private static readonly Color Berry = new("#C84442");
+    private static readonly Color Wall = new("#E7CA92");
+    private static readonly Color Roof = new("#9D483A");
+    private static readonly Color Door = new("#61472D");
+    private static readonly Color Shield = new("#FFDA53");
+    private static readonly Color ShieldOutline = new("#513A24");
+
+    private static readonly Vector2[] Peak = [new(.13f, .77f), new(.46f, .22f), new(.76f, .77f)];
+    private static readonly Vector2[] SecondPeak = [new(.47f, .77f), new(.68f, .39f), new(.87f, .77f)];
+    private static readonly Vector2[] Cap = [new(.32f, .45f), new(.46f, .22f), new(.59f, .46f), new(.48f, .41f), new(.42f, .46f)];
+    private static readonly Vector2[] SecondCap = [new(.60f, .53f), new(.68f, .39f), new(.75f, .53f), new(.68f, .50f)];
+    private static readonly Vector2[] Boulder = [new(.19f, .63f), new(.28f, .41f), new(.51f, .29f), new(.72f, .36f),
+        new(.83f, .55f), new(.74f, .72f), new(.36f, .76f)];
+    private static readonly Vector2[] BoulderFacet = [new(.28f, .41f), new(.51f, .29f), new(.72f, .36f),
+        new(.63f, .52f), new(.36f, .58f)];
+    private static readonly Vector2[] BrokenWall = [new(.19f, .75f), new(.19f, .34f), new(.33f, .34f), new(.33f, .42f),
+        new(.44f, .42f), new(.44f, .59f), new(.59f, .59f), new(.59f, .49f), new(.72f, .49f),
+        new(.72f, .61f), new(.81f, .61f), new(.81f, .75f)];
+    private static readonly Vector2[] HouseRoof = [new(.03f, .45f), new(.50f, .05f), new(.97f, .45f)];
+    private static readonly Vector2[] ShieldEdge = [new(.24f, .18f), new(.76f, .18f), new(.73f, .59f), new(.64f, .72f),
+        new(.50f, .82f), new(.36f, .72f), new(.27f, .59f)];
+    private static readonly Vector2[] ShieldFace = [new(.30f, .24f), new(.70f, .24f), new(.67f, .57f), new(.60f, .68f),
+        new(.50f, .75f), new(.40f, .68f), new(.33f, .57f)];
+    private static readonly Vector2[] ShieldMark = [new(.50f, .33f), new(.60f, .47f), new(.50f, .61f), new(.40f, .47f)];
+
+    internal static MapPreviewIcon Resolve(TerrainType terrain, TileVisual visual)
+    {
+        if (terrain == TerrainType.Playable)
+            return (visual.Terrain, visual.ArtVariant) switch
+            {
+                ("snow", _) => MapPreviewIcon.Snow,
+                ("sand", _) => MapPreviewIcon.Sand,
+                ("bridge", "ew") => MapPreviewIcon.BridgeEastWest,
+                ("bridge", "ns") => MapPreviewIcon.BridgeNorthSouth,
+                _ => MapPreviewIcon.Grass,
+            };
+        return (visual.Terrain, visual.ArtVariant) switch
+        {
+            ("river" or "lake", _) => MapPreviewIcon.Water,
+            ("forest", _) => MapPreviewIcon.Forest,
+            ("mountain", _) => MapPreviewIcon.Mountain,
+            ("snow-mountain", _) => MapPreviewIcon.SnowMountain,
+            ("bush", "berries") => MapPreviewIcon.BerryBush,
+            ("bush", _) => MapPreviewIcon.Bush,
+            ("ruin", _) => MapPreviewIcon.Ruin,
+            ("house", _) => MapPreviewIcon.House,
+            ("town", _) => MapPreviewIcon.Town,
+            _ => MapPreviewIcon.Rock,
+        };
+    }
+
+    internal static Color Background(MapPreviewIcon icon) => icon switch
+    {
+        MapPreviewIcon.Grass => Grass,
+        MapPreviewIcon.Snow or MapPreviewIcon.SnowMountain => Snow,
+        MapPreviewIcon.Sand => Sand,
+        MapPreviewIcon.Water => Water,
+        MapPreviewIcon.BridgeEastWest or MapPreviewIcon.BridgeNorthSouth => Deck,
+        _ => BlockedGround,
+    };
+
+    internal static void Draw(CanvasItem canvas, Rect2 tile, MapPreviewIcon icon)
+    {
+        switch (icon)
+        {
+            case MapPreviewIcon.Forest:
+                SetTile(canvas, tile);
+                canvas.DrawRect(new Rect2(.44f, .50f, .12f, .30f), Rail);
+                canvas.DrawCircle(new(.36f, .49f), .17f, Leaves);
+                canvas.DrawCircle(new(.64f, .49f), .17f, Leaves);
+                canvas.DrawCircle(new(.50f, .36f), .19f, Canopy);
+                break;
+            case MapPreviewIcon.Mountain:
+            case MapPreviewIcon.SnowMountain:
+                SetTile(canvas, tile);
+                canvas.DrawColoredPolygon(Peak, Stone);
+                canvas.DrawColoredPolygon(SecondPeak, Facet);
+                if (icon == MapPreviewIcon.SnowMountain)
+                {
+                    canvas.DrawColoredPolygon(Cap, Snowcap);
+                    canvas.DrawColoredPolygon(SecondCap, Snowcap);
+                }
+                break;
+            case MapPreviewIcon.Rock:
+                SetTile(canvas, tile);
+                canvas.DrawColoredPolygon(Boulder, Stone);
+                canvas.DrawColoredPolygon(BoulderFacet, Facet);
+                break;
+            case MapPreviewIcon.BridgeEastWest:
+            case MapPreviewIcon.BridgeNorthSouth:
+                SetTile(canvas, tile);
+                DrawBridge(canvas, icon == MapPreviewIcon.BridgeEastWest);
+                break;
+            case MapPreviewIcon.Bush:
+            case MapPreviewIcon.BerryBush:
+                SetTile(canvas, tile);
+                canvas.DrawCircle(new(.32f, .59f), .16f, Leaves);
+                canvas.DrawCircle(new(.68f, .59f), .16f, Leaves);
+                canvas.DrawCircle(new(.50f, .51f), .20f, Canopy);
+                if (icon == MapPreviewIcon.BerryBush)
+                {
+                    canvas.DrawCircle(new(.36f, .56f), .038f, Berry);
+                    canvas.DrawCircle(new(.52f, .44f), .038f, Berry);
+                    canvas.DrawCircle(new(.64f, .60f), .038f, Berry);
+                }
+                break;
+            case MapPreviewIcon.Ruin:
+                SetTile(canvas, tile);
+                canvas.DrawColoredPolygon(BrokenWall, Stone);
+                canvas.DrawRect(new Rect2(.19f, .61f, .35f, .045f), Facet);
+                break;
+            case MapPreviewIcon.House:
+                DrawHouse(canvas, tile, new(.19f, .19f), .62f);
+                break;
+            case MapPreviewIcon.Town:
+                DrawHouse(canvas, tile, new(.15f, .27f), .40f);
+                DrawHouse(canvas, tile, new(.49f, .40f), .37f);
+                break;
+        }
+    }
+
+    internal static void DrawStart(CanvasItem canvas, Rect2 tile)
+    {
+        SetTile(canvas, tile);
+        canvas.DrawColoredPolygon(ShieldEdge, ShieldOutline);
+        canvas.DrawColoredPolygon(ShieldFace, Shield);
+        canvas.DrawColoredPolygon(ShieldMark, ShieldOutline);
+    }
+
+    private static void SetTile(CanvasItem canvas, Rect2 tile) => canvas.DrawSetTransform(tile.Position, 0, tile.Size);
+
+    private static void DrawBridge(CanvasItem canvas, bool eastWest)
+    {
+        for (int plank = 1; plank <= 3; plank++)
+        {
+            float edge = plank * .25f - .018f;
+            canvas.DrawRect(eastWest ? new Rect2(edge, 0, .036f, 1) : new Rect2(0, edge, 1, .036f), Plank);
+        }
+        canvas.DrawRect(eastWest ? new Rect2(0, 0, 1, .14f) : new Rect2(0, 0, .14f, 1), Rail);
+        canvas.DrawRect(eastWest ? new Rect2(0, .86f, 1, .14f) : new Rect2(.86f, 0, .14f, 1), Rail);
+    }
+
+    private static void DrawHouse(CanvasItem canvas, Rect2 tile, Vector2 offset, float scale)
+    {
+        canvas.DrawSetTransform(tile.Position + offset * tile.Size, 0, scale * tile.Size);
+        canvas.DrawRect(new Rect2(.14f, .40f, .72f, .53f), Wall);
+        canvas.DrawColoredPolygon(HouseRoof, Roof);
+        canvas.DrawRect(new Rect2(.42f, .64f, .17f, .29f), Door);
+    }
+}

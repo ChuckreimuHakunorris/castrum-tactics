@@ -122,3 +122,10 @@ jobs:
       - name: Run CPU match presentation regression
         timeout-minutes: 2
         run: '"$GODOT" --headless --path . --script Tests/Presentation/CpuMatchCheck.gd -- --seed 42'
+      - name: Check schematic map pixels with Compatibility rendering
+        timeout-minutes: 3
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          dotnet build CastrumTactics.csproj --no-restore -warnaserror -p:CastrumPreviewReview=true
+          xvfb-run -a -s "-screen 0 1600x1100x24" "$GODOT" --path . --audio-driver Dummy --script Tests/Presentation/MapPreviewReview.gd

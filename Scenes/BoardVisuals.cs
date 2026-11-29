@@ -107,6 +107,12 @@ internal sealed class BoardVisuals
     }
 
     internal static BoardVisuals? Load(PredefinedMap map, string? source, Action<string> report)
+        => LoadDescriptor(map.Definition, map.Id, source, report, resolveWater: true);
+
+    internal static BoardVisuals? LoadPreview(MapDefinition definition, string mapId, string? source, Action<string> report)
+        => LoadDescriptor(definition, mapId, source, report, resolveWater: false);
+
+    private static BoardVisuals? LoadDescriptor(MapDefinition definition, string mapId, string? source, Action<string> report, bool resolveWater)
     {
         if (source is null) return null;
 
@@ -117,7 +123,7 @@ internal sealed class BoardVisuals
             var descriptor = document.RootElement.Deserialize<Descriptor>(JsonOptions);
             if (descriptor is null || descriptor.Version is not (1 or 2))
                 throw new InvalidDataException("Expected visual descriptor version 1 or 2.");
-            if (descriptor.Width != map.Definition.Width || descriptor.Height != map.Definition.Height)
+            if (descriptor.Width != definition.Width || descriptor.Height != definition.Height)
                 throw new InvalidDataException("Descriptor dimensions differ from the battlefield.");
             int pool = descriptor.VisualPool ?? TerrainCatalog.DefaultPoolVersion;
             if (!TerrainCatalog.HasVisualPoolVersion(pool))
@@ -128,23 +134,23 @@ internal sealed class BoardVisuals
             {
                 if (tile is null) throw new InvalidDataException("A tile entry cannot be null.");
                 var position = new BoardPosition(tile.X, tile.Y);
-                if (!map.Definition.IsWithinBounds(position))
+                if (!definition.IsWithinBounds(position))
                     throw new InvalidDataException($"Tile {position} is outside the battlefield.");
 
-                var terrain = map.Definition.GetTerrain(position);
+                var terrain = definition.GetTerrain(position);
                 TileVisual visual = descriptor.Version == 1
-                    ? ReadLegacy(tile, terrain, map.Id, descriptor.Seed, position)
-                    : ReadTerrain(tile, terrain, map.Id, descriptor.Seed, position);
+                    ? ReadLegacy(tile, terrain, mapId, descriptor.Seed, position)
+                    : ReadTerrain(tile, terrain, mapId, descriptor.Seed, position);
                 if (!tiles.TryAdd(position, visual))
                     throw new InvalidDataException($"Duplicate tile at {position}.");
             }
             var visuals = new BoardVisuals(tiles, descriptor.Seed, pool);
-            visuals.Water = WaterLayout.Resolve(descriptor.Width, descriptor.Height, visuals.At);
+            if (resolveWater) visuals.Water = WaterLayout.Resolve(descriptor.Width, descriptor.Height, visuals.At);
             return visuals;
         }
         catch (Exception error) when (error is JsonException or InvalidDataException)
         {
-            report($"Visual sidecar for '{map.Id}': {error.Message} Using map defaults.");
+            report($"Visual sidecar for '{mapId}': {error.Message} Using map defaults.");
             return null;
         }
     }

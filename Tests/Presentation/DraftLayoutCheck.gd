@@ -325,7 +325,7 @@ func check_map_selection() -> void:
 		expect(dialog.visible and "Leave this match" in dialog.get_node("Content/Settings/Prompt").text and
 			not dialog.get_node("Content/Settings/MapSelection/Preview/DifficultyChoice").visible, "The local dialog omitted confirmation or exposed CPU difficulty.")
 		expect(entries.get_node("demonstration").button_pressed, "Startup map override was not preselected.")
-		expect(preview.call("GetVisualTerrain", 2, 0) == "mountain" and board.call("DescribeVisualTile", 2, 0) == "mountain/plain",
+		expect(preview.call("GetTerrainIcon", 2, 0) == "Mountain" and board.call("DescribeVisualTile", 2, 0) == "mountain/plain",
 			"The embedded descriptor did not load in both the board and preview.")
 		expect(entries.get_node("demonstration").get_global_rect().intersects(picker.get_node("Scroll").get_global_rect()),
 			"The startup map was selected but outside the visible list.")
@@ -344,9 +344,9 @@ func check_map_selection() -> void:
 			var dimensions: Vector2 = sample[1]
 			expect(bounds.has_area() and is_equal_approx(bounds.size.x / dimensions.x, bounds.size.y / dimensions.y),
 				"The selected map preview did not keep square tiles.")
-			expect(caption.text == entry.text and preview.call("GetTileKind", 0, 0) == "Ground" and
-				preview.call("GetTileKind", sample[2].x, sample[2].y) == "Rock" and
-				preview.call("GetTileKind", sample[3].x, sample[3].y) == "Start",
+			expect(caption.text == entry.text and preview.call("IsTilePlayable", 0, 0) and
+				not preview.call("IsTilePlayable", sample[2].x, sample[2].y) and
+				preview.call("IsStartingPosition", sample[3].x, sample[3].y),
 				"The preview did not show the selected map's name, dimensions, ground, rocks, or starts.")
 			expect(active_map.text.begins_with("Demonstration") and badge.text == "Classic",
 				"Editing the dialog changed the active match.")
@@ -374,11 +374,11 @@ func check_map_selection() -> void:
 	click(new_match.get_global_rect().get_center())
 	await settle()
 	entries.get_node("granite-orchard").pressed.emit()
-	var selected_rock := str(preview.call("GetVisualBase", 2, 2))
+	expect(preview.call("GetTerrainIcon", 2, 2) == "Rock", "The selected rock has no schematic boulder.")
 	dialog.get_ok_button().pressed.emit()
 	await settle()
-	expect(selected_rock.begins_with("rock_") and str(board.call("ReadTerrainTexture", 2, 2)).ends_with(selected_rock + "-formation.png"),
-		"A seeded rock changed between the map preview and the match.")
+	var selected_rock := str(board.call("ReadTerrainTexture", 2, 2))
+	expect(selected_rock.ends_with("-formation.png"), "The match did not retain seeded rock artwork.")
 	expect(active_map.text == "Granite Orchard — 12 × 10" and badge.text == "Classic",
 		"The explicit map did not replace the startup override or preserve Classic.")
 	check_banner(board, Vector2(12, 10), ["0", "0"])
@@ -400,8 +400,8 @@ func check_map_selection() -> void:
 	await settle()
 	expect(active_map.text == "Granite Orchard — 12 × 10" and badge.text == "Classic" and
 		game.get_node("%Phase").text == "Draft · Round 1", "Restart Draft lost the chosen battlefield or Classic.")
-	expect(str(board.call("ReadTerrainTexture", 2, 2)).ends_with(selected_rock + "-formation.png"),
-		"Restart Draft changed the seeded rock from the match and preview.")
+	expect(str(board.call("ReadTerrainTexture", 2, 2)) == selected_rock,
+		"Restart Draft changed the seeded gameplay rock.")
 	click(new_match.get_global_rect().get_center())
 	await settle()
 	expect(entries.get_node("granite-orchard").button_pressed, "The dialog forgot the confirmed map choice.")
