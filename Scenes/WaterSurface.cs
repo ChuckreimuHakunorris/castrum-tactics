@@ -49,6 +49,7 @@ internal sealed class WaterSurface
 
     internal void Use(WaterLayout layout)
     {
+        _canvas.Show();
         if (ReferenceEquals(layout, _layout)) return;
         _layout = layout;
         _geometry = _shader is not null && _atlas is not null ? Cache.GetValue(layout, BuildGeometry) : null;
@@ -59,7 +60,6 @@ internal sealed class WaterSurface
             _material.SetShaderParameter("shore_distance", geometry.Depth);
             _material.SetShaderParameter("board_size", new Vector2(layout.Width, layout.Height));
         }
-        _canvas.Show();
         _canvas.QueueRedraw();
     }
 

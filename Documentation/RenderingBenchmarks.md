@@ -268,7 +268,7 @@ Use opt-in cases `water-dry`, `forest-isolated`, `forest-small`, `forest-dense`,
 
 ### Native Windows results
 
-These results record the initial forest build, before the replacement tree PNG and connector eligibility change.
+These results record the initial forest build, before the replacement tree PNG, shoreline connector restrictions, foreground piece overlap and cached water visibility fix. The final configuration has no separate performance measurements.
 
 The Windows x64 debug export of `5c3970fda7303af0a26e0b4877b8bb61161affb2` used scenario version 2 and Godot 4.7.2 .NET on an Intel Core i5-7500 and NVIDIA GTX 1060 3 GB. The native Compatibility backend used OpenGL 3.3. The window was 900 × 650 in landscape with a reported render texture of 1465 × 1057. Each repetition used seed 42, two seconds of warm-up and four seconds of measurement with detailed counters on, standard presentation settings, viewport timing off and CPU search diagnostics off.
 
