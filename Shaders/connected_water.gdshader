@@ -23,12 +23,12 @@ uniform sampler2D reflected_art : filter_linear, repeat_disable;
 uniform sampler2D reflected_tiles : filter_nearest, repeat_disable;
 uniform bool has_reflection_sources = false;
 uniform bool object_reflections_enabled = true;
-uniform float object_reflection_strength = 0.35;
+uniform float object_reflection_strength = 0.50;
 uniform float object_reflection_scale = 1.0;
-uniform float object_reflection_fade = 1.3;
-uniform float object_reflection_displacement = 0.025;
-uniform float object_reflection_speed = 0.9;
-uniform float object_reflection_tint = 0.24;
+uniform float object_reflection_fade = 1.8;
+uniform float object_reflection_displacement = 0.029;
+uniform float object_reflection_speed = 1.05;
+uniform float object_reflection_tint = 0.31;
 
 varying vec2 field_uv;
 
@@ -45,7 +45,8 @@ vec3 add_object_reflection(vec3 surface, vec3 tint, vec2 p, vec2 local, float ti
         return surface;
     }
     vec4 footprint = texelFetch(reflected_tiles, lookup + ivec2(1, 0), 0);
-    float start = max(0.12, footprint.y);
+    // The source's bottom inset becomes the top inset in its mirrored tile.
+    float start = footprint.y;
     float height = footprint.w * object_reflection_scale;
     float distance = local.y - start;
     float end = min(height, 1.0 - start);

@@ -2,23 +2,23 @@
 
 ## 10C.1g · Water surface reflections
 
-Reflections are implemented and await owner visual acceptance. They use the accepted water shader and the exact artwork and color inputs for knights, singleton castles, connected castle variants, graves and rock foregrounds. Each water tile reflects only the source immediately north. The mirror keeps the original horizontal fit, starts near the north bank and fades inside the receiving tile. A shared atlas supplies the production artwork and masks. The water pass clips reflections using the animated shore coverage and draws surface highlights over them. [Visual architecture](VisualArchitecture.md#connected-water)
+Reflections are implemented and await owner visual acceptance. They use the accepted water shader and the exact artwork and color inputs for knights, singleton castles, connected castle variants, graves and rock foregrounds. Each water tile reflects only the source immediately north. At the default scale the reflection uses the same footprint as its source, flipped vertically within the receiving tile. The source's bottom margin becomes the reflection's top margin. A shared atlas supplies the production artwork and masks. The water pass clips reflections using the animated shore coverage and draws surface highlights over them. [Visual architecture](VisualArchitecture.md#connected-water)
 
 | Parameter | Default | Effect |
 | --- | --- | --- |
 | `object_reflections_enabled` | true | Reflect eligible north-neighbor artwork |
-| `object_reflection_strength` | 0.35 | Maximum opacity before silhouette, fade and coverage |
+| `object_reflection_strength` | 0.50 | Maximum opacity before silhouette, fade and coverage |
 | `object_reflection_scale` | 1.00 | Vertical scale, with 0.85 and 0.78 available for comparison |
-| `object_reflection_fade` | 1.3 | Distance exponent |
-| `object_reflection_displacement` | 0.025 | Combined horizontal ripple amplitude as a fraction of a tile |
-| `object_reflection_speed` | 0.9 | Shared time multiplier |
-| `object_reflection_tint` | 0.24 | Blend toward the local water tint |
+| `object_reflection_fade` | 1.8 | Distance exponent |
+| `object_reflection_displacement` | 0.029 | Combined horizontal ripple amplitude as a fraction of a tile |
+| `object_reflection_speed` | 1.05 | Shared time multiplier |
+| `object_reflection_tint` | 0.31 | Blend toward the local water tint |
 
 Press **F12** on a wet battlefield in a desktop debug build and scroll to **Object reflections**. Set **Reflection ripple** to zero for an exact horizontal alignment and vary **Reflection height** to compare the mirrored proportions. Reduced motion keeps stationary reflections. The artwork toggle removes the reflections alone. Existing water settings apply to both comparisons.
 
 The native review uses a shoreline fixture with both factions, six pieces, all four rock formations and irregular banks, plus a real draft placement on Blockhouse. The fixture also publishes placement, faction change, joined castles, a grave and an empty restart through the ordinary board renderer. Replay the review from the Godot project with `--script Tests/Presentation/WaterReflectionReview.gd`. [Performance procedure](RenderingBenchmarks.md#water-reflection-comparisons)
 
-[Composition steps](assets/10c1g/reflection-composition.png) · [Opacity and vertical scale comparisons](assets/10c1g/reflection-tuning.png) · [Portrait, landscape and map comparisons](assets/10c1g/reflection-layouts.png) · [Board updates](assets/10c1g/reflection-updates.png) · [Native animation](assets/10c1g/reflection-motion.gif)
+Original review captures use the initial reflection settings and north-bank offset. [Composition steps](assets/10c1g/reflection-composition.png) · [Opacity and vertical scale comparisons](assets/10c1g/reflection-tuning.png) · [Portrait, landscape and map comparisons](assets/10c1g/reflection-layouts.png) · [Board updates](assets/10c1g/reflection-updates.png) · [Native animation](assets/10c1g/reflection-motion.gif)
 
 The warnings-as-errors solution, release export and Release benchmark builds passed. All 473 automated tests, both existing Godot presentation regressions, both native water reviews and the Release benchmark replay smoke passed. The native review also exercised the reflection switch, opacity slider and reset through F12. It compared the static water pixels before and after applying and disabling a reflection.
 
