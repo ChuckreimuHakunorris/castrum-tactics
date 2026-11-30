@@ -34,7 +34,7 @@ Both seeds produce all four accent types at startup. Frostcrag Cross has 8 unacc
 
 Open **F12 → Snow terrain** in a desktop debug build. The snow accent and mound toggles start enabled. Mound and accent chances start at 50% and 30%. Individual accent weights start at 10 / 10 / 5 / 5. Chance and weight controls allow 0–100. Accent size starts at 100% (50–150%) and position variation at 20% (0–50%). Horizontal accent mirroring starts enabled. Section reset restores these values independently. The existing **Forests** controls apply to both tree families. A shared atlas supplies the base and 50% foreground foliage meshes, and the reflection atlas uses the original isolated tree artwork, with capacity for 21 of 32 slots.
 
-The regular mountain source updates were local when this branch started. The winter branch retains the regular mountain assets from its integrated base. The owner’s local regular mountain changes were saved separately, so the mixed-mountain fixture displays the integrated regular art.
+The winter branch also includes the revised regular mountain artwork for both `plain` and `ridge` tiles, including Great Divide. The mixed-mountain capture, performance results and platform exports below predate that update. [Regular mountain source and processing](ArtDirection.md#4-production-asset-requirements)
 
 | Native Windows captures | Coverage |
 | --- | --- |
