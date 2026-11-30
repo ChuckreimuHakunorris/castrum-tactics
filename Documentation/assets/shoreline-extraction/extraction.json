@@ -1,0 +1,187 @@
+{
+  "sources": {
+    "waterbed_base.png": [
+      [
+        1254,
+        1254
+      ],
+      "75addd885a33d903b111894ce4abbbdb3ca02e4e8dbda8164ccf95403377a944"
+    ],
+    "shore_edge.png": [
+      [
+        812,
+        812
+      ],
+      "c150e25b8c1f99c7d1608c4b8e00079bf770106e560850749a1655a1aa701530"
+    ],
+    "shore_corner_outer_NE.png": [
+      [
+        810,
+        810
+      ],
+      "bd3d2f11f1021b2e9d04bff347fdff69657d6ac38f33d29a0ef19bd218474d43"
+    ],
+    "shore_corner_inner_NE.png": [
+      [
+        1254,
+        1254
+      ],
+      "7a1771ac7ed2de3311462d06a176da2602b9327248a42deea5eea1e988f67fc2"
+    ],
+    "grass_base_01.png": [
+      [
+        1254,
+        1254
+      ],
+      "b39ccb4246f771151ecd89641c35af4c790b092b6138dd8593047cd848d97a1b"
+    ],
+    "snow_base_01.png": [
+      [
+        1254,
+        1254
+      ],
+      "fa2239e7e28ae8df0002df9eb6f7664c3246627a6815fa96221f3806c33e1719"
+    ]
+  },
+  "parameters": {
+    "spatial_fade_source_pixels": {
+      "shore_edge.png": [
+        120,
+        156
+      ],
+      "shore_corner_outer_NE.png": [
+        123,
+        174
+      ],
+      "shore_corner_inner_NE.png": [
+        106,
+        150
+      ]
+    },
+    "hue_ramp": [
+      30,
+      41
+    ],
+    "saturation_ramp": [
+      78,
+      141
+    ],
+    "coverage_ramp": [
+      220,
+      246
+    ],
+    "connected_candidate_threshold": 0.13,
+    "detached_leaf_threshold": 0.84,
+    "connectivity_dilation": 9,
+    "feather_radius": 1.6,
+    "soil_green_fraction": 0.64,
+    "decontamination_ramp": [
+      0.02,
+      0.32
+    ]
+  },
+  "water_shape_count": 47,
+  "tile_texels": 128,
+  "atlas_padding_texels": 2,
+  "verified_neighborhoods_per_field": 256,
+  "verified_intersections_per_ground_texture": 1024,
+  "fully_replaced_dry_edge_samples": 6656,
+  "outputs": {
+    "shore_edge_ground_mask.png": {
+      "size": [
+        812,
+        812
+      ],
+      "mode": "L",
+      "pixel_sha256": "7ed41dfcf685730617df551b4a9d20b184dc09afe3e35789b7a9994cb685b00a"
+    },
+    "shore_edge_bank.png": {
+      "size": [
+        812,
+        812
+      ],
+      "mode": "RGBA",
+      "pixel_sha256": "b94647c48b04e0e871ef8d5c36e1b18bcb5b668446776c7a9d28768783cf5480"
+    },
+    "shore_corner_outer_NE_ground_mask.png": {
+      "size": [
+        810,
+        810
+      ],
+      "mode": "L",
+      "pixel_sha256": "1ac1109052031b93b3bda28555d3f5659250dff70d47b90d5ce9f5fed4f3ae5c"
+    },
+    "shore_corner_outer_NE_bank.png": {
+      "size": [
+        810,
+        810
+      ],
+      "mode": "RGBA",
+      "pixel_sha256": "290ab57090f92bf160b8e030dbaaec16396dcea17c7302510dfc254276970ad4"
+    },
+    "shore_corner_inner_NE_ground_mask.png": {
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "L",
+      "pixel_sha256": "f2c2f427e99771ce43123ae69e8a473d72d61988835513f2b8471ba59f117428"
+    },
+    "shore_corner_inner_NE_bank.png": {
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "pixel_sha256": "416076d3310c90f63f787f1cfcbd74752decedfbd5737dca2cf28d41d195dfe6"
+    },
+    "shore-ground-mask-atlas.png": {
+      "size": [
+        1056,
+        792
+      ],
+      "mode": "L",
+      "pixel_sha256": "238bb0a1ab371551495457122b6765141f780f5df1677d68a7276d100cdb2115"
+    },
+    "shore-bank-atlas.png": {
+      "size": [
+        1056,
+        792
+      ],
+      "mode": "RGBA",
+      "pixel_sha256": "31e23213203317cb1fcd0845e21599b1ec0deab7cfd807cf872c1bdb4007d56d"
+    },
+    "components.png": {
+      "size": [
+        1538,
+        673
+      ],
+      "mode": "RGB",
+      "pixel_sha256": "d01c6debbdc7bcd5594ffd499059326e7f04192a6baea2f00ccd6d40908645a9"
+    },
+    "rivers.png": {
+      "size": [
+        1350,
+        1110
+      ],
+      "mode": "RGB",
+      "pixel_sha256": "84c3f8d7218be29f23a73a1cd16041b09bd295fd211a84aa966ee27d0cc647bf"
+    },
+    "lakes.png": {
+      "size": [
+        1350,
+        844
+      ],
+      "mode": "RGB",
+      "pixel_sha256": "89243b3c405ee05d5db281b728d831facb09cc46f4e6ff3a765fe345e9a6dd5d"
+    },
+    "crossings.png": {
+      "size": [
+        1350,
+        578
+      ],
+      "mode": "RGB",
+      "pixel_sha256": "ded695dbbb7c5b51efb71bbf026c95414cc1682b146db79339834fe1e08f70b7"
+    }
+  }
+}

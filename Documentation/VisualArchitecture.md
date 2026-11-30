@@ -76,6 +76,8 @@ Use this menu for future development controls for environmental rendering, artwo
 
 ## Connected water
 
+The [shoreline extraction experiment](ShorelineExtraction.md) evaluates replacing baked grass with the current ground texture while preserving water coverage. Its assets and proposal are offline review evidence.
+
 `WaterLayout` resolves river and lake cells together. Cardinal edges connect when both cells expose water. For each corner, two dry cardinal edges select a joined outer bank, one dry edge selects a straight bank, and two wet edges select a small inner bank only when the intervening diagonal has no reciprocal water path. The edge of a map closes against land. Within a playable crossing, water opens at right angles to the bridge direction. The precomposed atlas covers all 47 normalized shapes, with a disjoint quadrant assembly and two replicated texels around each tile.
 
 `WaterSurface` caches one mesh and one R8 distance texture per visual layout. The distance field samples the approved bank contour at 24 texels per tile and follows adjacent cells across each body from shore to interior. Shader inputs separate atlas UVs for artwork from normalized battlefield coordinates for time-dependent effects and depth. The single Compatibility canvas pass shades the underwater bed and feathered bank. It takes no screen texture and needs no per-frame script update. One foreground layer draws cached bridge decks above water and below the grid, pieces and legal overlays. Health selects the same four bridge states.
