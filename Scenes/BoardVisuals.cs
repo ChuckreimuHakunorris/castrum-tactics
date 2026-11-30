@@ -26,6 +26,9 @@ internal sealed class BoardVisuals
 
     private readonly int _seed;
     private readonly int _pool;
+    private readonly List<BoardPosition> _snowTiles = [];
+    private uint _snowSeed;
+    private SnowSettings _snowSettings = SnowSettings.Defaults;
 
     private BoardVisuals(Dictionary<BoardPosition, TileVisual> tiles, int seed = 0, int pool = TerrainCatalog.DefaultPoolVersion)
     {
@@ -37,6 +40,7 @@ internal sealed class BoardVisuals
     internal TileVisual At(BoardPosition position) => _tiles.GetValueOrDefault(position);
     internal WaterLayout? Water { get; private set; }
     internal ForestLayout? Forest { get; private set; }
+    internal string? DisplayName { get; private init; }
 
     internal static BoardVisuals Resolve(PredefinedMap map, string? source, Action<string> report)
     {
@@ -58,6 +62,7 @@ internal sealed class BoardVisuals
     private void ResolveVariation(string mapId, int width, int height, Func<BoardPosition, TerrainType> terrainAt)
     {
         uint seed = TerrainVisualRandom.MapSeed(mapId, _seed);
+        _snowSeed = seed;
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
@@ -66,6 +71,15 @@ internal sealed class BoardVisuals
                 TileVisual visual = At(position);
                 if (visual.Appearance is not null) continue;
                 string type = visual.Terrain ?? TerrainCatalog.DefaultType(terrainAt(position));
+                if (type == "snow")
+                {
+                    _snowTiles.Add(position);
+                    _tiles[position] = visual with
+                    {
+                        Appearance = SnowTerrain.Resolve(SnowTerrain.DefaultPool, seed, position, visual, SnowSettings.Defaults),
+                    };
+                    continue;
+                }
                 if (TerrainCatalog.VariationPool(type == "forest" ? "grass" : type, _pool) is not { } pool) continue;
 
                 var appearance = type switch
@@ -78,8 +92,20 @@ internal sealed class BoardVisuals
                 _tiles[position] = visual with { Appearance = appearance };
             }
         }
-        Forest = ForestLayout.Resolve(width, height, seed, position => At(position).Terrain == "forest",
+        Forest = ForestLayout.Resolve(width, height, seed, position => ForestLayout.FamilyOf(At(position).Terrain),
             position => terrainAt(position) == TerrainType.Playable);
+    }
+
+    internal void SetSnowTuning(SnowSettings settings)
+    {
+        if (_snowTiles.Count == 0 || _snowSettings == settings) return;
+        _snowSettings = settings;
+        var pool = settings == SnowSettings.Defaults ? SnowTerrain.DefaultPool : SnowTerrain.CreatePool(settings);
+        foreach (var position in _snowTiles)
+        {
+            var visual = _tiles[position];
+            _tiles[position] = visual with { Appearance = SnowTerrain.Resolve(pool, _snowSeed, position, visual, settings) };
+        }
     }
 
     private static string? LegacyRockBase(TileVisual visual) => (visual.AuthoredVariant ? visual.ArtVariant : null) switch
@@ -102,8 +128,9 @@ internal sealed class BoardVisuals
             "plain" or "flowers" or "pebbles" => "grass_base_01",
             _ => null,
         };
-        return pool.Select(seed, position, baseId, accent,
+        var appearance = pool.Select(seed, position, baseId, accent,
             suppressAutomaticAccent: variant is not null || legacyProp || visual.NorthRockEdge || visual.StoneAccent);
+        return legacyProp ? appearance with { Accent = TerrainAccentPlacement.Legacy(visual.Prop!) } : appearance;
     }
 
     internal static BoardVisuals? Load(PredefinedMap map, string? source, Action<string> report)
@@ -144,7 +171,10 @@ internal sealed class BoardVisuals
                 if (!tiles.TryAdd(position, visual))
                     throw new InvalidDataException($"Duplicate tile at {position}.");
             }
-            var visuals = new BoardVisuals(tiles, descriptor.Seed, pool);
+            var visuals = new BoardVisuals(tiles, descriptor.Seed, pool)
+            {
+                DisplayName = string.IsNullOrWhiteSpace(descriptor.DisplayName) ? null : descriptor.DisplayName.Trim(),
+            };
             if (resolveWater) visuals.Water = WaterLayout.Resolve(descriptor.Width, descriptor.Height, visuals.At);
             return visuals;
         }
@@ -247,6 +277,7 @@ internal sealed class BoardVisuals
         public required int Height { get; init; }
         public int Seed { get; init; }
         public int? VisualPool { get; init; }
+        public string? DisplayName { get; init; }
         public required Tile?[]? Tiles { get; init; }
     }
 

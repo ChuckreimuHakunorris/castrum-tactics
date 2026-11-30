@@ -34,6 +34,7 @@ public partial class BoardRenderer : Control
     private ForestSurface? _forestSurface;
     private ForestPieceOverlay? _forestPieceOverlay;
     private ForestSettings _forestSettings = ForestSettings.Defaults;
+    private SnowSettings _snowSettings = SnowSettings.Defaults;
     private bool _castleTiling = DefaultCastleTiling;
     private WaterMode _waterMode;
     private readonly List<WaterReflection> _reflectedSources = [];
@@ -93,6 +94,7 @@ public partial class BoardRenderer : Control
     internal void SetVisuals(BoardVisuals? visuals)
     {
         _visuals = visuals;
+        _visuals?.SetSnowTuning(_snowSettings);
         _anonymousVisuals = null;
         if (visuals?.Water is { } water)
         {
@@ -189,6 +191,14 @@ public partial class BoardRenderer : Control
         QueueRedraw();
     }
 
+    internal void SetSnowTuning(SnowSettings settings)
+    {
+        if (settings == _snowSettings) return;
+        _snowSettings = settings;
+        _visuals?.SetSnowTuning(settings);
+        QueueRedraw();
+    }
+
     internal void SetCastleTiling(bool enabled)
     {
         if (enabled == _castleTiling) return;
@@ -218,7 +228,7 @@ public partial class BoardRenderer : Control
     {
         if (_forestSurface is not { } forest) return;
         if (forest.Trees.Count > 0 && _forestPieceOverlay is null)
-            _forestPieceOverlay = new ForestPieceOverlay(this, ForestPieceLayer, forest.Texture);
+            _forestPieceOverlay = new ForestPieceOverlay(this, ForestPieceLayer, ForestArtwork.Atlas);
         _forestPieceOverlay?.Update(forest.Trees, _pieceSprites);
     }
 
@@ -383,7 +393,7 @@ public partial class BoardRenderer : Control
                 Rect2 tile = geometry.GetCellRect(position);
                 CellState cell = board.GetCell(position);
                 TileVisual visual = (_visuals ?? _anonymousVisuals)?.At(position) ?? default;
-                if (DrawsTrees && visual.Terrain == "forest")
+                if (DrawsTrees && ForestLayout.FamilyOf(visual.Terrain) != ForestFamily.None)
                 {
                     BoardTerrainArt.DrawForestFloor(this, tile, visual);
                     continue;
@@ -736,7 +746,7 @@ public partial class BoardRenderer : Control
                 if (WaterReflections.Target(layout, source) is not { } target) continue;
                 Rect2 footprint = tree.Footprint;
                 var mirroredOrigin = new Vector2(footprint.Position.X - source.X, source.Y + 1 - footprint.End.Y);
-                _reflectedSources.Add(new(target, new(forest.Texture, null, Colors.White),
+                _reflectedSources.Add(new(target, new(ForestArtwork.TextureFor(tree.Placement.Family), null, Colors.White),
                     new Rect2(mirroredOrigin, footprint.Size), tree.Mirror));
             }
         surface.SetReflections(layout, _reflectedSources);

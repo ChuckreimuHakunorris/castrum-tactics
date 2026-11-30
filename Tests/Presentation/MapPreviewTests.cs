@@ -24,6 +24,7 @@ public sealed class MapPreviewTests
     [InlineData(false, "forest", "cluster", "Forest")]
     [InlineData(false, "mountain", "ridge", "Mountain")]
     [InlineData(false, "snow-mountain", "ridge", "SnowMountain")]
+    [InlineData(false, "snow-forest", "cluster", "SnowForest")]
     [InlineData(false, "bush", "plain", "Bush")]
     [InlineData(false, "bush", "berries", "BerryBush")]
     [InlineData(false, "ruin", "plain", "Ruin")]

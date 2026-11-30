@@ -46,11 +46,12 @@ internal static class TerrainCatalog
         {
             ["grass"] = new(true, ["plain", "tufts", "flowers", "pebbles"]),
             ["sand"] = new(true, ["plain", "pebbles"]),
-            ["snow"] = new(true, ["plain", "pebbles"]),
+            ["snow"] = new(true, ["plain", "pebbles", "mounds"]),
             ["bridge"] = new(true, ["ew", "ns"], Directional: true),
             ["rock"] = new(false, ["plain", "cluster"]),
             ["bush"] = new(false, ["plain", "berries"]),
             ["forest"] = new(false, ["single", "cluster"]),
+            ["snow-forest"] = new(false, ["single", "cluster"]),
             ["mountain"] = new(false, ["plain", "ridge"]),
             ["snow-mountain"] = new(false, ["plain", "ridge"]),
             ["river"] = new(false, ["ew", "ns", "ne", "es", "sw", "wn", "n", "e", "s", "w"]),
@@ -66,6 +67,7 @@ internal static class TerrainCatalog
     {
         "grass-tuft" or "flowers" => type == "grass",
         "pebbles" => type is "grass" or "sand" or "snow",
+        "snow-pebbles" or "dry-grass" or "ice" or "snow-branch" => type == "snow",
         _ => false,
     };
 

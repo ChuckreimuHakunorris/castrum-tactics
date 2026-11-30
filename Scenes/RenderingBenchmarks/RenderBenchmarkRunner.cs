@@ -117,7 +117,7 @@ internal sealed partial class RenderBenchmarkRunner(Main game, RenderBenchmarkRe
             }
 
             if (elapsed >= _nextAction && ((!_synthetic && Scenario is "turns" or "lifecycle" or "monster" or "extended") ||
-                Scenario is "reflections-updates" or "forest-updates"))
+                Scenario is "reflections-updates" or "forest-updates" or "snow-updates"))
             {
                 game.AdvanceBenchmarkMatch(Scenario, _step++);
                 _nextAction = elapsed + (Scenario == "lifecycle" ? 0.25 : 0.35);

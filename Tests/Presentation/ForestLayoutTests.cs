@@ -12,6 +12,8 @@ public sealed class ForestLayoutTests
 {
     private static readonly Vector2 TextureSize = new(128, 126);
     private static readonly Vector2 Ground = new(0.49f, 0.98f);
+    private static readonly ForestArtGeometry Ordinary = new(TextureSize, Ground);
+    private static readonly ForestArtGeometry Snow = new(new(126, 128), new(.5f, .98f));
 
     [Theory]
     [InlineData("F", 1, 0)]
@@ -59,7 +61,7 @@ public sealed class ForestLayoutTests
         Assert.Equal(2, layout.Tiles.Count);
         Assert.Equal(new ForestPlacement(x, y, true),
             Assert.Single(Place(layout), tree => tree.Placement.Connecting).Placement);
-        var tuned = layout.Place(ForestSettings.Defaults with { Offset = 0.25f }, TextureSize, Ground);
+        var tuned = layout.Place(ForestSettings.Defaults with { Offset = 0.25f }, Ordinary, Snow);
         Assert.Single(tuned, tree => tree.Placement.Connecting);
     }
 
@@ -70,6 +72,34 @@ public sealed class ForestLayoutTests
         Assert.Contains(Place(Resolve("FF/F.")), tree => tree.Placement == new ForestPlacement(2000, 2000, true));
     }
 
+    [Fact]
+    public void SnowyForestDeduplicatesAndUsesItsOwnFootprint()
+    {
+        var trees = Place(Resolve("SS/SS"));
+        Assert.Equal(9, trees.Length);
+        Assert.Equal(5, trees.Count(tree => tree.Placement.Connecting));
+        Assert.All(trees, tree =>
+        {
+            Assert.Equal(ForestFamily.Snow, tree.Placement.Family);
+            Assert.Equal(126f / 128, tree.Footprint.Size.Aspect(), 5);
+        });
+    }
+
+    [Fact]
+    public void MixedFamiliesShareDepthOrderingButOnlyLinkSameFamilyPairs()
+    {
+        Assert.Equal(2, Place(Resolve("FS")).Length);
+        var boundary = Place(Resolve("FF/SS"));
+        var connectors = boundary.Where(tree => tree.Placement.Connecting).ToArray();
+        Assert.Equal(3, connectors.Length);
+        Assert.Equal(ForestFamily.Ordinary, Assert.Single(connectors, tree => tree.Placement.Y == 2000).Placement.Family);
+        Assert.Contains(connectors, tree => tree.Placement.Family == ForestFamily.Snow);
+        var mixed = Place(Resolve("F.S/F.S"));
+        Assert.Equal(mixed.OrderBy(tree => tree.GroundY), mixed);
+        Assert.Equal(8, mixed.Length);
+        Assert.Contains(mixed.Zip(mixed.Skip(1)), pair => pair.First.Placement.Family != pair.Second.Placement.Family);
+    }
+
     [Theory]
     [InlineData(0.0f, 4)]
     [InlineData(0.25f, 8)]
@@ -78,7 +108,7 @@ public sealed class ForestLayoutTests
     public void OffsetReevaluatesTheOriginalPairs(float offset, int expected)
     {
         var layout = Resolve("FF/FF");
-        var tuned = layout.Place(ForestSettings.Defaults with { Offset = offset }, TextureSize, Ground);
+        var tuned = layout.Place(ForestSettings.Defaults with { Offset = offset }, Ordinary, Snow);
         Assert.Equal(expected, tuned.Count(t => t.Placement.Connecting));
         Assert.Equal(4, tuned.Count(t => !t.Placement.Connecting));
         Assert.All(tuned.Where(t => t.Placement.Connecting), tree =>
@@ -88,7 +118,7 @@ public sealed class ForestLayoutTests
     [Fact]
     public void DepthSortInterleavesPrimaryAndConnectingTrees()
     {
-        var trees = Resolve("FFF/FFF").Place(ForestSettings.Defaults with { ConnectingSize = 1.5f }, TextureSize, Ground);
+        var trees = Resolve("FFF/FFF").Place(ForestSettings.Defaults with { ConnectingSize = 1.5f }, Ordinary, Snow);
         Assert.Equal(trees.OrderBy(t => t.GroundY).ThenBy(t => t.Placement.X), trees);
         Assert.StartsWith("C", string.Concat(trees.Select(t => t.Placement.Connecting ? "C" : "P")));
         Assert.Contains(trees.SkipWhile(t => t.Placement.Connecting), t => t.Placement.Connecting);
@@ -100,10 +130,10 @@ public sealed class ForestLayoutTests
         const string pattern = "FFFF/FFFF/FFFF";
         var baseline = Place(Resolve(pattern));
         var settings = ForestSettings.Defaults with { Variation = 0.25f, Mirror = true };
-        var tuned = Resolve(pattern).Place(settings, TextureSize, Ground);
-        Assert.Equal(tuned, Resolve(pattern).Place(settings, TextureSize, Ground));
+        var tuned = Resolve(pattern).Place(settings, Ordinary, Snow);
+        Assert.Equal(tuned, Resolve(pattern).Place(settings, Ordinary, Snow));
         Assert.NotEqual(tuned.Select(t => t.Mirror).ToArray(),
-            Resolve(pattern, 99).Place(settings, TextureSize, Ground).Select(t => t.Mirror).ToArray());
+            Resolve(pattern, 99).Place(settings, Ordinary, Snow).Select(t => t.Mirror).ToArray());
         Assert.Contains(tuned, t => t.Mirror);
         Assert.Contains(tuned, t => !t.Mirror);
         for (int i = 0; i < tuned.Length; i++)
@@ -162,7 +192,12 @@ public sealed class ForestLayoutTests
             string margin = new('.', rows[0].Length + 2);
             rows = [margin, .. rows.Select(row => "." + row + "."), margin];
         }
-        return ForestLayout.Resolve(rows[0].Length, rows.Length, seed, p => At(p) == 'F', p => At(p) == '.')!;
+        return ForestLayout.Resolve(rows[0].Length, rows.Length, seed, p => At(p) switch
+        {
+            'F' => ForestFamily.Ordinary,
+            'S' => ForestFamily.Snow,
+            _ => ForestFamily.None,
+        }, p => At(p) == '.')!;
 
         char At(BoardPosition p)
         {
@@ -172,5 +207,5 @@ public sealed class ForestLayoutTests
         }
     }
 
-    private static ForestTree[] Place(ForestLayout layout) => layout.Place(ForestSettings.Defaults, TextureSize, Ground);
+    private static ForestTree[] Place(ForestLayout layout) => layout.Place(ForestSettings.Defaults, Ordinary, Snow);
 }

@@ -183,7 +183,7 @@ PALETTES={"grass":((118,155,56),(99,137,51)),"sand":((220,188,124),(197,156,91))
           "snow":((225,239,240),(192,215,224))}
 KINDS={"grass":["plain","tufts","flowers","pebbles"],"sand":["plain","pebbles"],
        "snow":["plain","pebbles"],"bridge":["ew","ns"],"rock":["plain","cluster"],
-       "bush":["plain","berries"],"forest":["single","cluster"],"mountain":["plain","ridge"],
+       "bush":["plain","berries"],"forest":["single","cluster"],
        "snow-mountain":["plain","ridge"],"river":["ew","ns","ne","es","sw","wn","n","e","s","w"],
        "lake":["open","n","e","s","w","ne","es","sw","wn"],"house":["plain"],"town":["plain"],"ruin":["plain"]}
 

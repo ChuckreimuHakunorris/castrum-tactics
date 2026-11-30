@@ -146,7 +146,8 @@ public partial class Main : Control
         if (!DebugMenuAvailable(OS.IsDebugBuild(), OS.HasFeature("mobile"), _benchmark is not null) ||
             inputEvent is not InputEventKey { Keycode: Key.F12, Pressed: true, Echo: false } || _board is null) return;
 
-        _debugMenu ??= DebugMenu.Create(this, _board.SetWaterTuning, _board.SetForestTuning, _board.SetCastleTiling);
+        _debugMenu ??= DebugMenu.Create(this, _board.SetWaterTuning, _board.SetForestTuning, _board.SetCastleTiling,
+            _board.SetSnowTuning);
         _debugMenu.Show();
         _debugMenu.GrabFocus();
         GetViewport().SetInputAsHandled();
@@ -246,11 +247,12 @@ public partial class Main : Control
 
         var session = _match.Create(map.Definition, configuration, _benchmarkSeed ?? _launch.Seed, _benchmarkCpu);
         _presentation = new MatchPresentation(session);
-        _board.SetVisuals(LoadVisuals(map));
+        var visuals = LoadVisuals(map);
+        _board.SetVisuals(visuals);
 
-        string mapDescription = NewMatchDialog.Describe(map);
+        string mapDescription = NewMatchDialog.Describe(map, visuals.DisplayName);
         _activeMap.Text = mapDescription;
-        _phase.TooltipText = $"{map.Name} ({map.Definition.Width} × {map.Definition.Height})";
+        _phase.TooltipText = $"{visuals.DisplayName ?? map.Name} ({map.Definition.Width} × {map.Definition.Height})";
         GetWindow().Title = $"Castrum Tactics — {mapDescription}";
         if (_benchmark is null) GD.Print($"Selected map '{map.Id}' ({map.Definition.Width} × {map.Definition.Height}).");
 

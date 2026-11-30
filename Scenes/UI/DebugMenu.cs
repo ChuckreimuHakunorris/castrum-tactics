@@ -7,7 +7,7 @@ using Godot;
 internal static class DebugMenu
 {
     internal static Window Create(Control owner, Action<IReadOnlyDictionary<string, Variant>> applyWater,
-        Action<ForestSettings> applyForest, Action<bool> applyCastleTiling)
+        Action<ForestSettings> applyForest, Action<bool> applyCastleTiling, Action<SnowSettings> applySnow)
     {
         const int width = 375;
         Vector2 viewport = owner.GetViewportRect().Size;
@@ -43,19 +43,22 @@ internal static class DebugMenu
         var foam = new Section(fields, "Foam", "Shoreline foam", ApplyWater);
         var forest = new Section(fields, "Forests", "Forests", ApplyForest);
         var castles = new Section(fields, "Castles", "Castles", ApplyCastles);
+        var snow = new Section(fields, "Snow", "Snow terrain", ApplySnow);
         AddWaterSections(surface, reflections, foam);
         AddForestSection(forest);
         castles.Toggle("castle_tiling", "Connected castle artwork", BoardRenderer.DefaultCastleTiling);
+        AddSnowSection(snow);
 
         var reset = new Button { Name = "Reset", Text = "Reset all to defaults" };
         column.AddChild(reset);
         reset.Pressed += () =>
         {
-            foreach (var section in new[] { surface, reflections, foam, forest, castles }) section.Reset(notify: false);
+            foreach (var section in new[] { surface, reflections, foam, forest, castles, snow }) section.Reset(notify: false);
             foreach (var section in new[] { surface, reflections, foam }) MergeWater(section.Values);
             applyWater(waterValues);
             ApplyForest(forest.Values);
             ApplyCastles(castles.Values);
+            ApplySnow(snow.Values);
         };
         return window;
 
@@ -77,6 +80,12 @@ internal static class DebugMenu
             values["forest_mirror"].AsBool(), values["forest_markers"].AsBool(), values["forest_boundaries"].AsBool()));
 
         void ApplyCastles(IReadOnlyDictionary<string, Variant> values) => applyCastleTiling(values["castle_tiling"].AsBool());
+
+        void ApplySnow(IReadOnlyDictionary<string, Variant> values) => applySnow(new(
+            values["snow_accents"].AsBool(), values["snow_mounds"].AsBool(), values["snow_mound_weight"].AsInt32(),
+            values["snow_accent_chance"].AsInt32(), values["snow_pebbles"].AsInt32(), values["snow_grass"].AsInt32(),
+            values["snow_ice"].AsInt32(), values["snow_branch"].AsInt32(), values["snow_size"].AsSingle() / 100,
+            values["snow_position"].AsSingle() / 100, values["snow_mirror"].AsBool()));
     }
 
     private static void AddWaterSections(Section surface, Section reflections, Section foam)
@@ -139,6 +148,22 @@ internal static class DebugMenu
         forest.Toggle("forest_mirror", "Horizontal mirroring", defaults.Mirror);
         forest.Toggle("forest_markers", "Placement markers", defaults.Markers);
         forest.Toggle("forest_boundaries", "Forest tile boundaries", defaults.Boundaries);
+    }
+
+    private static void AddSnowSection(Section snow)
+    {
+        var defaults = SnowSettings.Defaults;
+        snow.Toggle("snow_accents", "Snow accents", defaults.Accents);
+        snow.Toggle("snow_mounds", "Snow mound base", defaults.Mounds);
+        snow.Number("snow_mound_weight", "Mound chance (%)", defaults.MoundWeight, 0, 100, 1);
+        snow.Number("snow_accent_chance", "Accent chance (%)", defaults.AccentChance, 0, 100, 1);
+        snow.Number("snow_pebbles", "Snow pebbles weight", defaults.Pebbles, 0, 100, 1);
+        snow.Number("snow_grass", "Dry grass weight", defaults.Grass, 0, 100, 1);
+        snow.Number("snow_ice", "Frozen puddle weight", defaults.Ice, 0, 100, 1);
+        snow.Number("snow_branch", "Fallen twig weight", defaults.Branch, 0, 100, 1);
+        snow.Number("snow_size", "Accent size (%)", defaults.Size * 100, 50, 150, 1);
+        snow.Number("snow_position", "Accent displacement (%)", defaults.Position * 100, 0, 50, 1);
+        snow.Toggle("snow_mirror", "Mirror snow accents", defaults.Mirror);
     }
 
     private sealed class Section

@@ -296,6 +296,46 @@ Board-sync P95 in the update case was 0.343 / 0.376 / 0.354 ms. The nested sprit
 
 The short samples show similar frame pacing and draw counts with connectors on and off. The water fixtures report about 5.5 MiB more engine texture memory with either tree mode. These measurements do not isolate the cause of that difference, and resource caching can affect the totals. The legacy preset uses the same build with the forest canvas hidden on forest boards, so it can retain the canvas and tree texture in the loaded scene. Process allocation includes benchmark instrumentation. These single repetitions on one GPU provide a local comparison. Physical Android appearance, performance, memory, thermals and battery use remain pending.
 
+## Winter terrain comparisons
+
+Use the opt-in `snow-plain`, `snow-field`, `snow-mountains`, `snow-dense`, `snow-mixed`, `snow-updates`, `snow-frostcrag` and `snow-flintmoor` cases. The first six use 12 × 12 controlled boards. The plain control uses the unaccented plain base. The field uses default deterministic mounds and accents. The mixed forest fixture includes foreground overlap and both tree families. The update case alternates two cached snapshots of this board, changing one knight and recording board-sync and nested sprite-sync. The two catalog cases resolve the normal opening to produce a settled board on the actual winter sidecars. The default scenario list and prior measurements are retained.
+
+Snow accents reuse the tile drawing pass and introduce no scene nodes per accent. Both tree families share one forest mesh and one texture atlas. Foreground overlap uses the same atlas and batches by piece texture. Terrain appearances and base forest mesh geometry are cached across snapshot changes. Tuning recomputes the affected visuals using stable samples.
+
+### Native Windows winter results
+
+The Windows x64 debug export of `fccc05eeb8a714239236b687025048e6fb431d98` ran on the Intel Core i5-7500 and NVIDIA GTX 1060 3 GB with Godot 4.7.2 .NET and native OpenGL 3.3 Compatibility. Scenario version 2 used a 900 × 650 window, a reported 1465 × 1057 render texture, seed 42, two seconds of warm-up and four seconds of measurement. Detailed counters were on and viewport timing and CPU diagnostics were off. Each case in the table completed one repetition with V-Sync at 59.973 Hz.
+
+| Case | FPS | Frame P95 / P99 (ms) | Median draws / objects | Median nodes | Texture MiB | Allocated bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Plain | 60.31 | 16.77 / 16.79 | 27 / 309 | 187 | 10.07 | 0 |
+| Seeded snow | 59.97 | 16.79 / 16.86 | 150 / 350 | 187 | 10.36 | 0 |
+| Snowy mountains | 59.97 | 16.77 / 16.88 | 148 / 348 | 187 | 10.51 | 0 |
+| Dense snowy forest | 59.97 | 16.82 / 16.90 | 125 / 343 | 187 | 10.51 | 0 |
+| Mixed forest | 59.97 | 16.76 / 16.80 | 159 / 387 | 196 | 10.85 | 0 |
+| Mixed forest updates | 59.97 | 16.85 / 18.42 | 159 / 387 | 196.5 | 10.85 | 49,200 |
+| Frostcrag Cross | 59.97 | 16.79 / 16.82 | 63 / 215 | 193 | 10.91 | 0 |
+| Winter Flintmoor | 59.97 | 16.77 / 16.80 | 187 / 448 | 202 | 10.91 | 0 |
+
+No interval exceeded 33.33 ms across 1,914 V-Sync samples. Static board digests stayed stable. The snow field recorded more draw calls than the plain control with the same scene node count. Texture counters are engine estimates and can include resources cached from earlier cases. Allocation deltas include the sampler.
+
+| Uncapped case | Average FPS | Median / P95 / P99 (ms) | Samples above 33.33 ms |
+| --- | ---: | ---: | ---: |
+| Plain | 2046.88 | 0.49 / 0.59 / 0.73 | 0 |
+| Dense snowy forest | 1268.59 | 0.77 / 0.94 / 1.07 | 0 |
+| Mixed forest | 1070.68 | 0.91 / 1.13 / 1.29 | 0 |
+
+The uncapped cases completed with 8,184, 5,074 and 4,282 samples respectively. Process-managed allocation deltas were 1,291,208 bytes on the plain control and 553,392 bytes on both forest cases.
+
+The primary `snow-updates` repeat recorded board-sync and nested sprite-sync P95 of 16.626 / 16.549 ms over 11 updates. A follow-up at the same revision ran the ordinary and mixed snowy update fixtures with both pacing modes.
+
+| Update fixture | V-Sync board / sprite P95 (ms) | Uncapped board / sprite P95 (ms) | V-Sync frame P99 (ms) |
+| --- | ---: | ---: | ---: |
+| Ordinary forest | 16.646 / 16.559 | 0.902 / 0.796 | 18.19 |
+| Mixed snowy forest | 16.583 / 16.510 | 0.974 / 0.894 | 18.43 |
+
+Both update fixtures showed the longer spans with V-Sync and sub-millisecond spans uncapped. The samples correlate the longer timing with pacing. They do not isolate where the rendering thread waited or establish a snow-specific cost. No interval in the follow-up exceeded 33.33 ms. These are short samples on one Windows PC. Physical Android performance remains unmeasured.
+
 ## Output and metric definitions
 
 The app consumes `user://render-benchmark.json` once and moves it into `user://render-benchmarks/<run>/request.json`. Normal launches skip the collector when there is no request. The runner writes `run.json` with status, platform, adapter, OS, build, effective request and an index of completed cases. Each completed repetition gets its own JSON file and summary line. `invalid` includes the failure reason. If the process is killed, `running` marks an unfinished run and completed repetition files remain readable. Resize, orientation change or loss of focus during measurement invalidates the active run. The 1,000,000-sample buffer limit also invalidates a run rather than silently truncating it.

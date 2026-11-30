@@ -25,6 +25,8 @@ Use one row per declared height, with exactly the declared width in characters. 
 
 Optional [visual sidecars](VisualArchitecture.md#sidecar-format) live in the application. The 10B registry validates each visual type against the underlying gameplay cell. Map identity, accessibility and draft order still come from the gameplay file.
 
+The winter sidecars for `crag-cross` and `pale-flintmoor` use an optional `displayName` for the New Match list, preview and match title. The canonical names and map IDs remain available to benchmarks and saved evidence. The two sidecars map every playable square to `snow` and each inaccessible square to `snow-forest` or `snow-mountain`. [Winter map names and seeds](BoardArtVerification.md#10c1h--snow-terrain-and-winter-battlefields)
+
 ### Deferred initial ground health
 
 The owner approved exploring optional initial ground health in a future map format. Intact playable squares would still default to health 3, and authors could optionally start individual playable squares at health 1 or 2. Inaccessible terrain would stay at health 0. Omitting the field would preserve existing map behavior. The existing format and Milestone 10 gameplay stay as specified above.

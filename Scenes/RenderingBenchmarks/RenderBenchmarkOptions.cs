@@ -77,7 +77,8 @@ internal sealed record RenderBenchmarkOptions
             throw new InvalidDataException("Unknown forest rendering preset.");
         if (cases.Length < 1 || cases.Distinct().Count() != cases.Length ||
             Array.Exists(cases, scenario => !Scenarios.Contains(scenario) && !WaterScenarios.Contains(scenario) &&
-                !RenderBenchmarkFixtures.ReflectionScenarios.Contains(scenario) && !ForestReviewFixtures.Scenarios.Contains(scenario)))
+                !RenderBenchmarkFixtures.ReflectionScenarios.Contains(scenario) && !ForestReviewFixtures.Scenarios.Contains(scenario) &&
+                !SnowReviewFixtures.SyntheticCases.Contains(scenario) && !SnowReviewFixtures.WinterCases.Contains(scenario)))
             throw new InvalidDataException("Provide distinct, known scenario IDs.");
         return options with { Cases = cases, WarmupSeconds = warmup, MeasureSeconds = measure, Repetitions = repetitions };
     }

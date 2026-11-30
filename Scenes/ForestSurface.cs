@@ -6,13 +6,9 @@ using Godot;
 
 internal sealed class ForestSurface
 {
-    private const string TexturePath = TerrainCatalog.AssetDirectory + "tree_base_01.png";
-    // The tree's trunk meets its roots near the bottom center of the trimmed source.
-    private static readonly Vector2 GroundContact = new(0.49f, 0.98f);
     private static readonly Vector2[] Corners = [Vector2.Zero, Vector2.Right, Vector2.One, Vector2.Down];
     private static readonly int[] Triangles = [0, 1, 2, 0, 2, 3];
     private static readonly Color ConnectionColor = new("#ffb94e");
-    private readonly Texture2D _texture = BoardTerrainArt.GetTexture(TexturePath);
     private ForestLayout? _layout;
     private ForestSettings _settings;
     private ForestTree[] _trees = [];
@@ -31,7 +27,6 @@ internal sealed class ForestSurface
     }
 
     internal Node2D Canvas { get; }
-    internal Texture2D Texture => _texture;
     internal IReadOnlyList<ForestTree> Trees => _trees;
 
     internal void Use(ForestLayout? layout, ForestSettings settings)
@@ -43,7 +38,7 @@ internal sealed class ForestSurface
         _settings = settings;
         if (geometryChanged)
         {
-            _trees = layout?.Place(settings, _texture.GetSize(), GroundContact) ?? [];
+            _trees = layout?.Place(settings, ForestArtwork.OrdinaryGeometry, ForestArtwork.SnowGeometry) ?? [];
             _mesh = _trees.Length > 0 && layout is not null ? BuildMesh(layout.Extent, _trees) : null;
         }
         Canvas.Visible = layout is not null && (settings.Enabled || settings.Markers || settings.Boundaries);
@@ -73,12 +68,13 @@ internal sealed class ForestSurface
 
     internal static void AddQuad(SurfaceTool mesh, ForestTree tree, Rect2 clipped)
     {
+        Rect2 region = ForestArtwork.UvRegion(tree.Placement.Family);
         foreach (int index in Triangles)
         {
             Vector2 point = clipped.Position + Corners[index] * clipped.Size;
             Vector2 uv = (point - tree.Footprint.Position) / tree.Footprint.Size;
             if (tree.Mirror) uv.X = 1 - uv.X;
-            mesh.SetUV(uv);
+            mesh.SetUV(region.Position + uv * region.Size);
             mesh.AddVertex(new Vector3(point.X, point.Y, 0));
         }
     }
@@ -90,7 +86,7 @@ internal sealed class ForestSurface
         if (_mesh is { } mesh)
         {
             var transform = new Transform2D(new Vector2(pitch.X, 0), new Vector2(0, pitch.Y), _bounds.Position);
-            Canvas.DrawMesh(mesh, _texture, transform);
+            Canvas.DrawMesh(mesh, ForestArtwork.Atlas, transform);
         }
         if (_settings.Boundaries)
             foreach (var tile in layout.Tiles)

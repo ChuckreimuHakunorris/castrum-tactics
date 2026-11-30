@@ -22,10 +22,17 @@ internal static class BoardTerrainArt
     internal static (string? Texture, bool Tint, bool Decorations) SurfaceFor(string type, int damage, TileVisual visual)
     {
         // Replacement artwork owns the entire surface. Only the healthy pass may draw its props.
-        string? replacement = type == "grass" && damage > 0 ? GrassDamageTextures[damage - 1] : null;
+        string? replacement = (type is "grass" or "snow") && damage > 0 ? GrassDamageTextures[damage - 1] : null;
         if (replacement is not null) return (replacement, false, false);
+        if (type == "snow-mountain") return (TerrainCatalog.AssetDirectory + "mountain_snow_01.png", false, false);
+        if (type == "snow-forest") return (SnowTerrain.PlainTexture, false, false);
         if (type == "rock") return (visual.Appearance?.Base.Texture ?? TerrainCatalog.PlainRock, false, false);
-        string? texture = type == "forest" ? null : visual.Appearance?.Base.Texture ?? (type == "grass" ? TerrainCatalog.PlainGrass : null);
+        string? texture = type == "forest" ? null : visual.Appearance?.Base.Texture ?? type switch
+        {
+            "grass" => TerrainCatalog.PlainGrass,
+            "snow" => SnowTerrain.PlainTexture,
+            _ => null,
+        };
         return (texture, visual.Variant == TileVariant.Weathered, true);
     }
 
@@ -77,9 +84,7 @@ internal static class BoardTerrainArt
         }
 
         if (!surface.Decorations) return;
-        if (visual.Appearance?.Accent is { } accent) DrawAccent(canvas, tile, accent);
-        else if (visual.Prop is { } prop)
-            canvas.DrawTextureRect(GetTexture(TerrainCatalog.AssetDirectory + $"accent-{prop}.png"), tile, false);
+        if (ResolveAccent(visual) is { } accent) DrawAccent(canvas, tile, accent);
 
         // Retain the two authored v1 marks on the new default art.
         if (visual.NorthRockEdge || visual.StoneAccent)
@@ -92,12 +97,19 @@ internal static class BoardTerrainArt
         }
     }
 
+    internal static TerrainAccentPlacement? ResolveAccent(TileVisual visual)
+    {
+        if (visual.Appearance is { } appearance) return appearance.Accent;
+        return visual.Prop is { } prop ? TerrainAccentPlacement.Legacy(prop) : null;
+    }
+
     internal static Texture2D? RockForeground(CellState cell, TileVisual visual) =>
         cell.Terrain == TerrainType.Inaccessible && visual.Terrain is null or "rock"
             ? GetTexture(GetTexturePath(cell, visual)) : null;
 
     internal static void DrawForestFloor(CanvasItem canvas, Rect2 tile, TileVisual visual) =>
-        canvas.DrawTextureRect(GetTexture(visual.Appearance?.Base.Texture ?? TerrainCatalog.PlainGrass), tile, false);
+        canvas.DrawTextureRect(GetTexture(visual.Terrain == "snow-forest" ? SnowTerrain.PlainTexture :
+            visual.Appearance?.Base.Texture ?? TerrainCatalog.PlainGrass), tile, false);
 
     internal static Rect2 FitRock(Texture2D texture, Rect2 available)
     {

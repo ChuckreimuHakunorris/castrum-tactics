@@ -1,7 +1,8 @@
 extends SceneTree
 
 const MATCH_SCENE := preload("res://Scenes/main.tscn")
-const MAPS := ["open-meadow", "great-divide", "demonstration", "island-keep", "granite-orchard", "snowmelt-green"]
+const MAPS := ["open-meadow", "great-divide", "demonstration", "island-keep", "granite-orchard", "snowmelt-green",
+	"crag-cross", "pale-flintmoor"]
 const SIZES := [Vector2i(900, 650), Vector2i(461, 789), Vector2i(1013, 521)]
 const SCALES := [1.0, 0.9, 1.25]
 const GRID := "526749"

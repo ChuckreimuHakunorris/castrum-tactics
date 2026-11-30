@@ -43,7 +43,10 @@ public sealed class BoardTerrainArtTests
             Assert.Equal(damage, TerrainCatalog.Damage(cell));
             string suffix = damage == 0 ? "" : $"-{damage}";
             var visual = new TileVisual(TileVariant.Original, false, false, type, descriptor.Variants[0]);
-            Assert.EndsWith($"{type}-{descriptor.Variants[0]}{suffix}.png", BoardTerrainArt.GetTexturePath(cell, visual));
+            string expected = type == "snow"
+                ? (damage == 0 ? SnowTerrain.PlainTexture : BoardTerrainArt.GrassDamageTextures[damage - 1])
+                : TerrainCatalog.AssetDirectory + $"{type}-{descriptor.Variants[0]}{suffix}.png";
+            Assert.Equal(expected, BoardTerrainArt.GetTexturePath(cell, visual));
         }
     }
 
@@ -56,6 +59,27 @@ public sealed class BoardTerrainArtTests
         Assert.False(cell.IsPlayable);
         Assert.Equal(TerrainCatalog.PlainRock, BoardTerrainArt.GetTexturePath(cell));
         Assert.Equal((TerrainCatalog.PlainRock, false, false), BoardTerrainArt.SurfaceFor("rock", 0, default));
+    }
+
+    [Theory]
+    [InlineData("grass", "grass-tuft", "accent-grass-tuft.png", true, 1f)]
+    [InlineData("grass", "flowers", "grass-accent-flowers.png", true, .48f)]
+    [InlineData("grass", "pebbles", "grass-accent-pebbles.png", true, .38f)]
+    [InlineData("sand", "pebbles", "accent-pebbles.png", false, 1f)]
+    public void GrassAndSandRetainAuthoredDecorations(string terrain, string prop, string file, bool resolved, float maximumWidth)
+    {
+        var map = PredefinedMapCatalog.BuiltIn.Get("open-meadow");
+        string source = $$"""
+            {"version":2,"width":6,"height":5,"tiles":[
+              {"x":0,"y":1,"terrain":"{{terrain}}","variant":"plain","prop":"{{prop}}"}
+            ]}
+            """;
+        var visuals = BoardVisuals.Resolve(map, source, Assert.Fail);
+        var visual = visuals.At(new(0, 1));
+        var accent = BoardTerrainArt.ResolveAccent(visual);
+        Assert.Equal(resolved, visual.Appearance.HasValue);
+        Assert.Equal(TerrainCatalog.AssetDirectory + file, accent?.Texture);
+        Assert.InRange(accent!.Value.Width, maximumWidth * .65f, maximumWidth);
     }
 
     [Theory]

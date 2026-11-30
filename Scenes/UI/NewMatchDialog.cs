@@ -25,13 +25,13 @@ internal partial class NewMatchDialog : ConfirmationDialog
     internal CpuDifficulty SelectedDifficulty => _difficulty.Visible
         ? (CpuDifficulty)_difficulty.GetSelectedId() : _originalDifficulty;
 
-    internal static string Describe(PredefinedMap map) => $"{map.Name} — {map.Definition.Width} × {map.Definition.Height}";
+    internal static string Describe(PredefinedMap map, string? displayName = null) =>
+        $"{displayName ?? map.Name} — {map.Definition.Width} × {map.Definition.Height}";
 
-    private Func<PredefinedMap, BoardVisuals?> _loadPreviewVisuals = null!;
+    private readonly Dictionary<PredefinedMap, BoardVisuals?> _mapVisuals = [];
 
     internal void Initialize(bool versusCpu, Func<PredefinedMap, BoardVisuals?> loadPreviewVisuals)
     {
-        _loadPreviewVisuals = loadPreviewVisuals;
         GetOkButton().ThemeTypeVariation = "PrimaryButton";
 
         // Bound the content independently of the window footer, including while wrapped text is remeasured.
@@ -56,11 +56,11 @@ internal partial class NewMatchDialog : ConfirmationDialog
         _body.AddThemeConstantOverride("separation", 8);
         settings.AddChild(_body);
 
-        BuildMapList();
+        BuildMapList(loadPreviewVisuals);
         BuildPreview(versusCpu);
     }
 
-    private void BuildMapList()
+    private void BuildMapList(Func<PredefinedMap, BoardVisuals?> loadPreviewVisuals)
     {
         var picker = new VBoxContainer
         {
@@ -92,7 +92,10 @@ internal partial class NewMatchDialog : ConfirmationDialog
         _scroll.AddChild(entries);
         var group = new ButtonGroup();
         AddEntry(null);
-        foreach (PredefinedMap map in PredefinedMapCatalog.BuiltIn.Maps.OrderBy(map => map.Name, StringComparer.OrdinalIgnoreCase))
+        foreach (PredefinedMap map in PredefinedMapCatalog.BuiltIn.Maps)
+            _mapVisuals.Add(map, loadPreviewVisuals(map));
+        foreach (PredefinedMap map in PredefinedMapCatalog.BuiltIn.Maps
+            .OrderBy(map => _mapVisuals[map]?.DisplayName ?? map.Name, StringComparer.OrdinalIgnoreCase))
             AddEntry(map);
         _filter.TextChanged += UpdateFilter;
 
@@ -102,7 +105,7 @@ internal partial class NewMatchDialog : ConfirmationDialog
             var button = new Button
             {
                 Name = map?.Id ?? "random",
-                Text = map is null ? "Random Map" : Describe(map),
+                Text = map is null ? "Random Map" : Describe(map, _mapVisuals[map]?.DisplayName),
                 Alignment = HorizontalAlignment.Left,
                 ToggleMode = true,
                 ButtonGroup = group,
@@ -204,8 +207,9 @@ internal partial class NewMatchDialog : ConfirmationDialog
     {
         MapChoice = map;
         _entries.First(entry => entry.Map == map).Button.SetPressedNoSignal(true);
-        _caption.Text = map is null ? "Random Map" : Describe(map);
-        _preview.ShowMap(map?.Definition, map is null ? null : _loadPreviewVisuals(map));
+        var visuals = map is null ? null : _mapVisuals[map];
+        _caption.Text = map is null ? "Random Map" : Describe(map, visuals?.DisplayName);
+        _preview.ShowMap(map?.Definition, visuals);
         _preview.Visible = map is not null;
         _previewDetail.SizeFlagsVertical = map is null ? Control.SizeFlags.ExpandFill : Control.SizeFlags.Fill;
         _previewDetail.Text = map is null ? "The battlefield is chosen when the match begins."
