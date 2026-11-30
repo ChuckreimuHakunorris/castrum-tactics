@@ -10,7 +10,11 @@ internal sealed record TerrainBaseOption(string Id, string Texture, int Weight =
 internal sealed record TerrainAccentOption(string Id, string Texture, int Weight, string[] CompatibleBases,
     float Width, float AspectHeight, float MinScale, float MaxScale, float OffsetX, float OffsetY, bool AllowMirror);
 internal readonly record struct TerrainAccentPlacement(string Id, string Texture, float Scale, float CenterX,
-    float CenterY, float Width, float Height, bool Mirror);
+    float CenterY, float Width, float Height, bool Mirror)
+{
+    internal static TerrainAccentPlacement Legacy(string prop) =>
+        new(prop, TerrainCatalog.AssetDirectory + $"accent-{prop}.png", 1, .5f, .5f, 1, 1, false);
+}
 internal readonly record struct TerrainAppearance(TerrainBaseOption Base, TerrainAccentPlacement? Accent);
 
 internal sealed class TerrainVisualPool

@@ -128,8 +128,9 @@ internal sealed class BoardVisuals
             "plain" or "flowers" or "pebbles" => "grass_base_01",
             _ => null,
         };
-        return pool.Select(seed, position, baseId, accent,
+        var appearance = pool.Select(seed, position, baseId, accent,
             suppressAutomaticAccent: variant is not null || legacyProp || visual.NorthRockEdge || visual.StoneAccent);
+        return legacyProp ? appearance with { Accent = TerrainAccentPlacement.Legacy(visual.Prop!) } : appearance;
     }
 
     internal static BoardVisuals? Load(PredefinedMap map, string? source, Action<string> report)

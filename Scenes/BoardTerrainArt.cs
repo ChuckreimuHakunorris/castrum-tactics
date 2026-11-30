@@ -84,9 +84,7 @@ internal static class BoardTerrainArt
         }
 
         if (!surface.Decorations) return;
-        if (visual.Appearance?.Accent is { } accent) DrawAccent(canvas, tile, accent);
-        else if (visual.Prop is { } prop)
-            canvas.DrawTextureRect(GetTexture(TerrainCatalog.AssetDirectory + $"accent-{prop}.png"), tile, false);
+        if (ResolveAccent(visual) is { } accent) DrawAccent(canvas, tile, accent);
 
         // Retain the two authored v1 marks on the new default art.
         if (visual.NorthRockEdge || visual.StoneAccent)
@@ -97,6 +95,12 @@ internal static class BoardTerrainArt
             if (visual.StoneAccent)
                 canvas.DrawTextureRect(rock, new Rect2(tile.Position + tile.Size * 0.76f, tile.Size * 0.15f), false);
         }
+    }
+
+    internal static TerrainAccentPlacement? ResolveAccent(TileVisual visual)
+    {
+        if (visual.Appearance is { } appearance) return appearance.Accent;
+        return visual.Prop is { } prop ? TerrainAccentPlacement.Legacy(prop) : null;
     }
 
     internal static Texture2D? RockForeground(CellState cell, TileVisual visual) =>

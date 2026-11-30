@@ -56,6 +56,8 @@ In matches, a connecting tree whose trunk contact is below the bottom of a knigh
 
 ## Snow terrain
 
+A resolved terrain appearance supplies its entire decorative accent state, including an empty accent. Unresolved terrain can still draw legacy props. The grass resolver retains authored grass tufts as full-tile accent placements.
+
 Snow uses the existing terrain hash and separate accent, base, scale, displacement and mirror channels. Its default accent chance is 30%. Within that chance the relative weights are 10 / 10 / 5 / 5 for snow pebbles, dry grass, a frozen puddle and a fallen twig. Setting every weight to zero disables automatic accents. An accent selects plain snow, and unaccented snow chooses equally between plain and the two-mound tile. The authored variants `plain`, `pebbles` and `mounds` select an explicit treatment. Legacy `pebbles` resolves to the snow pebble texture, including when specified as a prop. Snow-specific props are `snow-pebbles`, `dry-grass`, `ice` and `snow-branch`. Damage replaces the base and suppresses all accents. The playable ice accent has no water layout.
 
 Both `snow-mountain` descriptor variants point to one opaque square texture. The new `snow-forest` descriptor accepts `single` and `cluster`, with gameplay forest assembly choosing the snowy art family. Both types must sit on mechanically inaccessible squares. [Winter review](BoardArtVerification.md#10c1h--snow-terrain-and-winter-battlefields)

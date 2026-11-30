@@ -62,6 +62,27 @@ public sealed class BoardTerrainArtTests
     }
 
     [Theory]
+    [InlineData("grass", "grass-tuft", "accent-grass-tuft.png", true, 1f)]
+    [InlineData("grass", "flowers", "grass-accent-flowers.png", true, .48f)]
+    [InlineData("grass", "pebbles", "grass-accent-pebbles.png", true, .38f)]
+    [InlineData("sand", "pebbles", "accent-pebbles.png", false, 1f)]
+    public void GrassAndSandRetainAuthoredDecorations(string terrain, string prop, string file, bool resolved, float maximumWidth)
+    {
+        var map = PredefinedMapCatalog.BuiltIn.Get("open-meadow");
+        string source = $$"""
+            {"version":2,"width":6,"height":5,"tiles":[
+              {"x":0,"y":1,"terrain":"{{terrain}}","variant":"plain","prop":"{{prop}}"}
+            ]}
+            """;
+        var visuals = BoardVisuals.Resolve(map, source, Assert.Fail);
+        var visual = visuals.At(new(0, 1));
+        var accent = BoardTerrainArt.ResolveAccent(visual);
+        Assert.Equal(resolved, visual.Appearance.HasValue);
+        Assert.Equal(TerrainCatalog.AssetDirectory + file, accent?.Texture);
+        Assert.InRange(accent!.Value.Width, maximumWidth * .65f, maximumWidth);
+    }
+
+    [Theory]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]

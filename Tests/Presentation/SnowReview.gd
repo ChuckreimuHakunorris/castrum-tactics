@@ -91,6 +91,7 @@ func run() -> void:
 		game.queue_free()
 		await settle()
 
+	await check_authored_accents()
 	if not failed:
 		print("Verified winter maps, snow terrain tuning, shared damage, mixed forests, foreground overlays and snow reflections.")
 	quit(1 if failed else 0)
@@ -127,10 +128,67 @@ func check_menu(game: Node, board: Control) -> void:
 	expect(forest.button_pressed, "Global reset did not restore the forest controls.")
 	menu.close_requested.emit()
 
-func make_game(map_id: String) -> Node:
+func check_authored_accents() -> void:
+	root.size = Vector2i(900, 650)
+	var props := ["pebbles", "snow-pebbles", "dry-grass", "ice", "snow-branch"]
+	var tiles: Array[Dictionary] = []
+	for x in props.size():
+		tiles.append({"x": x, "y": 1, "terrain": "snow", "variant": "plain"})
+	var descriptor := {"version": 2, "width": 6, "height": 5, "seed": 27, "tiles": tiles}
+	var bare_game := make_game("open-meadow", JSON.stringify(descriptor))
+	await settle()
+	var bare := await snow_cells(bare_game.get_node("%BoardRenderer"), props.size())
+	bare_game.queue_free()
+	await settle()
+	for x in props.size():
+		tiles[x]["prop"] = props[x]
+	var game := make_game("open-meadow", JSON.stringify(descriptor))
+	await settle()
+	var board: Control = game.get_node("%BoardRenderer")
+	var enabled := await snow_cells(board, props.size())
+	var shortcut := InputEventKey.new()
+	shortcut.keycode = KEY_F12
+	shortcut.pressed = true
+	game.call("_UnhandledKeyInput", shortcut)
+	var menu := game.get_node("DebugMenu") as Window
+	var toggle := menu.find_child("snow_accents", true, false) as CheckButton
+	menu.close_requested.emit()
+	toggle.button_pressed = false
+	var disabled := await snow_cells(board, props.size())
+	toggle.button_pressed = true
+	var restored := await snow_cells(board, props.size())
+	toggle.button_pressed = false
+	menu.find_child("SnowReset", true, false).pressed.emit()
+	var reset := await snow_cells(board, props.size())
+	for x in props.size():
+		expect(enabled[x] != bare[x], "Authored snow accent did not draw: " + props[x])
+		expect(disabled[x] == bare[x], "Disabling snow accents left a decoration: " + props[x])
+		expect(restored[x] == enabled[x] and reset[x] == enabled[x],
+			"Re-enabling or resetting snow accents changed the authored placement: " + props[x])
+	game.queue_free()
+	await settle()
+
+func snow_cells(board: Control, count: int) -> Array[PackedByteArray]:
+	await settle()
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	var grid: Rect2 = board.call("GetRenderedGridBounds")
+	var transform := board.get_global_transform_with_canvas()
+	var scale := Vector2(image.get_size()) / root.get_visible_rect().size
+	var origin := (transform * grid.position) * scale
+	var pitch := ((transform * grid.end) * scale - origin) / Vector2(6, 5)
+	var cells: Array[PackedByteArray] = []
+	for x in count:
+		var cell := Rect2(origin + Vector2(x, 1) * pitch, pitch).grow(-2)
+		cells.append(image.get_region(Rect2i(Vector2i(cell.position.ceil()), Vector2i(cell.size.floor()))).get_data())
+	return cells
+
+func make_game(map_id: String, descriptor := "") -> Node:
 	var game := SCENE.instantiate()
 	game.set("Mode", 1)
 	game.set("MapIdOverride", map_id)
+	if not descriptor.is_empty():
+		game.call("SetVisualDescriptor", map_id, descriptor)
 	game.call("SetTemporaryPresentation", true, true, false)
 	root.add_child(game)
 	return game

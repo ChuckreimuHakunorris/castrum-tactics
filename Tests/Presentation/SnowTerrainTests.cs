@@ -92,6 +92,39 @@ public sealed class SnowTerrainTests
     }
 
     [Fact]
+    public void AuthoredSnowPropsResolveToProductionTexturesAndStayHiddenWhenDisabled()
+    {
+        var map = PredefinedMapCatalog.BuiltIn.Get("open-meadow");
+        var props = new[]
+        {
+            (Prop: "pebbles", Artwork: "accent_snow_pebbles.png"),
+            (Prop: "snow-pebbles", Artwork: "accent_snow_pebbles.png"),
+            (Prop: "dry-grass", Artwork: "accent_dry_grass.png"),
+            (Prop: "ice", Artwork: "accent_ice.png"),
+            (Prop: "snow-branch", Artwork: "accent_snow_branch.png"),
+        };
+        var tiles = props.Select((item, x) => new { x, y = 1, terrain = "snow", variant = "plain", prop = item.Prop });
+        string source = System.Text.Json.JsonSerializer.Serialize(new { version = 2, width = 6, height = 5, tiles });
+        var visuals = BoardVisuals.Resolve(map, source, Assert.Fail);
+        var positions = Enumerable.Range(0, props.Length).Select(x => new BoardPosition(x, 1)).ToArray();
+        var before = positions.Select(position => BoardTerrainArt.ResolveAccent(visuals.At(position))).ToArray();
+        for (int x = 0; x < props.Length; x++)
+            Assert.Equal(TerrainCatalog.AssetDirectory + props[x].Artwork, before[x]?.Texture);
+
+        visuals.SetSnowTuning(SnowSettings.Defaults with { Accents = false });
+        foreach (var position in positions)
+        {
+            var visual = visuals.At(position);
+            Assert.NotNull(visual.Appearance);
+            Assert.NotNull(visual.Prop);
+            Assert.Null(BoardTerrainArt.ResolveAccent(visual));
+        }
+
+        visuals.SetSnowTuning(SnowSettings.Defaults);
+        Assert.Equal(before, positions.Select(position => BoardTerrainArt.ResolveAccent(visuals.At(position))).ToArray());
+    }
+
+    [Fact]
     public void LegacySnowDescriptorsAndSharedDamageUseApprovedTextures()
     {
         var map = PredefinedMapCatalog.BuiltIn.Get("great-divide");
