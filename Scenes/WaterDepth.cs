@@ -39,6 +39,7 @@ internal static class WaterDepth
             distance[i] = Math.Min(d, Sample(x + 1, y + step) + 14);
         }
 
-        int Sample(int x, int y) => (uint)x < (uint)width && (uint)y < (uint)height ? distance[y * width + x] : 0;
+        // The edge of the board is an open water boundary, not a source of shallow water.
+        int Sample(int x, int y) => (uint)x < (uint)width && (uint)y < (uint)height ? distance[y * width + x] : Limit;
     }
 }

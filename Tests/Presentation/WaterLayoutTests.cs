@@ -41,18 +41,32 @@ public sealed class WaterLayoutTests
     }
 
     [Fact]
-    public void BridgesConnectOnlyAlongTheirWaterAxisWithMixedWaterNamesAndClosedBounds()
+    public void BridgesConnectAlongTheirWaterAxisBetweenBoardTiles()
     {
         var layout = Resolve(".l.", "rwR", ".r.");
         Assert.Equal(new WaterShape(10, 0), layout.At(new(1, 1))!.Value.Shape);
         Assert.True(layout.At(new(1, 1))!.Value.Bridge);
-        Assert.Equal(11, layout.At(new(1, 0))!.Value.Shape.Shore);
-        Assert.Equal(14, layout.At(new(1, 2))!.Value.Shape.Shore);
-        Assert.Equal(15, layout.At(new(0, 1))!.Value.Shape.Shore);
-        Assert.Equal(15, layout.At(new(2, 1))!.Value.Shape.Shore);
-        Assert.Equal(5, Resolve("rsL").At(new(1, 0))!.Value.Shape.Shore);
-        Assert.Equal(15, Resolve("r").At(new(0, 0))!.Value.Shape.Shore);
+        Assert.Equal(10, layout.At(new(1, 0))!.Value.Shape.Shore);
+        Assert.Equal(10, layout.At(new(1, 2))!.Value.Shape.Shore);
+        Assert.Equal(7, layout.At(new(0, 1))!.Value.Shape.Shore);
+        Assert.Equal(13, layout.At(new(2, 1))!.Value.Shape.Shore);
+        Assert.Equal(new WaterShape(0, 0), Resolve("rsL").At(new(1, 0))!.Value.Shape);
         Assert.Null(WaterLayout.Resolve(2, 2, _ => default));
+    }
+
+    [Fact]
+    public void OutsideWaterDoesNotCreateBanksInnerCornersOrShallowDepth()
+    {
+        var pool = Resolve("ll", "ll");
+        for (int y = 0; y < pool.Height; y++)
+            for (int x = 0; x < pool.Width; x++)
+                Assert.Equal(new WaterShape(0, 0), pool.At(new(x, y))!.Value.Shape);
+        Assert.All(WaterDepth.Build(pool, (_, _, _) => false), value => Assert.Equal(byte.MaxValue, value));
+
+        var river = Resolve(".r.", ".r.", ".r.");
+        Assert.Equal(new WaterShape(10, 0), river.At(new(1, 0))!.Value.Shape);
+        Assert.Equal(new WaterShape(10, 0), river.At(new(1, 2))!.Value.Shape);
+        Assert.Equal(new WaterShape(0, 2), Resolve("rr", "r.").At(new(0, 0))!.Value.Shape);
     }
 
     [Fact]

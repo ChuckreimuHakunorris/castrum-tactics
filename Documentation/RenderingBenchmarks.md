@@ -126,6 +126,8 @@ Use `water-dry`, `water-river`, `water-lake`, `water-corners`, `water-heavy`, `w
 
 ### Native Windows shoreline results
 
+These measurements predate open water at the battlefield boundary. The original and modular paths used the same boundary treatment in these runs.
+
 The Windows x64 debug export used the production integration source based on `5860132d8b2faaf41f875874d13b112f8368791f`. It reported Windows 10 build 19045, Godot 4.7.2 .NET, OpenGL Compatibility and an NVIDIA GeForce GTX 1060 3 GB. Each variant ran twice per case with 1.5 seconds of warm-up and three measured seconds, seed 42, ordinary presentation and no detailed GPU or CPU search diagnostics. The 900 × 650 client reported a 553 × 400 logical viewport and a 1465 × 1057 render texture. The actual framebuffer workload remains unresolved. Normal pacing used 59.973 Hz V-Sync. Uncapped disabled V-Sync and kept the engine cap at zero.
 
 Each cell below gives P95 / P99 frame interval in milliseconds, taking the median of the two runs for each statistic. Draws and nodes are identical between renderer variants in each case. All wet cases averaged 59.97 FPS under normal pacing.

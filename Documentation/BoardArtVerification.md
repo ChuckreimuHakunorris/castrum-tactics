@@ -12,7 +12,7 @@ The shader-free path retains the original static water tint and caches one compo
 
 In a desktop debug build, press **F12** and expand **Shoreline**. It defaults to enabled, Automatic, Artwork, and a 23% corner blend. Toggle **Environment-independent ground** to compare with the original baked grass. **Ground replacement mask** shows the extracted area in grayscale. **Water coverage mask** shows the original coverage in blue and cyan. **Ground family** shows grass in green, snow in violet and blends at local transitions. The section reset and global reset restore the same defaults. Settings apply immediately and stay in the current play session as you switch maps. The Debug Menu stays unavailable in release builds, on mobile, and while benchmarking.
 
-Frostwater Basins is the winter presentation of Twin Basins (`twin-basins`, 10 × 10, visual seed `103`). Its 20 water squares, eight starting positions and canonical map hash match Twin Basins. Only its visual sidecar changed. It uses automatic snow at the river and lake edges, including the board boundary. Existing bridges are demonstrated separately on Great Divide and in the native review fixtures because Twin Basins has no bridge deck.
+Frostwater Basins is the winter presentation of Twin Basins (`twin-basins`, 10 × 10, visual seed `103`). Its 20 water squares, eight starting positions and canonical map hash match Twin Basins. Only its visual sidecar changed. Its rivers and lake stay open where they meet the map edge, and the banks next to land still resolve to snow. Both bridge orientations appear in the separate native review fixtures.
 
 | Native Windows review | What to inspect |
 | --- | --- |

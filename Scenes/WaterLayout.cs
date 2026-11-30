@@ -76,11 +76,14 @@ internal sealed class WaterLayout
 
         Shoreline = new(this, visualAt, defaultFamily);
 
-        bool Connects(BoardPosition a, BoardPosition b, int direction) =>
-            Allows(At(a), direction) && Allows(At(b), direction);
+        bool Connects(BoardPosition a, BoardPosition b, int direction)
+        {
+            // Water continues off the board. Bridge axes still govern joins between actual tiles.
+            if (!InBounds(a) || !InBounds(b)) return true;
+            return Allows(kinds[a.Y, a.X], direction) && Allows(kinds[b.Y, b.X], direction);
+        }
 
-        // The current policy closes the bank at a battlefield border.
-        WaterKind At(BoardPosition p) => (uint)p.X < (uint)width && (uint)p.Y < (uint)height ? kinds[p.Y, p.X] : WaterKind.Dry;
+        bool InBounds(BoardPosition p) => (uint)p.X < (uint)width && (uint)p.Y < (uint)height;
     }
 
     internal int Width { get; }

@@ -167,6 +167,12 @@ func check_catalog(game: Node, board: Control, surface: Node2D, material: Shader
 	expect(surface.visible and root.title.contains("Frostwater Basins"), "The winter map or water mesh was missing.")
 	var winter: Texture2D = material.get_shader_parameter("shoreline_tiles")
 	expect(winter.get_image().get_pixel(8, 0).is_equal_approx(Color.WHITE), "The flooded north boundary did not resolve to snow.")
+	var index: int = board.call("ReadWaterAtlasIndex", 4, 0)
+	var origin := Vector2i(index % 8 * 132 + 2, floori(index / 8.0) * 132 + 2)
+	var weight: Texture2D = material.get_shader_parameter("ground_weight")
+	var pixels := weight.get_image()
+	expect(pixels.get_pixelv(origin + Vector2i(64, 0)).r == 0.0 and
+		pixels.get_pixelv(origin + Vector2i(0, 64)).r == 1.0, "The river needs an open map edge and a retained snow bank beside land.")
 	await capture("frostwater-draft-landscape")
 	game.get_node("%NewMatch").pressed.emit()
 	await settle()
