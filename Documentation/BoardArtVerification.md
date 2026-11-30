@@ -30,9 +30,22 @@ Unaccented snow selects plain and mounds at equal weights. At defaults, the acce
 
 Both maps use visual sidecars. Their mechanical files, orientations, ground health defaults and starts are identical to `main`. The map list, its filter and caption, and the match title use the in-game names. The schematic picker draws a pale cap on the existing tree symbol over the snow tile background. It resolves metadata without production visuals.
 
+Both seeds produce all four accent types at startup. Frostcrag Cross has 8 unaccented plain and 10 mound tiles, with 1 pebble, 5 dry grass, 2 puddle and 1 twig decorations. Winter Flintmoor has 42 unaccented plain and 44 mound tiles, with 11 pebble, 16 dry grass, 7 puddle and 8 twig decorations.
+
 Open **F12 → Snow terrain** in a desktop debug build. The snow accent and mound toggles start enabled. Mound and accent chances start at 50% and 30%. Individual accent weights start at 10 / 10 / 5 / 5. Chance and weight controls allow 0–100. Accent size starts at 100% (50–150%) and position variation at 20% (0–50%). Horizontal accent mirroring starts enabled. Section reset restores these values independently. The existing **Forests** controls apply to both tree families. A shared atlas supplies the base and 50% foreground foliage meshes, and the reflection atlas uses the original isolated tree artwork, with capacity for 21 of 32 slots.
 
 The regular mountain source updates were local when this branch started. The winter branch retains the regular mountain assets from its integrated base. The owner’s local regular mountain changes were saved separately, so the mixed-mountain fixture displays the integrated regular art.
+
+| Native Windows captures | Coverage |
+| --- | --- |
+| [Snow ground and damage](assets/10c1h/snow-ground.png) | Repeated plain and mounds, mixed joins, all four accents, a seeded field and shared damage under pieces. |
+| [Forests and mountains](assets/10c1h/snow-forests-and-mountains.png) | Isolated and grouped terrain, mixed forest depth, foreground silhouettes and both primary tree reflections. |
+| [Frostcrag Cross](assets/10c1h/frostcrag-cross.png) · [Winter Flintmoor](assets/10c1h/winter-flintmoor.png) | Draft, gameplay, territory, wear and schematic previews in landscape and portrait. |
+| [Snow terrain Debug Menu](assets/10c1h/snow-debug-menu.png) | Session-local controls and reset. |
+
+The warnings-as-errors Debug and ExportRelease game builds and the Release benchmark build passed. The automated suites passed 175 Domain, 230 presentation and 131 AI cases. Native Windows snow, forest, water, foam, reflection and schematic picker reviews passed, along with the headless local and seeded CPU match regressions. The rendering review checks the snowy tree atlas coordinates in the knight, castle and grave overlap batches, both tree sizes in the reflection lookup and independent snow reset behavior. DocFX, formatting and all 96 protected archive checks passed.
+
+Clean Windows x64 and Android ARM64 debug exports were built from `fccc05eeb8a714239236b687025048e6fb431d98`. The Windows build launched Winter Flintmoor on the native Compatibility renderer. The APK retains `com.castrumtactics.prototype` and the previous signing certificate, passes Signature Scheme v2 and 16 KiB ZIP alignment, and contains all eight winter texture imports. The Godot editor reported its known Android settings shutdown diagnostic after completing the exports. Physical Android visual review and performance remain pending. [Winter rendering measurements](RenderingBenchmarks.md#winter-terrain-comparisons)
 
 ## 10C.1f · Connected forest artwork
 

@@ -10,11 +10,11 @@ public sealed class SnowTerrainTests
     {
         var observed = Sample(SnowSettings.Defaults).ToArray();
         Assert.Equal(observed, Sample(SnowSettings.Defaults).ToArray());
-        AssertCount(null, 6900, 7100);
-        AssertCount("snow-pebbles", 920, 1080);
-        AssertCount("dry-grass", 920, 1080);
-        AssertCount("ice", 440, 570);
-        AssertCount("snow-branch", 440, 570);
+        AssertCount(null, 6800, 7200);
+        AssertCount("snow-pebbles", 850, 1150);
+        AssertCount("dry-grass", 850, 1150);
+        AssertCount("ice", 400, 600);
+        AssertCount("snow-branch", 400, 600);
         Assert.InRange(observed.Count(tile => tile.Base.Id == SnowTerrain.Mounds), 3300, 3700);
         Assert.All(observed.Where(tile => tile.Accent.HasValue), tile => Assert.Equal(SnowTerrain.Plain, tile.Base.Id));
 

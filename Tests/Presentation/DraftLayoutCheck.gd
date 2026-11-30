@@ -140,8 +140,14 @@ func check_visual_sidecar() -> void:
 	expect(board.call("DescribeVisualTile", 0, 0) == "Weathered/False/True", "Sidecar did not reach the renderer.")
 	expect(board.call("DescribeVisualTile", 1, 0) == "Original/False/False", "Unspecified tile lost legacy styling.")
 	for path: String in board.call("ReadTerrainCatalogPaths"):
+		# Snow variants now resolve to shared surfaces, shared damage or assembled trees.
+		if path.get_file().begins_with("snow-"):
+			continue
 		var texture = load(path)
 		expect(texture != null and texture.get_size() == Vector2(128, 128), "Missing terrain texture " + path)
+	for filename in ["snow_base_01.png", "snow_base_02.png", "mountain_snow_01.png"]:
+		var texture := load("res://Assets/Sprites/Board/" + filename) as Texture2D
+		expect(texture != null and texture.get_size() == Vector2(128, 128), "Missing winter surface " + filename)
 	for mask in [1, 2, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15]:
 		var base = load("res://Assets/Sprites/Board/wall-%d_base.png" % mask)
 		var tint = load("res://Assets/Sprites/Board/wall-%d_mask.png" % (15 if mask & 4 else mask))
