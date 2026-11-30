@@ -35,6 +35,8 @@ The owner tested 10B on Windows and accepted its rendering and asset architectur
 7. 10C.1g integrates the owner-approved river, lake and pond family, continuous water under existing bridges and water-specific ambient animation. North-neighbor reflections and animated shoreline foam are implemented and await owner visual acceptance. [Connected water review](BoardArtVerification.md#10c1g--connected-water) · [Reflection review](BoardArtVerification.md#10c1g--water-surface-reflections) · [Foam review](BoardArtVerification.md#10c1g--animated-shoreline-foam)
 8. 10C.1h implements snow ground, snowy vegetation and mountains, and converts two maps through visual sidecars. Snow artwork awaits owner visual acceptance. The bridge artwork and damage pass follows. [Winter review](BoardArtVerification.md#10c1h--snow-terrain-and-winter-battlefields)
 
+The environment-independent shoreline extraction is an offline experiment awaiting owner review. The proposal keeps the existing connected water geometry and uses a separate ground replacement mask. [Extraction evidence](ShorelineExtraction.md)
+
 ### Environmental artwork priority
 
 Prioritize current battlefield representation and gameplay visibility. Keep the original phase identifiers for reference and preserve dependencies such as connected water and bridge orientation where needed.

@@ -75,6 +75,8 @@ items:
         href: VisualFoundationVerification.md
       - name: 10B board art verification
         href: BoardArtVerification.md
+      - name: Shoreline extraction experiment
+        href: ShorelineExtraction.md
       - name: 10C interaction verification
         href: InteractionVerification.md
       - name: Native rendering benchmarks
