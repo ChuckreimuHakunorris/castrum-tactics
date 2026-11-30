@@ -151,6 +151,8 @@ Compare the original and corrected desktop debug exports with default bridge rai
 
 ### Native Windows topology results
 
+These runs predate moving the south railing onto the deck and masking it over pieces.
+
 The before build used archived source at `f426109351955c7b85b25031dbecf458dcf62d49` with the shared development fixtures. Both Windows x64 debug builds ran on Windows 10 build 19045 with a Core i5-7500, a GTX 1060 3 GB and Godot 4.7.2 .NET using OpenGL Compatibility. Scenario version 2 ran twice per case and pacing mode with seed 42, one second of warm-up and 2.5 seconds of measurement. The 900 × 650 client reported a 553 × 400 logical viewport and a 1465 × 1057 render texture. The physical framebuffer workload remains unverified. Normal pacing used 59.973 Hz V-Sync. Uncapped disabled V-Sync and used a zero engine cap. Detailed GPU timing and CPU search diagnostics were disabled.
 
 Each timing cell gives P95 / P99 frame interval in milliseconds, taking the median of two runs per statistic. Texture memory shows the paced process-wide estimate at the start of sampling. The starting board digests matched across all 48 case repetitions.

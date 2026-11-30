@@ -39,6 +39,9 @@ internal sealed class WaterSurface
     private bool _motion = true;
     private IReadOnlyDictionary<string, Variant>? _tuning;
     private WaterReflections? _reflections;
+    private BridgeLayout? _reflectedBridges;
+    private ImageTexture? _railingReflectionMask;
+    private bool _hasRailingTargets;
     private ShorelineSettings _shoreline = ShorelineSettings.Defaults;
     private bool Modular => _shoreline.Enabled && _art is not null;
 
@@ -86,6 +89,42 @@ internal sealed class WaterSurface
         if (_geometry is null || (_reflections is null && sources.Count == 0)) return;
         _reflections ??= new();
         _material.SetShaderParameter("has_reflection_sources", _reflections.Update(layout, sources, _material));
+    }
+
+    internal void SetBridgeReflections(BridgeLayout? bridges, BridgeSettings settings)
+    {
+        if (_geometry is null || _layout is not { } water) return;
+        if (!ReferenceEquals(_reflectedBridges, bridges))
+        {
+            _reflectedBridges = bridges;
+            _hasRailingTargets = BindRailingReflectionMask(water, bridges);
+        }
+        _material.SetShaderParameter("has_railing_reflections", settings.Railings && _hasRailingTargets);
+        if (_hasRailingTargets) _material.SetShaderParameter("railing_reflection_height", settings.HorizontalHeight);
+    }
+
+    private bool BindRailingReflectionMask(WaterLayout water, BridgeLayout? bridges)
+    {
+        if (bridges is null) return false;
+        Image? targets = null;
+        foreach (var edge in bridges.Railings)
+        {
+            if (WaterReflections.RailingTarget(water, edge) is not { } target) continue;
+            targets ??= Image.CreateEmpty(water.Width, water.Height, false, Image.Format.R8);
+            targets.SetPixel(target.X, target.Y, Colors.White);
+        }
+        if (targets is null) return false;
+
+        using (targets)
+        {
+            if (_railingReflectionMask is null || _railingReflectionMask.GetSize() != targets.GetSize())
+                _railingReflectionMask = ImageTexture.CreateFromImage(targets);
+            else
+                _railingReflectionMask.Update(targets);
+        }
+        _material.SetShaderParameter("railing_reflection_tiles", _railingReflectionMask);
+        _material.SetShaderParameter("railing_reflection_art", BridgeArt.RailingTexture(horizontal: true));
+        return true;
     }
 
     internal void Fit(Rect2 bounds)

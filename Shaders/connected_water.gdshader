@@ -30,6 +30,10 @@ uniform bool water_enabled = true;
 uniform sampler2D reflected_art : filter_linear, repeat_disable;
 uniform sampler2D reflected_tiles : filter_nearest, repeat_disable;
 uniform bool has_reflection_sources = false;
+uniform sampler2D railing_reflection_art : filter_linear, repeat_disable;
+uniform sampler2D railing_reflection_tiles : filter_nearest, repeat_disable;
+uniform bool has_railing_reflections = false;
+uniform float railing_reflection_height = 0.20;
 uniform bool object_reflections_enabled = true;
 uniform float object_reflection_strength = 0.80;
 uniform float object_reflection_scale = 1.0;
@@ -92,27 +96,34 @@ vec3 reconstruct_shore(vec3 retained, float replacement, ivec2 tile, vec2 local)
     return retained + mix(texture(shoreline_grass, local).rgb, texture(shoreline_snow, local).rgb, snow) * replacement;
 }
 
-vec3 add_object_reflection(vec3 surface, vec3 tint, vec2 p, vec2 local, float time) {
-    ivec2 tile = ivec2(floor(p - local + 0.5));
+float reflection_drift_x(vec2 p, vec2 local, float time) {
+    float drift = time * object_reflection_speed;
+    float wave = 0.68 * sin(p.y * 26.0 + drift * 1.7) + 0.32 * sin(p.y * 55.0 - drift * 1.1);
+    // Keep adjoining artwork flush while the interior of each tile undulates.
+    float boundary = smoothstep(0.0, 0.045, min(local.x, 1.0 - local.x));
+    return wave * boundary * object_reflection_displacement;
+}
+
+vec3 composite_reflection(vec3 surface, vec3 tint, vec4 sprite, float fade) {
+    return mix(surface, mix(sprite.rgb, tint, object_reflection_tint), sprite.a * object_reflection_strength * fade);
+}
+
+vec3 add_object_reflection(vec3 surface, vec3 tint, ivec2 tile, vec2 p, vec2 local, float time) {
     ivec2 lookup = ivec2(tile.x * 3, tile.y);
     vec4 pixels = texelFetch(reflected_tiles, lookup, 0);
     if (pixels.z <= 0.0) {
         return surface;
     }
     vec4 footprint = texelFetch(reflected_tiles, lookup + ivec2(1, 0), 0);
-    // The source's bottom inset becomes the top inset in its mirrored tile.
-    float start = footprint.y;
+    // A negative start trims a bridge grave's transparent margin at the waterline.
+    float start = footprint.y < 0.0 ? footprint.y * object_reflection_scale : footprint.y;
     float height = footprint.w * object_reflection_scale;
     float distance = local.y - start;
     float end = min(height, 1.0 - start);
     if (distance < 0.0 || distance >= end) {
         return surface;
     }
-    float drift = time * object_reflection_speed;
-    float wave = 0.68 * sin(p.y * 26.0 + drift * 1.7) + 0.32 * sin(p.y * 55.0 - drift * 1.1);
-    // Keep adjoining castle tiles flush while the interior of each reflected section undulates.
-    float boundary = smoothstep(0.0, 0.045, min(local.x, 1.0 - local.x));
-    vec2 image_uv = vec2((local.x - footprint.x + wave * boundary * object_reflection_displacement) / footprint.z,
+    vec2 image_uv = vec2((local.x - footprint.x + reflection_drift_x(p, local, time)) / footprint.z,
         1.0 - distance / height);
     if (image_uv.x < 0.0 || image_uv.x > 1.0) {
         return surface;
@@ -128,8 +139,22 @@ vec3 add_object_reflection(vec3 surface, vec3 tint, vec2 p, vec2 local, float ti
         vec4 mask = texture(reflected_art, uv + vec2(0.0, 0.5));
         sprite.rgb = mix(sprite.rgb, sprite.rgb * faction.rgb, mask.r * mask.a);
     }
-    float fade = pow(clamp(1.0 - distance / end, 0.0, 1.0), object_reflection_fade);
-    return mix(surface, mix(sprite.rgb, tint, object_reflection_tint), sprite.a * object_reflection_strength * fade);
+    float clipped = max(0.0, -start);
+    float fade = pow(clamp(1.0 - (distance - clipped) / (end - clipped), 0.0, 1.0), object_reflection_fade);
+    return composite_reflection(surface, tint, sprite, fade);
+}
+
+vec3 add_railing_reflection(vec3 surface, vec3 tint, ivec2 tile, vec2 p, vec2 local, float time) {
+    float height = railing_reflection_height * object_reflection_scale;
+    if (local.y >= height || texelFetch(railing_reflection_tiles, tile, 0).r == 0.0) {
+        return surface;
+    }
+    float x = local.x + reflection_drift_x(p, local, time);
+    if (x < 0.0 || x > 1.0) {
+        return surface;
+    }
+    vec4 rail = texture(railing_reflection_art, vec2(x, 1.0 - local.y / height));
+    return composite_reflection(surface, tint, rail, 1.0);
 }
 
 vec3 add_shore_foam(vec3 surface, float boundary_delta, float bank_alpha, vec2 p, vec2 atlas_uv, vec2 atlas_size, float time) {
@@ -208,8 +233,13 @@ void fragment() {
         }
         vec3 tint = mix(shallow_color.rgb, deep_color.rgb, depth);
         vec3 surface = mix(sediment, tint, mix(min_opacity, max_opacity, depth));
-        if (has_reflection_sources && object_reflections_enabled && water > 0.0) {
-            surface = add_object_reflection(surface, tint, p, local, time);
+        if (object_reflections_enabled && water > 0.0) {
+            if (has_reflection_sources) {
+                surface = add_object_reflection(surface, tint, tile, p, local, time);
+            }
+            if (has_railing_reflections) {
+                surface = add_railing_reflection(surface, tint, tile, p, local, time);
+            }
         }
         surface += vec3(0.66, 0.88, 1.0) * (ripple * ripple_amplitude + fleck * reflection_intensity);
         float rim = 1.0 - smoothstep(0.025, 0.15, abs(artwork.a - (0.19 + lap)));

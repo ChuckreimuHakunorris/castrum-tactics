@@ -34,11 +34,28 @@ public sealed class BridgeLayoutTests
                 {
                     var tile = new Rect2(edge.Position.X, edge.Position.Y, 1, 1);
                     var railing = BridgeArt.RailingBounds(tile, edge.Side, edge.Horizontal ? 0.2f : 31f / 256);
+                    if (edge.Side == BridgeSide.South)
+                    {
+                        Assert.True(tile.Encloses(railing));
+                        Assert.Equal(tile.End.Y, railing.End.Y);
+                        continue;
+                    }
                     Assert.False(railing.Intersects(tile));
                     Assert.All(bridge.Decks, deck => Assert.False(railing.Intersects(new Rect2(deck.Position.X, deck.Position.Y, 1, 1))));
                 }
             }
         }
+    }
+
+    [Theory]
+    [InlineData(0, 20, 20, 20, 5)]
+    [InlineData(1, 40, 25, 5, 20)]
+    [InlineData(2, 20, 40, 20, 5)]
+    [InlineData(3, 15, 25, 5, 20)]
+    public void RailBoundsHoldTheirSpecifiedTileEdge(int side, int x, int y, int width, int height)
+    {
+        var tile = new Rect2(20, 25, 20, 20);
+        Assert.Equal(new Rect2(x, y, width, height), BridgeArt.RailingBounds(tile, (BridgeSide)side, 0.25f));
     }
 
     [Fact]

@@ -207,11 +207,15 @@ func check_bridges(image: Image, bounds: Rect2, dims: Vector2i, preview: Control
 	for group in [east_west, north_south]:
 		var horizontal: bool = group == east_west
 		for cell: Vector2i in group:
+			var has_lower_rail: bool = horizontal and cell.y + 1 < dims.y and preview.call("GetTerrainIcon", cell.x, cell.y + 1) == "Water"
+			var lower_rail_top := point_in_tile(bounds, dims, cell.x, cell.y, 0.0, 0.8).y
 			var minimum := point_in_tile(bounds, dims, cell.x, cell.y, 0.0, 0.0)
 			var maximum := point_in_tile(bounds, dims, cell.x, cell.y, 1.0, 1.0)
 			for x in range(minimum.x, maximum.x):
 				for y in range(minimum.y, maximum.y):
 					var color := rgb(image, x, y)
+					if color == RAIL and has_lower_rail and y >= lower_rail_top:
+						continue
 					if color not in [DECK, PLANK, GRID]:
 						expect(false, "Bridge exposes %s at %s." % [color, cell])
 						return
@@ -223,6 +227,11 @@ func check_bridges(image: Image, bounds: Rect2, dims: Vector2i, preview: Control
 				var target_uv := Vector2(.40, across) if horizontal else Vector2(across, .40)
 				var test_point := point_in_tile(bounds, dims, neighbor.x, neighbor.y, target_uv.x, target_uv.y)
 				var is_water: bool = preview.call("GetTerrainIcon", neighbor.x, neighbor.y) == "Water"
+				if horizontal and direction > 0:
+					var lower := point_in_tile(bounds, dims, cell.x, cell.y, .40, .9)
+					expect((rgb(image, lower.x, lower.y) == RAIL) == is_water and rgb(image, test_point.x, test_point.y) != RAIL,
+						"Lower bridge rail must be inside the tile at %s." % cell)
+					continue
 				expect((rgb(image, test_point.x, test_point.y) == RAIL) == is_water, "External bridge rail misaligned at %s." % cell)
 			for fraction in [.25, .50, .75]:
 				var depth: float = fraction if horizontal else .5

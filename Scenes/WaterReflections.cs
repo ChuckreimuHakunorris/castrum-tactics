@@ -27,6 +27,10 @@ internal sealed class WaterReflections
             layout.At(below) is not null ? below : null;
     }
 
+    internal static BoardPosition? RailingTarget(WaterLayout layout, BridgeEdge edge) =>
+        edge.Side == BridgeSide.South && Target(layout, edge.Position) is { } below &&
+        layout.At(below) is { Bridge: false } ? below : null;
+
     internal int Count => _active.Count;
 
     internal bool Update(WaterLayout layout, List<WaterReflection> sources, ShaderMaterial material)
