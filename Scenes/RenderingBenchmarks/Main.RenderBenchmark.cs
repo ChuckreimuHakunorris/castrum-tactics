@@ -93,6 +93,8 @@ public partial class Main
             "water-lake" => "blockhouse",
             "water-corners" => "island-keep",
             "water-heavy" => "twin-basins",
+            "snow-frostcrag" => "crag-cross",
+            "snow-flintmoor" => "pale-flintmoor",
             _ => "great-divide",
         };
         _mapChoice = PredefinedMapCatalog.BuiltIn.Get(mapId);
@@ -127,6 +129,18 @@ public partial class Main
             return;
         }
 
+        if (SnowReviewFixtures.SyntheticCases.Contains(scenario))
+        {
+            _benchmarkSynthetic = true;
+            SetSnowFixture(scenario);
+            if (scenario == "snow-updates")
+            {
+                _forestUpdateInitial = _benchmarkFixture;
+                _forestUpdateExtraPiece = SnowReviewFixtures.Create(scenario, additionalPiece: true).State;
+            }
+            return;
+        }
+
         if (scenario == "damage" || _benchmarkSynthetic)
         {
             var state = _benchmarkFixture = _benchmarkSynthetic ? RenderBenchmarkFixtures.Create(scenario) : RenderBenchmarkFixtures.ReplayHeavyDamage();
@@ -139,7 +153,8 @@ public partial class Main
             return;
         }
 
-        if (scenario is not ("small" or "large") && !scenario.StartsWith("water-", StringComparison.Ordinal)) return;
+        if (scenario is not ("small" or "large") && !scenario.StartsWith("water-", StringComparison.Ordinal) &&
+            !SnowReviewFixtures.WinterCases.Contains(scenario)) return;
         while (_displayed.Phase == MatchPhase.Opening)
         {
             var starts = _displayed.EligiblePositions;
@@ -157,7 +172,7 @@ public partial class Main
             _benchmark?.Mark("board-sync", started);
             return;
         }
-        if (scenario == "forest-updates")
+        if (scenario is "forest-updates" or "snow-updates")
         {
             long started = Stopwatch.GetTimestamp();
             PublishForestFixture(step % 2 == 0 ? _forestUpdateExtraPiece! : _forestUpdateInitial!);
@@ -211,6 +226,46 @@ public partial class Main
     private void LoadForestReview(string scenario)
     {
         if (OS.IsDebugBuild()) SetForestFixture(scenario);
+    }
+
+    private void LoadSnowReview(string scenario)
+    {
+        if (OS.IsDebugBuild()) SetSnowFixture(scenario);
+    }
+
+    private void PlaySnowReview(int turns)
+    {
+        if (!OS.IsDebugBuild() || _configuration.Mode != GameMode.LocalMultiplayer) return;
+        while (_displayed.Phase == MatchPhase.Opening)
+        {
+            var starts = _displayed.EligiblePositions;
+            BenchmarkSubmit(PlayerId.PlayerOne, starts[starts.Count / 2 - 1]);
+            BenchmarkSubmit(PlayerId.PlayerTwo, starts[starts.Count / 2]);
+        }
+
+        var board = _displayed.Board;
+        int CenterDistance(BoardPosition position) =>
+            Math.Abs(2 * position.X + 1 - board.Width) + Math.Abs(2 * position.Y + 1 - board.Height);
+        for (int i = 0; i < turns && MatchConfiguration.IsPlayable(_displayed.Phase); i++)
+        {
+            var one = _displayed.GetMainPhaseLegalSelections(PlayerId.PlayerOne)
+                .OrderBy(CenterDistance).ThenBy(p => p.Y).ThenBy(p => p.X).ToArray();
+            var two = _displayed.GetMainPhaseLegalSelections(PlayerId.PlayerTwo)
+                .OrderBy(CenterDistance).ThenBy(p => p.Y).ThenBy(p => p.X).ToArray();
+            if (one.Length == 0 || two.Length == 0) break;
+            var contested = one.Intersect(two).Take(1).ToArray();
+            BenchmarkSubmit(PlayerId.PlayerOne, contested.Length == 1 ? contested[0] : one[0]);
+            BenchmarkSubmit(PlayerId.PlayerTwo, contested.Length == 1 ? contested[0] : two[0]);
+        }
+    }
+
+    private void SetSnowFixture(string scenario)
+    {
+        var (state, visuals) = SnowReviewFixtures.Create(scenario);
+        _board.SetVisuals(visuals);
+        PublishForestFixture(state);
+        _activeMap.Text = "Snow review — 12 × 12";
+        _phase.Text = "Main";
     }
 
     private void SetForestFixture(string scenario)

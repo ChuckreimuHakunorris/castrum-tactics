@@ -4,7 +4,7 @@ using Godot;
 internal enum MapPreviewIcon
 {
     Grass, Water, Forest, Mountain, Rock, BridgeEastWest, BridgeNorthSouth, Snow, Sand,
-    Bush, BerryBush, Ruin, House, Town, SnowMountain,
+    Bush, BerryBush, Ruin, House, Town, SnowMountain, SnowForest,
 }
 
 internal static class MapPreviewIcons
@@ -62,6 +62,7 @@ internal static class MapPreviewIcons
         {
             ("river" or "lake", _) => MapPreviewIcon.Water,
             ("forest", _) => MapPreviewIcon.Forest,
+            ("snow-forest", _) => MapPreviewIcon.SnowForest,
             ("mountain", _) => MapPreviewIcon.Mountain,
             ("snow-mountain", _) => MapPreviewIcon.SnowMountain,
             ("bush", "berries") => MapPreviewIcon.BerryBush,
@@ -76,7 +77,7 @@ internal static class MapPreviewIcons
     internal static Color Background(MapPreviewIcon icon) => icon switch
     {
         MapPreviewIcon.Grass => Grass,
-        MapPreviewIcon.Snow or MapPreviewIcon.SnowMountain => Snow,
+        MapPreviewIcon.Snow or MapPreviewIcon.SnowMountain or MapPreviewIcon.SnowForest => Snow,
         MapPreviewIcon.Sand => Sand,
         MapPreviewIcon.Water => Water,
         MapPreviewIcon.BridgeEastWest or MapPreviewIcon.BridgeNorthSouth => Deck,
@@ -88,11 +89,14 @@ internal static class MapPreviewIcons
         switch (icon)
         {
             case MapPreviewIcon.Forest:
+            case MapPreviewIcon.SnowForest:
                 SetTile(canvas, tile);
                 canvas.DrawRect(new Rect2(.44f, .50f, .12f, .30f), Rail);
                 canvas.DrawCircle(new(.36f, .49f), .17f, Leaves);
                 canvas.DrawCircle(new(.64f, .49f), .17f, Leaves);
                 canvas.DrawCircle(new(.50f, .36f), .19f, Canopy);
+                if (icon == MapPreviewIcon.SnowForest)
+                    canvas.DrawCircle(new(.50f, .29f), .125f, Snowcap);
                 break;
             case MapPreviewIcon.Mountain:
             case MapPreviewIcon.SnowMountain:

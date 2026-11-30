@@ -23,7 +23,7 @@ internal sealed class TerrainVisualPool
     internal TerrainVisualPool(string terrain, int noneWeight, TerrainBaseOption[] bases, TerrainAccentOption[] accents)
     {
         _terrainHash = TerrainVisualRandom.HashText(terrain);
-        if (noneWeight < 0 || bases.Length == 0 || bases.Any(option => option.Weight <= 0)
+        if (noneWeight < 0 || !bases.Any(option => option.Weight > 0) || bases.Any(option => option.Weight < 0)
             || bases.Select(option => option.Id).Distinct(StringComparer.Ordinal).Count() != bases.Length)
             throw new ArgumentException($"Invalid base options or empty-accent weight for '{terrain}'.");
         if (accents.Select(option => option.Id).Distinct(StringComparer.Ordinal).Count() != accents.Length
@@ -82,6 +82,8 @@ internal sealed class TerrainVisualPool
         {
             int total = 0;
             foreach (var option in eligible) total += option.Weight;
+            // An overlay can force a base that is disabled for the unaccented random choice.
+            if (eligible.Length == 1) return new(eligible[0], accent is null ? null : Place(accent, tile));
             int roll = TerrainVisualRandom.WeightedIndex(tile, TerrainRandomChannel.Base, total);
             foreach (var option in eligible)
             {

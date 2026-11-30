@@ -1,5 +1,39 @@
 # Board art verification
 
+## 10C.1h · Snow terrain and winter battlefields
+
+The winter artwork awaits owner visual acceptance. The approved originals were read from the owner’s asset collection and remain unchanged. The game uses the following lossless, non-mipmapped imports.
+
+| Approved source | Original dimensions | SHA-256 | Production dimensions |
+| --- | --- | --- | --- |
+| `snow_base_01.png` | 1254 × 1254 | `fa2239e7e28ae8df0002df9eb6f7664c3246627a6815fa96221f3806c33e1719` | 128 × 128 |
+| `snow_base_02.png` | 1254 × 1254 | `f8fe6f7b176f9d4f1c1e2496362b583831a5b0980ff40de595923cd9ddb06b51` | 128 × 128 |
+| `accent_snow_pebbles.png` | 1536 × 1024 | `62d0936e3e0a0db35014fed5138ec6493480f5e5b9a5eccf48b048bb253f1e9d` | 128 × 79 |
+| `accent_dry_grass.png` | 1536 × 1024 | `0567ab358766358cb1c7cb5c3594370ef4cec8e84a20627279221da0ef5f2ad0` | 126 × 128 |
+| `accent_ice.png` | 1254 × 1254 | `8f47f2194c63a5c6c7495feca0e5b356f929ebf185dfdb9609eb773155c5b60c` | 128 × 85 |
+| `accent_snow_branch.png` | 1254 × 1254 | `1c6d436934de47103b3fd96a4e4415bbaea60aac310f5441b6c8d599d1900840` | 128 × 66 |
+| `mountain_snow_01.png` | 1254 × 1254 | `f0b9587472833bdfc5e245ce6ac5160e05e333cf6e86f0f8cc95ea86447fe16c` | 128 × 128 |
+| `tree_snow_01.png` | 1254 × 1254 | `09b0e3c4844fa6418e1a46a849d661290e6c18ccf08772a878273d7d7b370b` | 126 × 128 |
+
+The processing script downsamples all inputs with Lanczos. Ground tile edges converge to one horizontal and one vertical profile over a six-texel cosine blend derived from the grass workflow. It verifies every ordered join and the identical four-corner value, with byte equality outside the blend against the resized source. The mound shapes remain in the unaltered interior. The mountain keeps the full square. The tree and accents trim transparent margins after clearing alpha below 8, then discard resampled alpha below 4.
+
+```sh
+python scripts/art/build-snow.py "$APPROVED_ASSETS" --check
+```
+
+Unaccented snow selects plain and mounds at equal weights. At defaults, the accent probabilities are 70% none, 10% pebbles, 10% dry grass, 5% frozen puddle and 5% twig. Accents select plain snow and have nominal widths of 38%, 30%, 48% and 45% respectively with deterministic 65–100% scaling. Independent channels displace each axis up to 20% from center before clamping to the tile and select optional horizontal mirroring. Health 2, 1 and 0 use the existing three grass damage images and suppress snow and accents. Sand can adopt this convention later. Bridges keep their existing deck damage rendering while dedicated bridge artwork is developed.
+
+| Canonical map | In-game name | Visual seed | Size | Playable / inaccessible | Draft starts |
+| --- | --- | ---: | --- | ---: | ---: |
+| Crag Cross (`crag-cross`) | Frostcrag Cross | 27 | 5 × 7 | 27 / 8 | 3 |
+| Pale Flintmoor (`pale-flintmoor`) | Winter Flintmoor | 71 | 12 × 12 | 128 / 16 | 12 |
+
+Both maps use visual sidecars. Their mechanical files, orientations, ground health defaults and starts are identical to `main`. The map list, its filter and caption, and the match title use the in-game names. The schematic picker draws a pale cap on the existing tree symbol over the snow tile background. It resolves metadata without production visuals.
+
+Open **F12 → Snow terrain** in a desktop debug build. The snow accent and mound toggles start enabled. Mound and accent chances start at 50% and 30%. Individual accent weights start at 10 / 10 / 5 / 5. Chance and weight controls allow 0–100. Accent size starts at 100% (50–150%) and position variation at 20% (0–50%). Horizontal accent mirroring starts enabled. Section reset restores these values independently. The existing **Forests** controls apply to both tree families. A shared atlas supplies the base and 50% foreground foliage meshes, and the reflection atlas uses the original isolated tree artwork, with capacity for 21 of 32 slots.
+
+The regular mountain source updates were local when this branch started. The winter branch retains the regular mountain assets from its integrated base. The owner’s local regular mountain changes were saved separately, so the mixed-mountain fixture displays the integrated regular art.
+
 ## 10C.1f · Connected forest artwork
 
 The updated approved source is `tree_base_01.png`, 1254 × 1254 RGBA, with SHA-256 `f64f7df2f07b04db495cdf0f88bc2cdd01a39179ae834ab09ac134d69253f7ab`. The processor trims transparent margins after clearing source alpha below 8 and uses aspect-ratio-preserving Lanczos reduction to 128 × 126. It clears resampled alpha below 4. The production texture uses lossless import and linear sampling with mipmaps disabled. [Source and crop](assets/10c1f/tree-source.png)

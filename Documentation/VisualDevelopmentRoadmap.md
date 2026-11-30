@@ -30,10 +30,10 @@ The owner tested 10B on Windows and accepted its rendering and asset architectur
 2. 10C.1b implements the singleton castle with a source-derived mask for the banner and foundation.
 3. 10C.1c implements full-tile connected castles assembled offline from façade art, a rampart block, pavement and a faction crystal. The owner chose to display standalone castles by default after playtesting. The connected variants, including roof ramparts and façade endcaps, remain available in the F12 Debug Menu.
 4. 10C.1d implements the neutral grave with surrounding dirt and no vegetation.
-5. 10C.1e.1 integrates the approved grass artwork and deterministic terrain variation. Implemented and awaiting owner in-game acceptance. Grass damage and inaccessible rock artwork are also implemented and awaiting owner in-game acceptance. Sand and snow retain their existing artwork. [Grass verification](BoardArtVerification.md#10c1e1--approved-grass-artwork) · [Damage and rock review](BoardArtVerification.md#10c1--approved-grass-damage-and-rock-artwork)
+5. 10C.1e.1 integrates the approved grass artwork and deterministic terrain variation. Implemented and awaiting owner in-game acceptance. Grass damage and inaccessible rock artwork are also implemented and awaiting owner in-game acceptance. Sand retains its existing artwork. [Grass verification](BoardArtVerification.md#10c1e1--approved-grass-artwork) · [Damage and rock review](BoardArtVerification.md#10c1--approved-grass-damage-and-rock-artwork)
 6. 10C.1f implements connected forest artwork and the general F12 Debug Menu. The trees await owner visual acceptance. Mountains remain a future artwork family. [Forest verification](BoardArtVerification.md#10c1f--connected-forest-artwork)
 7. 10C.1g integrates the owner-approved river, lake and pond family, continuous water under existing bridges and water-specific ambient animation. North-neighbor reflections and animated shoreline foam are implemented and await owner visual acceptance. [Connected water review](BoardArtVerification.md#10c1g--connected-water) · [Reflection review](BoardArtVerification.md#10c1g--water-surface-reflections) · [Foam review](BoardArtVerification.md#10c1g--animated-shoreline-foam)
-8. 10C.1h covers remaining terrain, vegetation, ruins and settlements.
+8. 10C.1h implements snow ground, snowy vegetation and mountains, and converts two maps through visual sidecars. Snow artwork awaits owner visual acceptance. The bridge artwork and damage pass follows. [Winter review](BoardArtVerification.md#10c1h--snow-terrain-and-winter-battlefields)
 
 ### Environmental artwork priority
 
@@ -44,12 +44,12 @@ Prioritize current battlefield representation and gameplay visibility. Keep the 
 3. Rivers and lakes. Implemented as one artwork family, awaiting owner visual acceptance.
 4. Forests.
 5. Mountains.
-6. Snow, accents and damage.
+6. Snow, accents and shared damage · implemented, awaiting owner acceptance.
 7. Bridges and damage.
 8. Sand, accents and damage.
 9. Bushes and berry bushes.
 10. Ruins.
-11. Snow-covered mountains.
+11. Snow-covered mountains · implemented with the snow terrain update.
 13. Houses.
 14. Towns and villages.
 
