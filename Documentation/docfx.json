@@ -21,7 +21,7 @@
     ],
     "resource": [
       {
-        "files": ["assets/**/*.png", "assets/10b/*.jpg", "assets/10c/*.jpg", "assets/10c0/*.jpg", "assets/10c1g/*.gif"]
+        "files": ["assets/**/*.png", "assets/10b/*.jpg", "assets/10c/*.jpg", "assets/10c0/*.jpg", "assets/10c1g/*.gif", "assets/shoreline-rendering/*.jpg"]
       }
     ],
     "output": ".docfx/site",

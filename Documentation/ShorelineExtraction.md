@@ -1,5 +1,7 @@
 # Environment-independent shoreline extraction
 
+The owner accepted the extracted bank and its documented edge details in PR #40. The original images and experiment below record that review. See the [production representation and verification](BoardArtVerification.md#environment-independent-shorelines) for the integrated renderer.
+
 This offline experiment separates the baked grass from the illustrated bank. In the static previews, the approved production grass and snow fill the extracted area at the same tile size and coordinates as neighboring ground. The dirt, stones, channel contour and open waterbed remain recognizable. The experiment awaits owner visual review. Production water rendering still uses its existing assets.
 
 ## Review images
@@ -53,7 +55,7 @@ python scripts/art/extract-shoreline.py $env:APPROVED_ASSETS Documentation/asset
 
 The checker regenerates every image, compares decoded bytes, and verifies the committed parameter and pixel-hash manifest.
 
-## Proposed renderer integration
+## Original integration proposal
 
 1. Extend `build-water.py` to bake the retained bank RGB together with the unreplaced bed contribution in the existing color atlas. Keep its A channel byte-identical and bake the ground weight into a separate R8 atlas in the same order. Use identical padding and filtering. This representation keeps the processed edges in linear-interpolation space and avoids unstable division by a small alpha in the shader. Preserve the current terrain and water art until this change is approved.
 2. Keep `WaterLayout` topology and `WaterDepth` input unchanged. Have the presentation layer resolve a ground-family choice for each exposed side and a deterministic blend at shared corners. Use the adjacent ground family's plain base for an unambiguous side. Where grass, snow or eventual sand meet, derive weights from the same side distances and shared corner data for both adjoining wet tiles. Use a documented stable default where there is no land sample. An optional visual sidecar override could select a family where a blend or the automatic choice would look wrong. A bridge's directional water axes still govern bank connectivity.

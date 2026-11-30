@@ -129,3 +129,8 @@ jobs:
         run: |
           dotnet build CastrumTactics.csproj --no-restore -warnaserror -p:CastrumPreviewReview=true
           xvfb-run -a -s "-screen 0 1600x1100x24" "$GODOT" --path . --audio-driver Dummy --script Tests/Presentation/MapPreviewReview.gd
+      - name: Check modular shoreline rendering
+        timeout-minutes: 3
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a -s "-screen 0 1600x1100x24" "$GODOT" --path . --audio-driver Dummy --script Tests/Presentation/ShorelineReview.gd

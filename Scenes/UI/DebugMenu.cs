@@ -7,7 +7,8 @@ using Godot;
 internal static class DebugMenu
 {
     internal static Window Create(Control owner, Action<IReadOnlyDictionary<string, Variant>> applyWater,
-        Action<ForestSettings> applyForest, Action<bool> applyCastleTiling, Action<SnowSettings> applySnow)
+        Action<ForestSettings> applyForest, Action<bool> applyCastleTiling, Action<SnowSettings> applySnow,
+        Action<ShorelineSettings> applyShoreline)
     {
         const int width = 375;
         Vector2 viewport = owner.GetViewportRect().Size;
@@ -41,10 +42,15 @@ internal static class DebugMenu
         var surface = new Section(fields, "WaterSurface", "Water surface", ApplyWater);
         var reflections = new Section(fields, "Reflections", "Object reflections", ApplyWater);
         var foam = new Section(fields, "Foam", "Shoreline foam", ApplyWater);
+        var shoreline = new Section(fields, "Shoreline", "Shoreline", ApplyShoreline);
         var forest = new Section(fields, "Forests", "Forests", ApplyForest);
         var castles = new Section(fields, "Castles", "Castles", ApplyCastles);
         var snow = new Section(fields, "Snow", "Snow terrain", ApplySnow);
         AddWaterSections(surface, reflections, foam);
+        shoreline.Toggle("shoreline_enabled", "Environment-independent ground", ShorelineSettings.Defaults.Enabled);
+        shoreline.Choice("shoreline_family", "Ground family", ["Automatic", "Grass", "Snow"]);
+        shoreline.Choice("shoreline_view", "Show", ["Artwork", "Ground replacement mask", "Water coverage mask", "Ground family"]);
+        shoreline.Number("shoreline_transition_width", "Corner blend (%)", ShorelineSettings.Defaults.Transition * 100, 8, 35, 1);
         AddForestSection(forest);
         castles.Toggle("castle_tiling", "Connected castle artwork", BoardRenderer.DefaultCastleTiling);
         AddSnowSection(snow);
@@ -53,12 +59,13 @@ internal static class DebugMenu
         column.AddChild(reset);
         reset.Pressed += () =>
         {
-            foreach (var section in new[] { surface, reflections, foam, forest, castles, snow }) section.Reset(notify: false);
+            foreach (var section in new[] { surface, reflections, foam, shoreline, forest, castles, snow }) section.Reset(notify: false);
             foreach (var section in new[] { surface, reflections, foam }) MergeWater(section.Values);
             applyWater(waterValues);
             ApplyForest(forest.Values);
             ApplyCastles(castles.Values);
             ApplySnow(snow.Values);
+            ApplyShoreline(shoreline.Values);
         };
         return window;
 
@@ -80,6 +87,18 @@ internal static class DebugMenu
             values["forest_mirror"].AsBool(), values["forest_markers"].AsBool(), values["forest_boundaries"].AsBool()));
 
         void ApplyCastles(IReadOnlyDictionary<string, Variant> values) => applyCastleTiling(values["castle_tiling"].AsBool());
+
+        void ApplyShoreline(IReadOnlyDictionary<string, Variant> values)
+        {
+            ShorelineFamily? family = values["shoreline_family"].AsInt32() switch
+            {
+                1 => ShorelineFamily.Grass,
+                2 => ShorelineFamily.Snow,
+                _ => null,
+            };
+            applyShoreline(new(values["shoreline_enabled"].AsBool(), family,
+                (ShorelineView)values["shoreline_view"].AsInt32(), values["shoreline_transition_width"].AsSingle() / 100));
+        }
 
         void ApplySnow(IReadOnlyDictionary<string, Variant> values) => applySnow(new(
             values["snow_accents"].AsBool(), values["snow_mounds"].AsBool(), values["snow_mound_weight"].AsInt32(),
@@ -222,6 +241,16 @@ internal static class DebugMenu
             Row(label).AddChild(picker);
             picker.ColorChanged += color => Change(name, color);
             Store(name, initial, () => picker.Color = initial);
+        }
+
+        internal void Choice(string name, string label, string[] options)
+        {
+            var picker = new OptionButton { Name = name, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            foreach (string option in options) picker.AddItem(option);
+            picker.Select(0);
+            Row(label).AddChild(picker);
+            picker.ItemSelected += index => Change(name, (int)index);
+            Store(name, 0, () => picker.Select(0));
         }
 
         internal void Number(string name, string label, double initial, double minimum, double maximum, double step)

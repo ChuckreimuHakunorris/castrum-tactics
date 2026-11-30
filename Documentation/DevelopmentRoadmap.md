@@ -28,6 +28,8 @@ The F12 reflection opacity control supports the full 0.00–1.00 range and defau
 
 **10C.1a–10C.1d**, **10C.1e.1**, grass damage and inaccessible rocks are implemented and await owner in-game acceptance. The owner accepted **10C.1g** water, reflections and shoreline foam. **10C.1f** implements connected forests and the general F12 Debug Menu. **10C.1h** adds winter terrain and two winter battlefield presentations. Forest and winter artwork await owner visual acceptance. The remaining terrain and bridge refinement precede 10C.2 rendering optimization, 10D Android zoom and panning, 10E animation and feedback, and 10F curated battlefield beautification. [Winter review](BoardArtVerification.md#10c1h--snow-terrain-and-winter-battlefields) · [Artwork priority](VisualDevelopmentRoadmap.md#environmental-artwork-priority)
 
+Environment-independent shorelines integrate the accepted extraction and add the Frostwater Basins winter presentation. The production rendering awaits owner playtesting and visual acceptance. [Shoreline review](BoardArtVerification.md#environment-independent-shorelines)
+
 ## Planned
 
 - A basic map editor and online multiplayer remain planned. The map data format for user-created maps, backend and hosting, remote authority and restart policy, competitive eligibility, accounts and ranked features are decisions still to be made. [Open design decisions](GameDesign.md#12-open-decisions-and-questions)

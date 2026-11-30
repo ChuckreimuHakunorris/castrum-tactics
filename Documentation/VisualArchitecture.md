@@ -30,7 +30,9 @@ This example fits Great Divide. Grass, sand, snow and bridge require a playable 
 
 An explicit variant takes precedence for the other terrain families. Otherwise the 32-bit FNV-1a hash over the UTF-8 map ID followed by seed, x and y as little-endian 32-bit values chooses among compatible variants. Missing entries or files use grass or rock defaults. Version 1 still accepts compatible `surface`, `original` and `weathered`, `north-rock-edge` and `stone-accent`. Resize, restart and rotation preserve visual choices and consume no match RNG.
 
-Unknown fields, duplicate entries, invalid dimensions, out-of-range cells, and incompatible types or variants produce a warning and whole-map fallback. Tests validate the embedded descriptors across the catalog. The picker uses the same intact assets and metadata for terrain and starts.
+Version 2 accepts `"shorelineGround": "grass"`, `"snow"` or `"sand"` on a river, lake or bridge tile. The same field at map level is the default for ambiguous water boundaries. Sand uses the grass palette until approved sand base artwork is available. Existing descriptors may omit both fields. Unknown identifiers and overrides on other tile types produce the usual warning and whole-map fallback. The picker validates the same metadata and uses schematic terrain icons.
+
+Unknown fields, duplicate entries, invalid dimensions, out-of-range cells, and incompatible types or variants produce a warning and whole-map fallback. Tests validate the embedded descriptors across the catalog.
 
 ## Deterministic terrain variation
 
@@ -66,7 +68,7 @@ Both `snow-mountain` descriptor variants point to one opaque square texture. The
 
 In **Object reflections**, **Reflection opacity** ranges from 0.00 to 1.00 in steps of 0.01 and defaults to 0.80.
 
-Press **F12** on a wet or dry board in a desktop debug build. The menu opens with collapsed sections for Water surface, Object reflections, Shoreline foam, Forests, Castles and Snow terrain. Sections own their controls and default values. Collapse and close preserve the user's values and expansion state. Section reset reapplies that section, and global reset restores all shipped tuning. Settings live for the current match scene across map replacement and restart. Released builds, mobile builds and benchmark sessions keep the menu disabled.
+Press **F12** on a wet or dry board in a desktop debug build. The menu opens with collapsed sections for Water surface, Object reflections, Shoreline foam, Shoreline, Forests, Castles and Snow terrain. Sections own their controls and default values. Collapse and close preserve the user's values and expansion state. Section reset reapplies that section, and global reset restores all shipped tuning. Settings live for the current match scene across map replacement and restart. Released builds, mobile builds and benchmark sessions keep the menu disabled.
 
 **Snow terrain** controls both base and accent enablement, unaccented mound chance, overall accent chance, relative accent weights, size, displacement and horizontal mirroring. Changes recompute the current snow appearances from the same samples. **Forests** adjusts both tree families together.
 
@@ -76,13 +78,19 @@ Use this menu for future development controls for environmental rendering, artwo
 
 ## Connected water
 
-The [shoreline extraction experiment](ShorelineExtraction.md) evaluates replacing baked grass with the current ground texture while preserving water coverage. Its assets and proposal are offline review evidence.
+The renderer uses the owner-approved [shoreline extraction](ShorelineExtraction.md). The shared color atlas holds the retained bank and unreplaced bed contribution. Its original alpha still defines water coverage. A separate R8 mask provides the replacement ground weight. Grass and snow sample their plain production base at unrotated tile-local coordinates. The shader reconstructs the ground before any water effects, including during refraction. Fully replaced ground stays outside the water effects. The original atlas is loaded on demand for comparison or recovery.
+
+Water continues past the battlefield boundary for visual tiling and depth. Out-of-board neighbors do not create shores, inner corners or shallow water. An in-board bank can extend to the edge where it borders land. Bridge axes still govern connections between in-board tiles.
+
+Each board edge and vertex owns one ground sample shared by its incident water tiles. The contacting tile overrides win first and are averaged if they disagree. Then directly adjacent healthy visual terrain supplies the family. Snow, snow forest and snow mountain select snow. Grass, ordinary forest, rock, mountain and other land use grass. A vertex without incident land searches only the next surrounding ring. Edges without direct land use their two vertices. With no local evidence, the map default wins, then uniform snow if the board's land is all snowy, then grass. Opposite banks resolve independently, and corner blends are local to the exposed bank. The Debug Menu family override takes precedence everywhere for inspection.
+
+The visual layout caches both geometry and lookup across restart and map revisits. A lookup contains two RGBA8 texels per board cell. The first stores north, east, south and west snow weights. The second stores northwest, northeast, southeast and southwest. Bridge axes and water depth still use the existing topology and coverage. Neither the lookup nor family resolution reads current health or consumes gameplay randomness.
 
 `WaterLayout` resolves river and lake cells together. Cardinal edges connect when both cells expose water. For each corner, two dry cardinal edges select a joined outer bank, one dry edge selects a straight bank, and two wet edges select a small inner bank only when the intervening diagonal has no reciprocal water path. The edge of a map closes against land. Within a playable crossing, water opens at right angles to the bridge direction. The precomposed atlas covers all 47 normalized shapes, with a disjoint quadrant assembly and two replicated texels around each tile.
 
 `WaterSurface` caches one mesh and one R8 distance texture per visual layout. The distance field samples the approved bank contour at 24 texels per tile and follows adjacent cells across each body from shore to interior. Shader inputs separate atlas UVs for artwork from normalized battlefield coordinates for time-dependent effects and depth. The single Compatibility canvas pass shades the underwater bed and feathered bank. It takes no screen texture and needs no per-frame script update. One foreground layer draws cached bridge decks above water and below the grid, pieces and legal overlays. Health selects the same four bridge states.
 
-Reduced motion keeps water color, bed visibility and depth. A baked atlas preserves the bed and shoreline if the shader is unavailable. The water remains mechanically inaccessible and a bridge remains playable under the existing rules. [Atlas inputs, sheet and defaults](BoardArtVerification.md#10c1g--connected-water)
+Reduced motion keeps ground selection, water color, bed visibility and depth. When the shader is unavailable, the renderer caches tinted CPU composites by layout, topology and resolved ground weights. The original baked static atlas covers missing or invalid new resources. The water remains mechanically inaccessible and a bridge remains playable under the existing rules. [Production verification](BoardArtVerification.md#environment-independent-shorelines) · [Original atlas review and water defaults](BoardArtVerification.md#10c1g--connected-water)
 
 The board collects reflection sources from resolved pieces, isolated rock foregrounds and either family of primary tree immediately north of water. It uses the actual artwork, drawn footprint, tint mask, faction color and horizontal orientation. The water pass reads one per-board lookup with these inputs for each receiving tile. The shared atlas has 32 slots of up to 128 × 128 texels and caches neutral artwork and masks. The snowy tree adds one slot to the previous bound of 20. Oversized artwork or a full atlas produces a warning. The board updates the lookup when source data changes during snapshot publication or layout, and shader time drives the per-frame motion. Connecting trees are outside the north-neighbor model.
 

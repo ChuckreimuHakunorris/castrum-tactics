@@ -12,7 +12,7 @@ internal enum TileVariant { Original, Weathered }
 
 internal readonly record struct TileVisual(TileVariant Variant, bool NorthRockEdge, bool StoneAccent,
     string? Terrain = null, string? ArtVariant = null, string? Prop = null, bool AuthoredVariant = false,
-    TerrainAppearance? Appearance = null);
+    TerrainAppearance? Appearance = null, ShorelineFamily? ShorelineGround = null);
 
 internal sealed class BoardVisuals
 {
@@ -155,6 +155,9 @@ internal sealed class BoardVisuals
             int pool = descriptor.VisualPool ?? TerrainCatalog.DefaultPoolVersion;
             if (!TerrainCatalog.HasVisualPoolVersion(pool))
                 throw new InvalidDataException($"Unknown terrain visual pool {pool}.");
+            if (descriptor.Version == 1 && descriptor.ShorelineGround is not null)
+                throw new InvalidDataException("Shoreline ground requires visual descriptor version 2.");
+            var shoreline = ReadShoreline(descriptor.ShorelineGround);
 
             var tiles = new Dictionary<BoardPosition, TileVisual>();
             foreach (Tile? tile in descriptor.Tiles ?? throw new InvalidDataException("Expected a tiles array."))
@@ -175,7 +178,7 @@ internal sealed class BoardVisuals
             {
                 DisplayName = string.IsNullOrWhiteSpace(descriptor.DisplayName) ? null : descriptor.DisplayName.Trim(),
             };
-            if (resolveWater) visuals.Water = WaterLayout.Resolve(descriptor.Width, descriptor.Height, visuals.At);
+            if (resolveWater) visuals.Water = WaterLayout.Resolve(descriptor.Width, descriptor.Height, visuals.At, shoreline);
             return visuals;
         }
         catch (Exception error) when (error is JsonException or InvalidDataException)
@@ -188,7 +191,7 @@ internal sealed class BoardVisuals
     private static TileVisual ReadLegacy(Tile tile, TerrainType terrain, string mapId, int seed, BoardPosition position)
     {
         string surface = TerrainCatalog.DefaultType(terrain);
-        if (tile.Terrain is not null || (tile.Surface is not null && tile.Surface != surface))
+        if (tile.Terrain is not null || tile.ShorelineGround is not null || (tile.Surface is not null && tile.Surface != surface))
             throw new InvalidDataException($"Surface '{tile.Surface}' is unsupported for {position} ({surface} terrain).");
 
         var variant = tile.Variant switch
@@ -229,8 +232,20 @@ internal sealed class BoardVisuals
             throw new InvalidDataException($"Unknown variant '{variant}' for '{type}' at {position}.");
         if (tile.Prop is { } prop && !TerrainCatalog.AllowsProp(type, prop))
             throw new InvalidDataException($"Prop '{prop}' is incompatible with '{type}' at {position}.");
-        return new TileVisual(TileVariant.Original, false, false, type, variant, tile.Prop, tile.Variant is not null);
+        if (tile.ShorelineGround is not null && !WaterLayout.IsWater(type) && type != "bridge")
+            throw new InvalidDataException($"Shoreline ground requires water or a bridge at {position}.");
+        return new TileVisual(TileVariant.Original, false, false, type, variant, tile.Prop, tile.Variant is not null,
+            ShorelineGround: ReadShoreline(tile.ShorelineGround));
     }
+
+    private static ShorelineFamily? ReadShoreline(string? family) => family switch
+    {
+        null => null,
+        "grass" => ShorelineFamily.Grass,
+        "snow" => ShorelineFamily.Snow,
+        "sand" => ShorelineFamily.Sand,
+        _ => throw new InvalidDataException($"Unknown shoreline ground family '{family}'."),
+    };
 
     internal static string? ReadEmbedded(string mapId)
     {
@@ -278,6 +293,7 @@ internal sealed class BoardVisuals
         public int Seed { get; init; }
         public int? VisualPool { get; init; }
         public string? DisplayName { get; init; }
+        public string? ShorelineGround { get; init; }
         public required Tile?[]? Tiles { get; init; }
     }
 
@@ -290,5 +306,6 @@ internal sealed class BoardVisuals
         public string? Variant { get; init; }
         public string? Transition { get; init; }
         public string? Prop { get; init; }
+        public string? ShorelineGround { get; init; }
     }
 }

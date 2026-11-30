@@ -147,7 +147,7 @@ public partial class Main : Control
             inputEvent is not InputEventKey { Keycode: Key.F12, Pressed: true, Echo: false } || _board is null) return;
 
         _debugMenu ??= DebugMenu.Create(this, _board.SetWaterTuning, _board.SetForestTuning, _board.SetCastleTiling,
-            _board.SetSnowTuning);
+            _board.SetSnowTuning, _board.SetShorelineTuning);
         _debugMenu.Show();
         _debugMenu.GrabFocus();
         GetViewport().SetInputAsHandled();
@@ -286,15 +286,17 @@ public partial class Main : Control
         _background.MotionEnabled = _ambientMotionAvailable && !preferences.ReduceMotion;
     }
 
-    private readonly Dictionary<PredefinedMap, (string? Source, BoardVisuals Visuals)> _forestVisuals = [];
+    private readonly Dictionary<PredefinedMap, (string? Source, BoardVisuals Visuals)> _connectedVisuals = [];
 
     private BoardVisuals LoadVisuals(PredefinedMap map)
     {
         string? source = ReadVisualDescriptor(map);
-        if (_forestVisuals.TryGetValue(map, out var previous) && previous.Source == source) return previous.Visuals;
+        if (_connectedVisuals.TryGetValue(map, out var previous) && previous.Source == source) return previous.Visuals;
+        long started = _benchmark is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         var visuals = BoardVisuals.Resolve(map, source, message => GD.PushWarning(message));
-        if (visuals.Forest is not null) _forestVisuals[map] = (source, visuals);
-        else _forestVisuals.Remove(map);
+        if (visuals.Water is not null) _benchmark?.MarkSetup("wet-visual-layout", started);
+        if (visuals.Forest is not null || visuals.Water is not null) _connectedVisuals[map] = (source, visuals);
+        else _connectedVisuals.Remove(map);
         return visuals;
     }
 

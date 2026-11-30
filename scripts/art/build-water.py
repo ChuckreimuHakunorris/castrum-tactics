@@ -2,6 +2,8 @@
 
 import argparse
 import hashlib
+import importlib.util
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -31,6 +33,8 @@ def source_art(path):
     result = {}
     for name, (size, digest) in SOURCES.items():
         file = path / name
+        if name == "waterbed_base.png" and not file.exists():
+            file = path / ".png"
         if hashlib.sha256(file.read_bytes()).hexdigest() != digest:
             raise ValueError(f"{name}: source checksum changed")
         with Image.open(file) as image:
@@ -206,6 +210,41 @@ def build(approved):
     return assets, bed, edge, patches, keys
 
 
+def add_modular_atlases(approved, assets):
+    # Reuse the accepted extraction, including its exact bank and mask quantization.
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location("shoreline_extraction", Path(__file__).with_name("extract-shoreline.py"))
+    extraction = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(extraction)
+    retained, replacement = dict(approved), dict(approved)
+    for name in extraction.LIMITS:
+        _, _, retained[name], replacement[name] = extraction.extract(name, approved[name])
+    original = assets["water-atlas.png"]
+    bed, masks, banks, baselines, mask_atlas, _ = extraction.tiles_from_sources(
+        approved, retained, replacement, original, assets["water-static.png"])
+    atlas = np.array(original)
+    color_tiles = {}
+    for index, (key, mask) in enumerate(masks.items()):
+        x, y = index % COLS * STRIDE, index // COLS * STRIDE
+        slot = atlas[y:y+STRIDE, x:x+STRIDE]
+        core = slot[PAD:PAD+SIZE, PAD:PAD+SIZE, :3]
+        bank = banks[key]
+        weight = mask[..., None] / 255
+        rgb = bank[..., :3] + bed * (1 - bank[..., 3:] / 255) * (1 - weight)
+        changed = np.where(weight > 0, extraction.byte(rgb), core)
+        slot[..., :3] = np.pad(changed, ((PAD, PAD), (PAD, PAD), (0, 0)), mode="edge")
+        color_tiles[key] = slot[PAD:PAD+SIZE, PAD:PAD+SIZE].copy()
+    if not np.array_equal(atlas[..., 3], np.asarray(original)[..., 3]):
+        raise ValueError("Modular atlas changed the padded coverage channel")
+    verify_joins(color_tiles)
+    extraction.verify_filtering(Image.fromarray(atlas), list(color_tiles.values()))
+    extraction.verify_filtering(mask_atlas, list(masks.values()))
+    grounds = extraction.read_ground()
+    extraction.verify_composites(bed, banks, masks, baselines, grounds)
+    assets["water-shore-color.png"] = Image.fromarray(atlas)
+    assets["water-shore-weight.png"] = mask_atlas
+
+
 def sheets(approved, assets, bed, edge, patches, keys):
     REVIEW.mkdir(parents=True, exist_ok=True)
     panel = Image.new("RGB", (4 * 184, 390), "#303c46")
@@ -247,6 +286,7 @@ def main():
     assets, bed, edge, patches, keys = build(approved)
     if args.previews:
         sheets(approved, assets, bed, edge, patches, keys)
+    add_modular_atlases(approved, assets)
     OUTPUT.mkdir(parents=True, exist_ok=True)
     for name, result in assets.items():
         path = OUTPUT / name
@@ -257,7 +297,7 @@ def main():
             settings = path.with_suffix(".png.import").read_text().splitlines()
             if "compress/mode=0" not in settings or "mipmaps/generate=false" not in settings:
                 raise ValueError(f"{path}: expected lossless import, mipmaps off")
-            if name == "water-atlas.png" and "process/fix_alpha_border=false" not in settings:
+            if name in ("water-atlas.png", "water-shore-color.png") and "process/fix_alpha_border=false" not in settings:
                 raise ValueError("The mask alpha channel must leave RGB riverbed texels untouched")
         else:
             result.save(path, optimize=True)

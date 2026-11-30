@@ -15,7 +15,7 @@ internal sealed record RenderBenchmarkOptions
     internal static readonly string[] Scenarios =
         ["small", "large", "castles", "damage", "damage-extreme", "targets", "turns", "lifecycle", "monster", "extended"];
     internal static readonly string[] WaterScenarios =
-        ["water-dry", "water-river", "water-lake", "water-corners", "water-heavy"];
+        ["water-dry", "water-river", "water-lake", "water-corners", "water-heavy", "water-mixed-shoreline", "water-snow-shoreline"];
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -44,6 +44,7 @@ internal sealed record RenderBenchmarkOptions
     public string? WaterEffects { get; init; }
     public bool? Reflections { get; init; }
     public bool? ShoreFoam { get; init; }
+    public bool? ModularShoreline { get; init; }
     public string? ForestRendering { get; init; }
 
     internal bool AnimateAmbient => AmbientMotion ?? !ReduceMotion;

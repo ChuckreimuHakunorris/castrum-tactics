@@ -3,6 +3,14 @@ render_mode unshaded;
 
 uniform sampler2D shore_distance : filter_linear, repeat_disable;
 uniform vec2 board_size = vec2(1.0);
+uniform bool modular_shoreline = false;
+uniform sampler2D ground_weight : filter_linear, repeat_disable;
+uniform sampler2D shoreline_grass : filter_linear, repeat_disable;
+uniform sampler2D shoreline_snow : filter_linear, repeat_disable;
+uniform sampler2D shoreline_tiles : filter_nearest, repeat_disable;
+uniform int shoreline_override = -1;
+uniform int shoreline_view = 0;
+uniform float shoreline_transition = 0.23;
 uniform vec4 shallow_color : source_color = vec4(0.07, 0.76, 0.94, 1.0);
 uniform vec4 deep_color : source_color = vec4(0.05490196, 0.24705882, 0.46274510, 1.0);
 uniform float min_opacity = 0.57;
@@ -45,6 +53,43 @@ varying vec2 field_uv;
 void vertex() {
     // Vertex colors carry map coordinates independently of the atlas tile and viewport.
     field_uv = COLOR.rg;
+}
+
+float shoreline_snow_weight(ivec2 tile, vec2 local) {
+    if (shoreline_override >= 0) {
+        return float(shoreline_override) / 255.0;
+    }
+    ivec2 lookup = ivec2(tile.x * 2, tile.y);
+    vec4 sides = texelFetch(shoreline_tiles, lookup, 0);
+    vec4 corners = texelFetch(shoreline_tiles, lookup + ivec2(1, 0), 0);
+    if (all(equal(sides, vec4(sides.r))) && all(equal(corners, vec4(sides.r)))) {
+        return sides.r;
+    }
+    bool left = local.x < 0.5;
+    bool top = local.y < 0.5;
+    vec2 edge = min(local, 1.0 - local);
+    vec2 nearby = vec2(1.0) - smoothstep(vec2(0.04), vec2(shoreline_transition), edge);
+    float corner = top ? (left ? corners.r : corners.g) : (left ? corners.a : corners.b);
+    float side_x = left ? sides.a : sides.g;
+    float side_y = top ? sides.r : sides.b;
+    vec2 interior = smoothstep(vec2(0.23), vec2(0.40), edge);
+    float nearest = mix(side_y, side_x, smoothstep(-0.08, 0.08, edge.y - edge.x));
+    float middle = mix(nearest, dot(sides, vec4(0.25)), interior.x * interior.y);
+    return mix(mix(middle, side_x, nearby.x), mix(side_y, corner, nearby.x), nearby.y);
+}
+
+vec3 reconstruct_shore(vec3 retained, float replacement, ivec2 tile, vec2 local) {
+    if (replacement <= 0.0) {
+        return retained;
+    }
+    float snow = shoreline_snow_weight(tile, local);
+    if (snow <= 0.0) {
+        return retained + texture(shoreline_grass, local).rgb * replacement;
+    }
+    if (snow >= 1.0) {
+        return retained + texture(shoreline_snow, local).rgb * replacement;
+    }
+    return retained + mix(texture(shoreline_grass, local).rgb, texture(shoreline_snow, local).rgb, snow) * replacement;
 }
 
 vec3 add_object_reflection(vec3 surface, vec3 tint, vec2 p, vec2 local, float time) {
@@ -116,17 +161,28 @@ vec3 add_shore_foam(vec3 surface, float boundary_delta, float bank_alpha, vec2 p
 
 void fragment() {
     vec4 artwork = texture(TEXTURE, UV);
+    vec2 atlas_size = vec2(textureSize(TEXTURE, 0));
+    vec2 local = clamp(mod(UV * atlas_size - 2.0, 132.0) / 128.0, vec2(0.0), vec2(1.0));
+    vec2 p = field_uv * board_size;
+    ivec2 tile = ivec2(clamp(floor(p - local + 0.5), vec2(0.0), board_size - 1.0));
+    float replacement = modular_shoreline ? texture(ground_weight, UV).r : 0.0;
+    artwork.rgb = reconstruct_shore(artwork.rgb, replacement, tile, local);
     vec3 result = artwork.rgb;
-    if (water_enabled) {
-        vec2 p = field_uv * board_size;
+    if (shoreline_view == 1) {
+        result = vec3(replacement);
+    } else if (shoreline_view == 2) {
+        result = mix(vec3(0.02, 0.09, 0.24), vec3(0.55, 0.94, 1.0), artwork.a);
+    } else if (shoreline_view == 3) {
+        float snow = replacement > 0.0 ? shoreline_snow_weight(tile, local) : 0.0;
+        vec3 family = mix(vec3(0.27, 0.89, 0.16), vec3(0.72, 0.55, 1.0), snow);
+        result = mix(vec3(0.04, 0.08, 0.14), family, replacement);
+    } else if (water_enabled && replacement < 1.0) {
         float time = animation_enabled ? TIME : 0.0;
         float depth = 1.0 - exp(-texture(shore_distance, field_uv).r * depth_falloff);
         float lap = lapping_amplitude * sin(dot(p, vec2(3.2, -2.5)) + time * lapping_speed);
         // Only the soft portion of the approved alpha contour can be wetted.
         float water = 1.0 - smoothstep(0.11 + lap, 0.11 + wet_bank_width + lap, artwork.a);
         vec3 sediment = artwork.rgb;
-        vec2 atlas_size = vec2(textureSize(TEXTURE, 0));
-        vec2 local = mod(UV * atlas_size - 2.0, 132.0) / 128.0;
         if (refraction_intensity > 0.0 && artwork.a < 0.06) {
             vec2 edge = min(local, 1.0 - local);
             float taper = smoothstep(0.0, 0.10, min(edge.x, edge.y));
@@ -134,6 +190,11 @@ void fragment() {
             vec2 delta = wave * (128.0 / atlas_size) * refraction_intensity
                 * taper * (1.0 - 0.45 * depth);
             vec4 shifted = texture(TEXTURE, UV + delta);
+            if (modular_shoreline) {
+                float shifted_weight = texture(ground_weight, UV + delta).r;
+                shifted.rgb = reconstruct_shore(shifted.rgb, shifted_weight, tile,
+                    clamp(local + delta * atlas_size / 128.0, vec2(0.0), vec2(1.0)));
+            }
             sediment = mix(sediment, shifted.rgb, 1.0 - smoothstep(0.0, 0.08, shifted.a));
         }
         vec2 phase = p * ripple_scale;
