@@ -118,6 +118,39 @@ The request is a single JSON object. `schemaVersion` defaults to 1. A request ca
 
 The three motion overrides are optional and take precedence over `reduceMotion` independently. Opposing targets default to on. The knobs affect the benchmark only. Normal pacing keeps current engine settings. Uncapped pacing requests a zero FPS cap and disabled V-Sync, and the results include the operating values as reported by Godot. A compositor, driver or Android surface may still pace presentation. Match window size, viewport, refresh and recorded engine settings before interpreting an uncapped result.
 
+## Modular shoreline comparisons
+
+Run the same Windows debug export twice with `modularShoreline` set to `false` and `true`. The first uses the original baked-grass atlas and disables modular sampling. This holds the board, animation defaults and present-day executable constant. Keep the window and presentation options matched and repeat both passes with `pacing` set to `normal` and `uncapped`.
+
+Use `water-dry`, `water-river`, `water-lake`, `water-corners`, `water-heavy`, `water-snow-shoreline`, `water-mixed-shoreline`, and `reflections-mixed`. The shoreline fixture cases include both bridge axes. `water-heavy` now uses the winter presentation of Twin Basins, with its original topology. Use `reflections-updates` for scripted board and sprite synchronization through piece changes. `setupTimings` records wet descriptor/visual layout creation, synthetic fixture layout creation, and water mesh/depth/lookup binding. Cached map revisits can include only the binding step. [Shoreline implementation and visual review](BoardArtVerification.md#environment-independent-shorelines)
+
+### Native Windows shoreline results
+
+The Windows x64 debug export used the production integration source based on `5860132d8b2faaf41f875874d13b112f8368791f`. It reported Windows 10 build 19045, Godot 4.7.2 .NET, OpenGL Compatibility and an NVIDIA GeForce GTX 1060 3 GB. Each variant ran twice per case with 1.5 seconds of warm-up and three measured seconds, seed 42, ordinary presentation and no detailed GPU or CPU search diagnostics. The 900 × 650 client reported a 553 × 400 logical viewport and a 1465 × 1057 render texture. The actual framebuffer workload remains unresolved. Normal pacing used 59.973 Hz V-Sync. Uncapped disabled V-Sync and kept the engine cap at zero.
+
+Each cell below gives P95 / P99 frame interval in milliseconds, taking the median of the two runs for each statistic. Draws and nodes are identical between renderer variants in each case. All wet cases averaged 59.97 FPS under normal pacing.
+
+| Case | Normal original | Normal modular | Uncapped original | Uncapped modular | Draws / nodes |
+| --- | --- | --- | --- | --- | --- |
+| Dry control | 16.83 / 16.89 | 16.83 / 16.90 | 0.83 / 0.98 | 0.81 / 0.95 | 57 / 186 |
+| Great Divide river | 16.79 / 16.85 | 16.81 / 16.92 | 1.37 / 1.59 | 1.28 / 1.44 | 187 / 193 |
+| Blockhouse lake | 16.80 / 16.86 | 16.83 / 16.92 | 0.86 / 1.01 | 0.85 / 0.98 | 77 / 193 |
+| Island Keep corners | 16.78 / 16.83 | 16.84 / 17.08 | 1.05 / 1.22 | 1.04 / 1.18 | 117 / 193 |
+| Frostwater Basins | 16.79 / 16.86 | 16.79 / 16.86 | 1.02 / 1.20 | 1.06 / 1.21 | 119 / 195 |
+| Snow bridges | 16.80 / 16.93 | 16.77 / 16.87 | 0.71 / 0.85 | 0.73 / 0.86 | 38 / 189 |
+| Mixed bridges | 16.82 / 16.97 | 16.81 / 16.89 | 0.79 / 0.95 | 0.74 / 0.87 | 49 / 189 |
+| Mixed reflections | 16.79 / 16.85 | 16.77 / 16.87 | 1.18 / 1.38 | 1.22 / 1.37 | 155 / 194 |
+
+Uncapped Frostwater Basins averaged about 1,260 FPS in original mode and 1,178 FPS in modular mode. Other cases moved in both directions, including the dry control. The short runs include CPU and scheduling effects and cannot isolate shader execution. The uncapped frame sampler also grows its buffer and accounts for hundreds of KiB of measured allocations. Paced modular wet cases recorded zero managed allocation deltas during stationary sampling and no board synchronization events.
+
+Native Godot reported the mask as R8, 836,352 bytes without mipmaps. The Great Divide lookup reported RGBA8 and 1,152 bytes, or eight bytes per board cell. The engine's process-wide texture estimate for the paced modular cases ranged from 12.92 MiB at Great Divide to 19.30 MiB at the mixed bridges after earlier cases had run. Original mode in the same executable lazily loaded the original atlas while retaining the new resources, adding about 4.25 MiB to that process counter. Driver allocation and physical GPU memory are outside the precision of those counters.
+
+First wet setup included shader and texture loads and took 76.03 ms for the paced modular Great Divide case. Later first-time catalog layouts took 0.32–0.60 ms to resolve their visuals. Cached mesh, depth and lookup rebinding took 0.03–0.05 ms on the second play of those maps. The two mixed-bridge fixture builds took 0.27–0.28 ms and about 1.76–2.12 ms for water geometry, depth and lookup. The cached map and fallback regressions verify that the layout is not rebuilt in each rendered frame.
+
+Two uncapped `reflections-updates` runs per path recorded 18 scripted synchronization events each. Median board synchronization was 0.887 ms with original shores and 0.906 ms with modular shores. Median sprite synchronization was 0.203 and 0.210 ms respectively. Frame P95/P99 was 1.55/1.79 ms and 1.61/1.84 ms. Both paths recorded 270 median draws and 188 nodes. Allocation totals of about 1.48 MB and 1.19 MB include the growing sampler buffer and scripted piece updates.
+
+The archived `fccc05eeb8a714239236b687025048e6fb431d98` debug export uses the same original water surface code and shader as the integration base. It ran the dry, river, lake and corner cases under matched pacing. Prior uncapped P95/P99 was 0.78/0.89 ms for dry ground, 1.29/1.46 ms for Great Divide, 0.89/1.03 ms for Blockhouse, and 1.02/1.16 ms for Island Keep. The dry texture counter matched exactly. The paced texture estimates in the modular build were about 2.06–2.13 MiB higher in the comparable wet cases. These process totals include other cached art and cannot isolate the mask. Raw results for all 84 runs are retained in the local shoreline-rendering benchmark folder. Physical Android rendering cost remains unmeasured.
+
 ## Connected water comparisons
 
 Water review uses opt-in cases with the same version 2 runner. Its original scenarios, default case lists and raw historical results retain their existing definitions. Add `cases` and `waterEffects` to the request for a controlled comparison.

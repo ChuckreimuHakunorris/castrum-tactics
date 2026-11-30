@@ -55,6 +55,8 @@ All 50 new layouts have one eight-connected ground region, including when every 
 
 The domain project embeds the JSON files in its assembly. Godot loads the same library from .NET on Windows and Android, including exported builds. The export has no loose map-path dependency.
 
+Frostwater Basins is the winter presentation of Twin Basins (`twin-basins`, visual seed `103`). The canonical layout, starts, terrain accessibility, and water positions remain the same. Its version 2 sidecar applies snow, snowy forest and mountain artwork and uses automatic shoreline selection. Optional `shorelineGround` overrides live in the [visual sidecar](VisualArchitecture.md#sidecar-format). The catalog below retains the original map name.
+
 ## Reproduce a match
 
 Use `godot --path . -- --mode local --ruleset classic --map demonstration` with Godot .NET to replay the README walkthrough. In the editor, set **Mode** to **Local Multiplayer**, **Rules** to **Classic**, and **Map Id Override** to a catalog ID. Knight Support is the application default and drafts castles. Leave the map override blank for random startup. The game logs the selected ID and board size. The match header shows the battlefield name and dimensions on Windows and Android.

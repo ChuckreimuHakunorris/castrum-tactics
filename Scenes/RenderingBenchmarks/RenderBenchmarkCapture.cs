@@ -16,6 +16,7 @@ internal sealed class RenderBenchmarkCapture(int capacity)
     internal List<RenderFrame> Frames { get; } = new(capacity);
     internal List<double> StartupIntervalsMs { get; } = new(24);
     internal List<RenderEvent> Events { get; } = [];
+    internal List<(string Name, double DurationMs)> SetupTimings { get; } = [];
     internal List<RenderCounters> Trends { get; } = [];
     private readonly ConcurrentQueue<CpuWork> _cpu = new();
     internal long Start { get; set; }

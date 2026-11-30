@@ -41,6 +41,7 @@ public partial class Main
         if (request is null) return false;
         _benchmark = new RenderBenchmarkRunner(this, request);
         _board.BenchmarkSpriteSync = started => _benchmark.Mark("sprite-sync", started);
+        _board.BenchmarkWaterSetup = started => _benchmark.MarkSetup("water-mesh-depth-lookup", started);
         AddChild(_benchmark);
         return true;
     }
@@ -57,6 +58,7 @@ public partial class Main
         _board.ApplyPreferences(new PresentationPreferences(options.ShowOpponent, !options.AnimateLegal));
         _board.SetReflectionRendering(options.Reflections ?? true);
         _board.SetFoamRendering(options.ShoreFoam ?? true);
+        _board.SetShorelineTuning(ShorelineSettings.Defaults with { Enabled = options.ModularShoreline ?? true });
         _board.SetForestTuning(ForestSettings.Defaults with
         {
             Enabled = options.ForestRendering != "legacy",
@@ -114,6 +116,13 @@ public partial class Main
         {
             _benchmarkSynthetic = true;
             SetReflectionFixture(scenario, 0, true);
+            return;
+        }
+
+        if (scenario is "water-mixed-shoreline" or "water-snow-shoreline")
+        {
+            _benchmarkSynthetic = true;
+            LoadShorelineFixture(scenario == "water-mixed-shoreline" ? "mixed-bridge" : "snow-bridges", -1);
             return;
         }
 
@@ -231,6 +240,23 @@ public partial class Main
     private void LoadSnowReview(string scenario)
     {
         if (OS.IsDebugBuild()) SetSnowFixture(scenario);
+    }
+
+    private void LoadShorelineReview(string scenario, int authored)
+    {
+        if (OS.IsDebugBuild()) LoadShorelineFixture(scenario, authored);
+    }
+
+    private void LoadShorelineFixture(string scenario, int authored)
+    {
+        ShorelineFamily? family = authored < 0 ? null : (ShorelineFamily)authored;
+        long started = _benchmark is null ? 0 : Stopwatch.GetTimestamp();
+        var (state, visuals) = ShorelineReviewFixtures.Create(scenario, family);
+        _benchmark?.MarkSetup("shoreline-fixture-layout", started);
+        _board.SetVisuals(visuals);
+        PublishForestFixture(state);
+        _activeMap.Text = "Shoreline review";
+        _phase.Text = "Main";
     }
 
     private void PlaySnowReview(int turns)

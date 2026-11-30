@@ -45,6 +45,12 @@ internal sealed partial class RenderBenchmarkRunner(Main game, RenderBenchmarkRe
 
     internal void Mark(string name, long start, string? detail = null) => _capture?.Mark(name, start, detail);
 
+    internal void MarkSetup(string name, long start)
+    {
+        if (_capture is { Start: 0 } capture)
+            capture.SetupTimings.Add((name, Stopwatch.GetElapsedTime(start).TotalMilliseconds));
+    }
+
     public override void _Ready()
     {
         try
@@ -154,7 +160,7 @@ internal sealed partial class RenderBenchmarkRunner(Main game, RenderBenchmarkRe
         _step = 0;
         _nextAction = 0.20;
         _synthetic = RenderBenchmarkFixtures.IsSynthetic(Scenario) || RenderBenchmarkFixtures.ReflectionScenarios.Contains(Scenario) ||
-            ForestReviewFixtures.Scenarios.Contains(Scenario);
+            ForestReviewFixtures.Scenarios.Contains(Scenario) || Scenario is "water-mixed-shoreline" or "water-snow-shoreline";
         int nominalRate = Options.Pacing == "uncapped" ? 360 : 90;
         _capture = new RenderBenchmarkCapture(Math.Min(MaximumSamples, (int)(Options.MeasureSeconds!.Value * nominalRate) + 1));
         long started = Stopwatch.GetTimestamp();
@@ -213,6 +219,7 @@ internal sealed partial class RenderBenchmarkRunner(Main game, RenderBenchmarkRe
             status = "complete",
             display = _display,
             setupMs = _setupMs,
+            setupTimings = capture.SetupTimings.Select(timing => new { timing.Name, timing.DurationMs }),
             startBoard = _startBoard,
             endBoard = game.BenchmarkBoardDigest(),
             configuration = Options,

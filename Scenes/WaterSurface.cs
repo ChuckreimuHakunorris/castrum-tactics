@@ -18,12 +18,15 @@ internal sealed class WaterSurface
     internal const string ShaderPath = "res://Shaders/connected_water.gdshader";
 
     private const string Directory = TerrainCatalog.AssetDirectory + "Water/";
-    private const int Size = 128, Stride = 132, Columns = 8, Rows = 6, Padding = 2;
-    private static readonly Vector2 AtlasSize = new(Columns * Stride, Rows * Stride);
+    internal const int Size = 128;
+    private const int Stride = 132, Columns = 8, Rows = 6, Padding = 2;
+    internal static readonly Vector2 AtlasSize = new(Columns * Stride, Rows * Stride);
     private static readonly Vector2[] Corners = [Vector2.Zero, Vector2.Right, Vector2.One, Vector2.Down];
     private static readonly int[] Indices = [0, 1, 2, 0, 2, 3];
     private static readonly ConditionalWeakTable<WaterLayout, Geometry> Cache = new();
-    private static Texture2D? _atlas;
+    private static readonly ConditionalWeakTable<WaterLayout, StaticLayout> StaticCache = new();
+    private static ShorelineArt? _art;
+    private static Texture2D? _legacy;
     private static Texture2D? _fallback;
     private static Shader? _shader;
     private static bool _resourcesChecked;
@@ -37,6 +40,8 @@ internal sealed class WaterSurface
     private bool _motion = true;
     private IReadOnlyDictionary<string, Variant>? _tuning;
     private WaterReflections? _reflections;
+    private ShorelineSettings _shoreline = ShorelineSettings.Defaults;
+    private bool Modular => _shoreline.Enabled && _art is not null;
 
     internal int ReflectionCount => _reflections?.Count ?? 0;
 
@@ -52,14 +57,22 @@ internal sealed class WaterSurface
         _canvas.Show();
         if (ReferenceEquals(layout, _layout)) return;
         _layout = layout;
-        _geometry = _shader is not null && _atlas is not null ? Cache.GetValue(layout, BuildGeometry) : null;
+        _geometry = _shader is not null && DepthAtlas() is not null ? Cache.GetValue(layout, BuildGeometry) : null;
         if (_geometry is { } geometry)
         {
             _material.Shader = _shader;
             _material.SetShaderParameter("has_reflection_sources", false);
             _material.SetShaderParameter("shore_distance", geometry.Depth);
             _material.SetShaderParameter("board_size", new Vector2(layout.Width, layout.Height));
+            _material.SetShaderParameter("shoreline_tiles", geometry.Shoreline);
+            if (_art is { } art)
+            {
+                _material.SetShaderParameter("ground_weight", art.Mask);
+                _material.SetShaderParameter("shoreline_grass", art.Grass);
+                _material.SetShaderParameter("shoreline_snow", art.Snow);
+            }
         }
+        ApplyMode();
         _canvas.QueueRedraw();
     }
 
@@ -87,9 +100,29 @@ internal sealed class WaterSurface
     {
         _mode = mode;
         _motion = motion;
-        _canvas.Material = mode != WaterMode.Fallback && _geometry is not null ? _material : null;
+        ApplyMode();
         ApplyShaderParameters();
         _canvas.QueueRedraw();
+    }
+
+    internal void SetShoreline(ShorelineSettings settings)
+    {
+        if (_shoreline == settings) return;
+        _shoreline = settings;
+        ApplyMode();
+        ApplyShaderParameters();
+        _canvas.QueueRedraw();
+    }
+
+    private void ApplyMode()
+    {
+        _canvas.Material = _mode != WaterMode.Fallback && _geometry is not null && ActiveAtlas() is not null ? _material : null;
+        if (_geometry is null) return;
+        _material.SetShaderParameter("modular_shoreline", Modular);
+        _material.SetShaderParameter("shoreline_override", _shoreline.Family is { } family
+            ? (int)ShorelineLayout.PaletteWeight(family) : -1);
+        _material.SetShaderParameter("shoreline_view", (int)_shoreline.View);
+        _material.SetShaderParameter("shoreline_transition", _shoreline.Transition);
     }
 
     internal void SetTuning(IReadOnlyDictionary<string, Variant> values)
@@ -138,20 +171,35 @@ internal sealed class WaterSurface
     {
         if (_layout is not { } layout || !_bounds.HasArea()) return;
         Vector2 pitch = _bounds.Size / new Vector2(layout.Width, layout.Height);
-        if (_geometry is { } geometry && _mode != WaterMode.Fallback)
+        if (_geometry is { } geometry && _canvas.Material is not null && ActiveAtlas() is { } atlas)
         {
             var transform = new Transform2D(new Vector2(pitch.X, 0), new Vector2(0, pitch.Y), _bounds.Position);
-            _canvas.DrawMesh(geometry.Mesh, _atlas, transform);
+            _canvas.DrawMesh(geometry.Mesh, atlas, transform);
             return;
         }
-        _fallback ??= GD.Load<Texture2D>(Directory + "water-static.png");
+        _fallback ??= LoadTexture("water-static.png");
+        Texture2D?[,]? composite = null;
+        if (Modular)
+        {
+            var cached = StaticCache.GetOrCreateValue(layout);
+            if (!cached.Attempted || cached.Family != _shoreline.Family || cached.Transition != _shoreline.Transition)
+            {
+                cached.Tiles = _art!.ComposeStatic(layout, _shoreline, _fallback);
+                cached.Attempted = true;
+                cached.Family = _shoreline.Family;
+                cached.Transition = _shoreline.Transition;
+            }
+            composite = cached.Tiles;
+        }
         for (int y = 0; y < layout.Height; y++)
         {
             for (int x = 0; x < layout.Width; x++)
             {
                 if (layout.At(new(x, y)) is not { } tile) continue;
                 var rect = new Rect2(_bounds.Position + new Vector2(x, y) * pitch, pitch);
-                if (_fallback is { } fallback)
+                if (composite?[y, x] is { } texture)
+                    _canvas.DrawTextureRect(texture, rect, false);
+                else if (_fallback is { } fallback)
                     _canvas.DrawTextureRectRegion(fallback, rect, new Rect2(SourceOrigin(tile.Shape), new Vector2(Size, Size)));
                 else
                     _canvas.DrawRect(rect, new Color("#54b7c4"));
@@ -163,11 +211,21 @@ internal sealed class WaterSurface
     {
         if (_resourcesChecked) return;
         _resourcesChecked = true;
-        _atlas = GD.Load<Texture2D>(Directory + "water-atlas.png");
-        var shader = GD.Load<Shader>(ShaderPath);
-        if (shader is not null && shader.GetShaderUniformList().Count > 0)
+        _art = ShorelineArt.Load();
+        if (ResourceLoader.Exists(ShaderPath) && GD.Load<Shader>(ShaderPath) is { } shader && shader.GetShaderUniformList().Count > 0)
             _shader = shader;
     }
+
+    internal static Texture2D? LoadTexture(string name)
+    {
+        string path = Directory + name;
+        return ResourceLoader.Exists(path) && GD.Load<Texture2D>(path) is { } texture && texture.GetSize() == AtlasSize
+            ? texture : null;
+    }
+
+    private static Texture2D? DepthAtlas() => _art?.Color ?? (_legacy ??= LoadTexture("water-atlas.png"));
+
+    private Texture2D? ActiveAtlas() => Modular ? _art!.Color : _legacy ??= LoadTexture("water-atlas.png");
 
     private static Geometry BuildGeometry(WaterLayout layout)
     {
@@ -195,12 +253,12 @@ internal sealed class WaterSurface
                 }
             }
         }
-        return new Geometry(triangles.Commit(), ImageTexture.CreateFromImage(image));
+        return new Geometry(triangles.Commit(), ImageTexture.CreateFromImage(image), ShorelineArt.BuildLookup(layout));
     }
 
     private static bool[,,] ReadBankSamples()
     {
-        using var image = _atlas!.GetImage();
+        using var image = DepthAtlas()!.GetImage();
         var samples = new bool[WaterShape.Atlas.Count, WaterDepth.Samples, WaterDepth.Samples];
         foreach (var shape in WaterShape.Atlas)
         {
@@ -214,8 +272,16 @@ internal sealed class WaterSurface
         static int Sample(int coordinate) => Size * (2 * coordinate + 1) / (2 * WaterDepth.Samples);
     }
 
-    private static Vector2 SourceOrigin(WaterShape shape) =>
+    internal static Vector2 SourceOrigin(WaterShape shape) =>
         new(shape.AtlasIndex % Columns * Stride + Padding, shape.AtlasIndex / Columns * Stride + Padding);
 
-    private sealed record Geometry(ArrayMesh Mesh, Texture2D Depth);
+    private sealed record Geometry(ArrayMesh Mesh, Texture2D Depth, Texture2D Shoreline);
+
+    private sealed class StaticLayout
+    {
+        internal bool Attempted;
+        internal ShorelineFamily? Family;
+        internal float Transition;
+        internal Texture2D?[,]? Tiles;
+    }
 }

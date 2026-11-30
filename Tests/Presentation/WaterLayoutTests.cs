@@ -114,7 +114,8 @@ public sealed class WaterLayoutTests
                     Assert.True(inaccessible);
                     water++;
                 }
-                else Assert.Equal(before.At(p), after.At(p));
+                else if (id != "twin-basins") Assert.Equal(before.At(p), after.At(p));
+                else Assert.Equal(inaccessible ? x == 8 ? "snow-forest" : "snow-mountain" : "snow", after.At(p).Terrain);
             }
         }
         Assert.Equal(digest, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(grid.ToString()))));

@@ -102,13 +102,13 @@ def extract(name, image):
     return Image.fromarray(byte(255 * mask)), preview, retained, replacement
 
 
-def tiles_from_sources(original, retained, replacement):
+def tiles_from_sources(original, retained, replacement, original_atlas=None, static_atlas=None):
     bed, _, original_parts, original_profile = water.components(original)
     _, _, retained_parts, retained_profile = water.components(retained)
     _, _, mask_parts, mask_profile = water.components(replacement)
     keys = list(water.configurations())
-    base = np.asarray(Image.open(BOARD / "Water/water-atlas.png").convert("RGBA"))
-    static = np.asarray(Image.open(BOARD / "Water/water-static.png").convert("RGB"))
+    base = np.asarray(original_atlas if original_atlas is not None else Image.open(BOARD / "Water/water-atlas.png").convert("RGBA"))
+    static = np.asarray(static_atlas if static_atlas is not None else Image.open(BOARD / "Water/water-static.png").convert("RGB"))
     if len(keys) != 47 or base.shape != (6 * STRIDE, COLS * STRIDE, 4):
         raise ValueError("Unexpected production atlas layout")
     mask_atlas = np.zeros(base.shape[:2], dtype=np.uint8)

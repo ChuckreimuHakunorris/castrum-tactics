@@ -35,8 +35,10 @@ public partial class BoardRenderer : Control
     private ForestPieceOverlay? _forestPieceOverlay;
     private ForestSettings _forestSettings = ForestSettings.Defaults;
     private SnowSettings _snowSettings = SnowSettings.Defaults;
+    private ShorelineSettings _shorelineSettings = ShorelineSettings.Defaults;
     private bool _castleTiling = DefaultCastleTiling;
     private WaterMode _waterMode;
+    internal Action<long>? BenchmarkWaterSetup { get; set; }
     private readonly List<WaterReflection> _reflectedSources = [];
     private bool _reflectionsDirty;
     private bool _reflectionRendering = true;
@@ -98,6 +100,7 @@ public partial class BoardRenderer : Control
         _anonymousVisuals = null;
         if (visuals?.Water is { } water)
         {
+            long setupStarted = BenchmarkWaterSetup is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             _reflectionsDirty = true;
             if (_waterSurface is null)
             {
@@ -107,11 +110,13 @@ public partial class BoardRenderer : Control
                 AddChild(_waterForeground);
             }
             _waterSurface.Use(water);
+            _waterSurface.SetShoreline(_shorelineSettings);
             _waterSurface.SetReflectionRendering(_reflectionRendering);
             _waterSurface.SetFoamRendering(_foamRendering);
             _waterSurface.SetEffects(_waterMode, !_preferences.ReduceMotion);
             if (_waterTuning is not null) _waterSurface.SetTuning(_waterTuning);
             _waterForeground!.Show();
+            BenchmarkWaterSetup?.Invoke(setupStarted);
         }
         else
         {
@@ -175,6 +180,12 @@ public partial class BoardRenderer : Control
     }
 
     private void SetWaterReviewMode(int mode) => ConfigureWater((WaterMode)mode);
+
+    internal void SetShorelineTuning(ShorelineSettings settings)
+    {
+        _shorelineSettings = settings;
+        _waterSurface?.SetShoreline(settings);
+    }
 
     internal void SetWaterTuning(IReadOnlyDictionary<string, Variant> values)
     {

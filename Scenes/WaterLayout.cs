@@ -42,7 +42,8 @@ internal sealed class WaterLayout
     private static readonly BoardPosition[] Sides = [new(0, -1), new(1, 0), new(0, 1), new(-1, 0)];
     private readonly WaterTile?[,] _tiles;
 
-    private WaterLayout(int width, int height, WaterKind[,] kinds)
+    private WaterLayout(int width, int height, WaterKind[,] kinds, Func<BoardPosition, TileVisual> visualAt,
+        ShorelineFamily? defaultFamily)
     {
         Width = width;
         Height = height;
@@ -73,6 +74,8 @@ internal sealed class WaterLayout
             }
         }
 
+        Shoreline = new(this, visualAt, defaultFamily);
+
         bool Connects(BoardPosition a, BoardPosition b, int direction) =>
             Allows(At(a), direction) && Allows(At(b), direction);
 
@@ -82,11 +85,13 @@ internal sealed class WaterLayout
 
     internal int Width { get; }
     internal int Height { get; }
+    internal ShorelineLayout Shoreline { get; }
     internal WaterTile? At(BoardPosition p) => _tiles[p.Y, p.X];
 
     internal static bool IsWater(string? terrain) => terrain is "river" or "lake";
 
-    internal static WaterLayout? Resolve(int width, int height, Func<BoardPosition, TileVisual> at)
+    internal static WaterLayout? Resolve(int width, int height, Func<BoardPosition, TileVisual> at,
+        ShorelineFamily? defaultFamily = null)
     {
         WaterKind[,]? kinds = null;
         for (int y = 0; y < height; y++)
@@ -106,7 +111,7 @@ internal sealed class WaterLayout
                 kinds[y, x] = kind;
             }
         }
-        return kinds is null ? null : new WaterLayout(width, height, kinds);
+        return kinds is null ? null : new WaterLayout(width, height, kinds, at, defaultFamily);
     }
 
     private static bool Allows(WaterKind kind, int direction) => kind switch
