@@ -45,6 +45,7 @@ internal sealed record RenderBenchmarkOptions
     public bool? Reflections { get; init; }
     public bool? ShoreFoam { get; init; }
     public bool? ModularShoreline { get; init; }
+    public bool? BridgeRailings { get; init; }
     public string? ForestRendering { get; init; }
 
     internal bool AnimateAmbient => AmbientMotion ?? !ReduceMotion;
@@ -79,7 +80,8 @@ internal sealed record RenderBenchmarkOptions
         if (cases.Length < 1 || cases.Distinct().Count() != cases.Length ||
             Array.Exists(cases, scenario => !Scenarios.Contains(scenario) && !WaterScenarios.Contains(scenario) &&
                 !RenderBenchmarkFixtures.ReflectionScenarios.Contains(scenario) && !ForestReviewFixtures.Scenarios.Contains(scenario) &&
-                !SnowReviewFixtures.SyntheticCases.Contains(scenario) && !SnowReviewFixtures.WinterCases.Contains(scenario)))
+                !SnowReviewFixtures.SyntheticCases.Contains(scenario) && !SnowReviewFixtures.WinterCases.Contains(scenario) &&
+                !BridgeReviewFixture.Cases.Contains(scenario)))
             throw new InvalidDataException("Provide distinct, known scenario IDs.");
         return options with { Cases = cases, WarmupSeconds = warmup, MeasureSeconds = measure, Repetitions = repetitions };
     }

@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Godot;
-using CastrumTactics.Domain;
 
 internal enum WaterMode { Default, Static, Ripples, Lapping, Refraction, Caustics, All, Dry, Fallback }
 
@@ -157,14 +156,6 @@ internal sealed class WaterSurface
                 ? tuned.AsSingle() : preset;
             _material.SetShaderParameter(name, enabled ? strength : 0f);
         }
-    }
-
-    internal static void DrawBridge(CanvasItem canvas, Rect2 tile, CellState cell, TileVisual visual)
-    {
-        int damage = TerrainCatalog.Damage(cell);
-        string suffix = damage == 0 ? "" : $"-{damage}";
-        var texture = BoardTerrainArt.GetTexture($"{Directory}bridge-{visual.ArtVariant}{suffix}.png");
-        canvas.DrawTextureRect(texture, tile, false);
     }
 
     private void Draw()

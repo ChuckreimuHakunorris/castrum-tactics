@@ -31,6 +31,8 @@ public partial class BoardRenderer : Control
     private WaterSurface? _waterSurface;
     private IReadOnlyDictionary<string, Variant>? _waterTuning;
     private Node2D? _waterForeground;
+    private BridgeSettings _bridgeSettings = BridgeSettings.Defaults;
+    private bool _bridgePiecesDirty;
     private ForestSurface? _forestSurface;
     private ForestPieceOverlay? _forestPieceOverlay;
     private ForestSettings _forestSettings = ForestSettings.Defaults;
@@ -95,6 +97,7 @@ public partial class BoardRenderer : Control
 
     internal void SetVisuals(BoardVisuals? visuals)
     {
+        _bridgePiecesDirty |= !ReferenceEquals(_visuals?.Bridges, visuals?.Bridges);
         _visuals = visuals;
         _visuals?.SetSnowTuning(_snowSettings);
         _anonymousVisuals = null;
@@ -135,7 +138,7 @@ public partial class BoardRenderer : Control
         _opposingPositions = new HashSet<BoardPosition>(opposing);
         _eligiblePositions = eligiblePositions is null ? [] : new HashSet<BoardPosition>(eligiblePositions);
         _activePlayer = activePlayer;
-        bool piecesMayHaveChanged = !ReferenceEquals(_board, board);
+        bool piecesMayHaveChanged = _bridgePiecesDirty || !ReferenceEquals(_board, board);
         bool dimensionsChanged = _board is not { } previous || previous.Width != board.Width || previous.Height != board.Height;
         if (dimensionsChanged) _anonymousVisuals = null;
         if (_visuals is null && _anonymousVisuals is null)
@@ -185,6 +188,13 @@ public partial class BoardRenderer : Control
     {
         _shorelineSettings = settings;
         _waterSurface?.SetShoreline(settings);
+    }
+
+    internal void SetBridgeTuning(BridgeSettings settings)
+    {
+        if (_bridgeSettings == settings) return;
+        _bridgeSettings = settings;
+        _waterForeground?.QueueRedraw();
     }
 
     internal void SetWaterTuning(IReadOnlyDictionary<string, Variant> values)
@@ -250,6 +260,10 @@ public partial class BoardRenderer : Control
     private int ReadWaterAtlasIndex(int x, int y) => _visuals?.Water?.At(new(x, y))?.Shape.AtlasIndex ?? -1;
 
     private int ReadWaterReflectionCount() => _visuals?.Water is null ? 0 : _waterSurface?.ReflectionCount ?? 0;
+
+    private int ReadBridgeRailingCount() => _visuals?.Bridges?.Railings.Count ?? 0;
+
+    private bool ReadPieceSpriteVisible(int x, int y) => _pieceSprites.Exists(entry => entry.Position == new BoardPosition(x, y));
 
     internal void SetReflectionRendering(bool enabled)
     {
@@ -448,19 +462,21 @@ public partial class BoardRenderer : Control
 
     private void DrawWaterForeground()
     {
-        if (_board is not { } board || _visuals is not { Water: { } water } visuals || _waterForeground is not { } foreground) return;
+        if (_board is not { } board || _visuals?.Bridges is not { } bridges || _waterForeground is not { } foreground) return;
         var geometry = GetGeometry(board);
-        for (int y = 0; y < board.Height; y++)
-        {
-            for (int x = 0; x < board.Width; x++)
-            {
-                var position = new BoardPosition(x, y);
-                if (water.At(position) is not { Bridge: true }) continue;
-                Rect2 tile = geometry.GetCellRect(position);
-                WaterSurface.DrawBridge(foreground, tile, board.GetCell(position), visuals.At(position));
-                DrawTerritory(tile, position, foreground);
-            }
-        }
+        foreach (var deck in bridges.Decks)
+            BridgeArt.DrawDeck(foreground, geometry.GetCellRect(deck.Position), deck.Orientation, board.GetCell(deck.Position));
+        // Each railing lies wholly inside its in-board water neighbor, including during live resizing.
+        if (_bridgeSettings.Railings)
+            foreach (var edge in bridges.Railings)
+                BridgeArt.DrawRailing(foreground, geometry.GetCellRect(edge.Position), edge, _bridgeSettings);
+        foreach (var deck in bridges.Decks)
+            DrawTerritory(geometry.GetCellRect(deck.Position), deck.Position, foreground);
+        if (!_bridgeSettings.Markers) return;
+        foreach (var edge in bridges.Railings)
+            BridgeArt.DrawMarker(foreground, geometry.GetCellRect(edge.Position), edge.Side, external: true);
+        foreach (var edge in bridges.InternalEdges)
+            BridgeArt.DrawMarker(foreground, geometry.GetCellRect(edge.Position), edge.Side, external: false);
     }
 
     private BoardPosition? HitTestViewport(BoardState board, Vector2 point) =>
@@ -610,6 +626,7 @@ public partial class BoardRenderer : Control
 
     private void UpdatePieceSprites(BoardState board)
     {
+        _bridgePiecesDirty = false;
         foreach (var (_, sprite, _) in _pieceSprites)
         {
             RemoveChild(sprite);
@@ -624,6 +641,7 @@ public partial class BoardRenderer : Control
             {
                 var position = new BoardPosition(x, y);
                 CellState cell = cellAt(position);
+                if (cell.Piece == PieceType.Grave && BridgeArt.HideGrave(cell, _visuals?.At(position) ?? default)) continue;
                 int artworkMask = _castleTiling && cell is { Piece: PieceType.Castle, Owner: { } owner }
                     ? CastleTopology.ArtworkMask(position, owner, board.Width, board.Height, cellAt) : 0;
                 if (CreatePieceSprite(cell, artworkMask) is { } piece)

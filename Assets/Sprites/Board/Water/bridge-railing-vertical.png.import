@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dlqbqdb8y74jj"
-path="res://.godot/imported/bridge-ew-2.png-37a4007730f125dd125a1f567acc0e0b.ctex"
+uid="uid://n4vr0h8x1j2s"
+path="res://.godot/imported/bridge-railing-vertical.png-d3f56156c6be1b119e753d3a544b1b74.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Sprites/Board/bridge-ew-2.png"
-dest_files=["res://.godot/imported/bridge-ew-2.png-37a4007730f125dd125a1f567acc0e0b.ctex"]
+source_file="res://Assets/Sprites/Board/Water/bridge-railing-vertical.png"
+dest_files=["res://.godot/imported/bridge-railing-vertical.png-d3f56156c6be1b119e753d3a544b1b74.ctex"]
 
 [params]
 

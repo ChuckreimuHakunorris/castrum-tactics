@@ -30,6 +30,8 @@ The F12 reflection opacity control supports the full 0.00–1.00 range and defau
 
 Environment-independent shorelines integrate the accepted extraction and add the Frostwater Basins winter presentation. The production rendering awaits owner playtesting and visual acceptance. [Shoreline review](BoardArtVerification.md#environment-independent-shorelines)
 
+Wooden bridges integrate full-tile decks, exterior railings and dedicated damage stages. The art awaits owner visual acceptance. Wide bridge water topology is a separate design issue. [Bridge review](BoardArtVerification.md#wooden-bridges)
+
 ## Planned
 
 - A basic map editor and online multiplayer remain planned. The map data format for user-created maps, backend and hosting, remote authority and restart policy, competitive eligibility, accounts and ranked features are decisions still to be made. [Open design decisions](GameDesign.md#12-open-decisions-and-questions)

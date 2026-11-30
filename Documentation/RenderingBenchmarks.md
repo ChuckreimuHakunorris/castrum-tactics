@@ -118,6 +118,31 @@ The request is a single JSON object. `schemaVersion` defaults to 1. A request ca
 
 The three motion overrides are optional and take precedence over `reduceMotion` independently. Opposing targets default to on. The knobs affect the benchmark only. Normal pacing keeps current engine settings. Uncapped pacing requests a zero FPS cap and disabled V-Sync, and the results include the operating values as reported by Godot. A compositor, driver or Android surface may still pace presentation. Match window size, viewport, refresh and recorded engine settings before interpreting an uncapped result.
 
+## Wooden bridge comparisons
+
+Use `water-dry` as the bridge-free control and `water-river` for Great Divide. `bridge-ew` and `bridge-ns` show consecutive east–west and north–south decks. `bridge-wide` shows a five-by-four crossing with mixed ground and internal damage. `bridge-irregular` exercises both railing perspectives and perpendicular segments. `bridge-damage` shows every health stage, and `bridge-updates` alternates bridge health while reusing the same water and railing layouts. `bridgeRailings` defaults to `true`. Set it to `false` for a matched comparison of the same decks, pieces, damage, and water with the exterior overlay hidden. Run both variants with `normal` and `uncapped` pacing. [Bridge review](BoardArtVerification.md#wooden-bridges)
+
+### Native Windows bridge results
+
+The Windows x64 debug export used the wooden bridge feature source based on `43cf20be22857fe94a7a29eabf22ccb2be548904`. The system was Windows 10 build 19045, Intel Core i5-7500, GTX 1060 3 GB, and Godot 4.7.2 .NET with native OpenGL Compatibility. The 64 accepted samples cover eight cases, two repetitions, and four railing and pacing combinations. Each used seed 42, 1.5 seconds of warm-up, 2.5 measured seconds, a 900 × 650 client, and disabled detailed GPU and CPU search diagnostics. The renderer reported a 553 × 400 logical viewport and 1465 × 1057 render texture. Framebuffer workload remains unresolved. Normal pacing used 59.973 Hz V-Sync. Uncapped disabled V-Sync and set no engine cap. Both original rails-on runs resized partway through and were replaced at the launch dimensions. Their raw data is retained separately.
+
+Cells show P95 / P99 frame intervals in milliseconds, taking the median of each statistic across the two runs. Draw counts are off → on. Node medians were identical in all pairs.
+
+| Case | Paced off | Paced on | Uncapped off | Uncapped on | Draws | Nodes |
+| --- | --- | --- | --- | --- | --- | ---: |
+| Dry control | 16.88 / 16.98 | 16.85 / 16.91 | 0.81 / 1.03 | 0.92 / 1.14 | 57 → 57 | 186 |
+| Great Divide | 16.94 / 18.15 | 16.85 / 16.92 | 1.31 / 1.54 | 1.41 / 1.67 | 187 → 188 | 193 |
+| East–west span | 16.87 / 17.11 | 16.83 / 17.47 | 0.95 / 1.10 | 1.02 / 1.32 | 101 → 102 | 189 |
+| North–south span | 16.88 / 17.50 | 16.82 / 17.01 | 0.97 / 1.15 | 1.04 / 1.33 | 107 → 108 | 189 |
+| Wide crossing | 16.89 / 17.20 | 16.82 / 16.94 | 1.15 / 1.34 | 1.34 / 1.81 | 150 → 151 | 192 |
+| Irregular crossing | 16.83 / 16.90 | 16.82 / 16.98 | 1.09 / 1.32 | 1.26 / 1.61 | 131 → 139 | 192 |
+| Dedicated damage | 16.81 / 16.90 | 16.82 / 16.95 | 0.89 / 1.08 | 1.00 / 1.22 | 83 → 85 | 195 |
+| Scripted bridge updates | 17.11 / 19.68 | 17.38 / 19.94 | 1.18 / 1.85 | 1.16 / 1.56 | 135 → 136 | 194 |
+
+Paced wet cases averaged 59.96–59.98 FPS. The 20-deck wide case submits ten exterior rail rectangles on the shared canvas, and Godot batches them into one added draw. The irregular case submits 14 rectangles and adds eight draws across both textures and its ordered intersections. Great Divide's process-wide texture estimate rose from 12.92 to 12.99 MiB. The paced wide case rose from 19.51 to 19.62 MiB. Both counters include all textures loaded by prior cases. The bridge-free control stayed at 5.86 MiB. Paced stationary cases allocated 0–4,100 measured managed bytes per case.
+
+The paced update pairs recorded 14 health changes per variant. Board synchronization medians were 0.500 ms off and 0.439 ms on, and sprite synchronization medians were 0.287 and 0.261 ms. Managed allocation totals were approximately 136 and 132 kB per sample. Uncapped the board-sync medians were 0.510 and 0.446 ms, with a 4.780 ms maximum on the rails-on run. The wider stationary case went from about 1,159 to 1,035 FPS uncapped. The bridge-free control also fell from approximately 1,750 to 1,535 FPS. These short tests include run-to-run and scheduling variation and do not isolate GPU execution. The uncapped allocation totals include the growable frame sampler. The layout is reused through damage updates. Physical Android performance remains unmeasured.
+
 ## Modular shoreline comparisons
 
 Run the same Windows debug export twice with `modularShoreline` set to `false` and `true`. The first uses the original baked-grass atlas and disables modular sampling. This holds the board, animation defaults and present-day executable constant. Keep the window and presentation options matched and repeat both passes with `pacing` set to `normal` and `uncapped`.

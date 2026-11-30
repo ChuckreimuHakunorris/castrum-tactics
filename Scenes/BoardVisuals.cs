@@ -39,6 +39,7 @@ internal sealed class BoardVisuals
 
     internal TileVisual At(BoardPosition position) => _tiles.GetValueOrDefault(position);
     internal WaterLayout? Water { get; private set; }
+    internal BridgeLayout? Bridges { get; private set; }
     internal ForestLayout? Forest { get; private set; }
     internal string? DisplayName { get; private init; }
 
@@ -53,7 +54,10 @@ internal sealed class BoardVisuals
     {
         var visuals = new BoardVisuals(previewTiles is null ? [] : new(previewTiles));
         if (previewTiles is not null)
+        {
             visuals.Water = WaterLayout.Resolve(board.Width, board.Height, visuals.At);
+            visuals.Bridges = BridgeLayout.Resolve(board.Width, board.Height, visuals.At);
+        }
         visuals.ResolveVariation(FormattableString.Invariant($"board:{board.Width}x{board.Height}"),
             board.Width, board.Height, position => board.GetCell(position).Terrain);
         return visuals;
@@ -179,6 +183,7 @@ internal sealed class BoardVisuals
                 DisplayName = string.IsNullOrWhiteSpace(descriptor.DisplayName) ? null : descriptor.DisplayName.Trim(),
             };
             if (resolveWater) visuals.Water = WaterLayout.Resolve(descriptor.Width, descriptor.Height, visuals.At, shoreline);
+            visuals.Bridges = BridgeLayout.Resolve(descriptor.Width, descriptor.Height, visuals.At);
             return visuals;
         }
         catch (Exception error) when (error is JsonException or InvalidDataException)

@@ -41,6 +41,7 @@ internal static class BoardTerrainArt
 
     internal static string PathFor(string type, string variant, int damage)
     {
+        if (type == "bridge") return BridgeArt.DeckPath(variant, damage);
         string suffix = damage == 0 ? "" : $"-{damage}";
         return $"{TerrainCatalog.AssetDirectory}{type}-{variant}{suffix}.png";
     }

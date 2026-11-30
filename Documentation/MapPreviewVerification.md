@@ -65,7 +65,7 @@ godot --path . --audio-driver Dummy --script Tests/Presentation/MapPreviewReview
 
 Set `CASTRUM_PREVIEW_SCREENSHOTS` to an existing directory to save captures. To compare the original, copy the review script into a disposable checkout at `e6ca831` and run with `CASTRUM_PREVIEW_BASELINE=1`. Baseline mode measures the previous dark gap and skips the new fixture and schematic assertions.
 
-The native test walks the actual picker at 900 × 650, 461 × 789 and 1013 × 521 with UI scale factors 1.0, 0.9 and 1.25. It checks all canonical start markers and accessibility cells against their map layouts, confirms that water and forest selections create no child rendering nodes or idle redraws, and compares the grid's exact color and pixel coordinates against the expected boundaries. The bridge fixture repeats the check at 0.8, 1.0 and 1.25. It checks complete bridge tile coverage, rail orientation, regularly spaced planks, and single-pixel joins.
+The native test walks the actual picker at 900 × 650, 461 × 789 and 1013 × 521 with UI scale factors 1.0, 0.9 and 1.25. It checks all canonical start markers and accessibility cells against their map layouts, confirms that water and forest selections create no child rendering nodes or idle redraws, and compares the grid's exact color and pixel coordinates against the expected boundaries. The bridge fixture repeats the check at 0.8, 1.0 and 1.25. It verifies full deck coverage, regularly spaced planks, single-pixel joins, and exterior railings only over water adjacent to the eligible sides of both bridge orientations. [Wide and mixed bridge fixtures](BoardArtVerification.md#wooden-bridges)
 
 | Native sample | Rendered pitch | Original dark runs | Corrected |
 | --- | ---: | --- | --- |

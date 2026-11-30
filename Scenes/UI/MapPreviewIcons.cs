@@ -164,9 +164,11 @@ internal static class MapPreviewIcons
             float edge = plank * .25f - .018f;
             canvas.DrawRect(eastWest ? new Rect2(edge, 0, .036f, 1) : new Rect2(0, edge, 1, .036f), Plank);
         }
-        canvas.DrawRect(eastWest ? new Rect2(0, 0, 1, .14f) : new Rect2(0, 0, .14f, 1), Rail);
-        canvas.DrawRect(eastWest ? new Rect2(0, .86f, 1, .14f) : new Rect2(.86f, 0, .14f, 1), Rail);
     }
+
+    internal static void DrawRailing(CanvasItem canvas, Rect2 tile, BridgeEdge edge) =>
+        canvas.DrawRect(BridgeArt.RailingBounds(tile, edge.Side, edge.Horizontal
+            ? BridgeSettings.Defaults.HorizontalHeight : BridgeSettings.Defaults.VerticalWidth), Rail);
 
     private static void DrawHouse(CanvasItem canvas, Rect2 tile, Vector2 offset, float scale)
     {

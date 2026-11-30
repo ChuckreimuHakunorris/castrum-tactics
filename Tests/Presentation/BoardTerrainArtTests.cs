@@ -43,9 +43,12 @@ public sealed class BoardTerrainArtTests
             Assert.Equal(damage, TerrainCatalog.Damage(cell));
             string suffix = damage == 0 ? "" : $"-{damage}";
             var visual = new TileVisual(TileVariant.Original, false, false, type, descriptor.Variants[0]);
-            string expected = type == "snow"
-                ? (damage == 0 ? SnowTerrain.PlainTexture : BoardTerrainArt.GrassDamageTextures[damage - 1])
-                : TerrainCatalog.AssetDirectory + $"{type}-{descriptor.Variants[0]}{suffix}.png";
+            string expected = type switch
+            {
+                "snow" => damage == 0 ? SnowTerrain.PlainTexture : BoardTerrainArt.GrassDamageTextures[damage - 1],
+                "bridge" => TerrainCatalog.AssetDirectory + $"Water/bridge-{descriptor.Variants[0]}{suffix}.png",
+                _ => TerrainCatalog.AssetDirectory + $"{type}-{descriptor.Variants[0]}{suffix}.png",
+            };
             Assert.Equal(expected, BoardTerrainArt.GetTexturePath(cell, visual));
         }
     }

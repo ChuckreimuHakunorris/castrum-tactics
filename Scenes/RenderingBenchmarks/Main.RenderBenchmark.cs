@@ -21,6 +21,7 @@ public partial class Main
     private MainPhaseState? _benchmarkFixture;
     private MainPhaseState? _forestUpdateExtraPiece;
     private MainPhaseState? _forestUpdateInitial;
+    private BridgeReviewFixture? _bridgeReview;
     private bool _benchmarkSynthetic;
     private bool _replaceAfterRestart;
 
@@ -59,6 +60,7 @@ public partial class Main
         _board.SetReflectionRendering(options.Reflections ?? true);
         _board.SetFoamRendering(options.ShoreFoam ?? true);
         _board.SetShorelineTuning(ShorelineSettings.Defaults with { Enabled = options.ModularShoreline ?? true });
+        _board.SetBridgeTuning(BridgeSettings.Defaults with { Railings = options.BridgeRailings ?? true });
         _board.SetForestTuning(ForestSettings.Defaults with
         {
             Enabled = options.ForestRendering != "legacy",
@@ -126,6 +128,21 @@ public partial class Main
             return;
         }
 
+        if (BridgeReviewFixture.Cases.Contains(scenario))
+        {
+            _benchmarkSynthetic = true;
+            var (shape, width, length, ground) = scenario switch
+            {
+                "bridge-ew" => ("ew", 1, 3, "grass"),
+                "bridge-ns" => ("ns", 1, 3, "snow"),
+                "bridge-wide" or "bridge-updates" => ("ew", 4, 5, "mixed"),
+                "bridge-irregular" => ("irregular", 0, 0, "mixed"),
+                _ => ("damage", 0, 0, "grass"),
+            };
+            SetBridgeReview(shape, width, length, ground, scenario is "bridge-ew" or "bridge-ns" ? 0 : 1);
+            return;
+        }
+
         if (ForestReviewFixtures.Scenarios.Contains(scenario))
         {
             _benchmarkSynthetic = true;
@@ -174,6 +191,13 @@ public partial class Main
 
     internal void AdvanceBenchmarkMatch(string scenario, int step)
     {
+        if (scenario == "bridge-updates" && _bridgeReview is { } bridge)
+        {
+            long started = Stopwatch.GetTimestamp();
+            PublishForestFixture(bridge.State((step + 1) % 3));
+            _benchmark?.Mark("board-sync", started);
+            return;
+        }
         if (scenario == "reflections-updates")
         {
             long started = Stopwatch.GetTimestamp();
@@ -240,6 +264,25 @@ public partial class Main
     private void LoadSnowReview(string scenario)
     {
         if (OS.IsDebugBuild()) SetSnowFixture(scenario);
+    }
+
+    private void LoadBridgeReview(string shape, int width, int length, string ground, int stage)
+    {
+        if (OS.IsDebugBuild()) SetBridgeReview(shape, width, length, ground, stage);
+    }
+
+    private void SetBridgeReview(string shape, int width, int length, string ground, int stage)
+    {
+        var fixture = _bridgeReview = BridgeReviewFixture.Create(shape, width, length, ground);
+        _board.SetVisuals(fixture.Visuals);
+        PublishForestFixture(fixture.State(stage));
+        _activeMap.Text = shape switch { "ew" => "East–west bridge", "ns" => "North–south bridge", _ => "Wooden bridge review" };
+        _phase.Text = "Main";
+    }
+
+    private void SetBridgeReviewDamage(int stage)
+    {
+        if (OS.IsDebugBuild() && _bridgeReview is { } bridge) PublishForestFixture(bridge.State(stage));
     }
 
     private void LoadShorelineReview(string scenario, int authored)
