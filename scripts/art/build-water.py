@@ -198,15 +198,6 @@ def build(approved):
         tiles[shore, inner] = tile
     verify_joins(tiles)
     assets = {"water-atlas.png": Image.fromarray(atlas), "water-static.png": Image.fromarray(fallback)}
-    for variant in ("ew", "ns"):
-        for damage in range(4):
-            suffix = f"-{damage}" if damage else ""
-            filename = f"bridge-{variant}{suffix}.png"
-            source = Image.open(BOARD / filename).convert("RGBA")
-            deck = Image.new("RGBA", (SIZE, SIZE))
-            box = (0, 29, SIZE, 99) if variant == "ew" else (29, 0, 99, SIZE)
-            deck.paste(source.crop(box), box[:2])
-            assets[filename] = deck
     return assets, bed, edge, patches, keys
 
 

@@ -8,7 +8,7 @@ internal static class DebugMenu
 {
     internal static Window Create(Control owner, Action<IReadOnlyDictionary<string, Variant>> applyWater,
         Action<ForestSettings> applyForest, Action<bool> applyCastleTiling, Action<SnowSettings> applySnow,
-        Action<ShorelineSettings> applyShoreline)
+        Action<ShorelineSettings> applyShoreline, Action<BridgeSettings> applyBridges)
     {
         const int width = 375;
         Vector2 viewport = owner.GetViewportRect().Size;
@@ -43,6 +43,7 @@ internal static class DebugMenu
         var reflections = new Section(fields, "Reflections", "Object reflections", ApplyWater);
         var foam = new Section(fields, "Foam", "Shoreline foam", ApplyWater);
         var shoreline = new Section(fields, "Shoreline", "Shoreline", ApplyShoreline);
+        var bridges = new Section(fields, "Bridges", "Bridges", ApplyBridges);
         var forest = new Section(fields, "Forests", "Forests", ApplyForest);
         var castles = new Section(fields, "Castles", "Castles", ApplyCastles);
         var snow = new Section(fields, "Snow", "Snow terrain", ApplySnow);
@@ -51,6 +52,10 @@ internal static class DebugMenu
         shoreline.Choice("shoreline_family", "Ground family", ["Automatic", "Grass", "Snow"]);
         shoreline.Choice("shoreline_view", "Show", ["Artwork", "Ground replacement mask", "Water coverage mask", "Ground family"]);
         shoreline.Number("shoreline_transition_width", "Corner blend (%)", ShorelineSettings.Defaults.Transition * 100, 8, 35, 1);
+        bridges.Toggle("bridge_railings", "Draw railings", BridgeSettings.Defaults.Railings);
+        bridges.Number("bridge_horizontal_height", "Horizontal height (%)", BridgeSettings.Defaults.HorizontalHeight * 100, 5, 40, 0.01);
+        bridges.Number("bridge_vertical_width", "Vertical width (%)", BridgeSettings.Defaults.VerticalWidth * 100, 5, 40, 0.01);
+        bridges.Toggle("bridge_markers", "Railing placement markers", BridgeSettings.Defaults.Markers);
         AddForestSection(forest);
         castles.Toggle("castle_tiling", "Connected castle artwork", BoardRenderer.DefaultCastleTiling);
         AddSnowSection(snow);
@@ -59,13 +64,14 @@ internal static class DebugMenu
         column.AddChild(reset);
         reset.Pressed += () =>
         {
-            foreach (var section in new[] { surface, reflections, foam, shoreline, forest, castles, snow }) section.Reset(notify: false);
+            foreach (var section in new[] { surface, reflections, foam, shoreline, bridges, forest, castles, snow }) section.Reset(notify: false);
             foreach (var section in new[] { surface, reflections, foam }) MergeWater(section.Values);
             applyWater(waterValues);
             ApplyForest(forest.Values);
             ApplyCastles(castles.Values);
             ApplySnow(snow.Values);
             ApplyShoreline(shoreline.Values);
+            ApplyBridges(bridges.Values);
         };
         return window;
 
@@ -87,6 +93,10 @@ internal static class DebugMenu
             values["forest_mirror"].AsBool(), values["forest_markers"].AsBool(), values["forest_boundaries"].AsBool()));
 
         void ApplyCastles(IReadOnlyDictionary<string, Variant> values) => applyCastleTiling(values["castle_tiling"].AsBool());
+
+        void ApplyBridges(IReadOnlyDictionary<string, Variant> values) => applyBridges(new(
+            values["bridge_railings"].AsBool(), values["bridge_horizontal_height"].AsSingle() / 100,
+            values["bridge_vertical_width"].AsSingle() / 100, values["bridge_markers"].AsBool()));
 
         void ApplyShoreline(IReadOnlyDictionary<string, Variant> values)
         {

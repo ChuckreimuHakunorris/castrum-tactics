@@ -281,7 +281,11 @@ def battlefield(rows, tiles, family):
     width, height = len(rows[0]), len(rows)
     image = Image.new("RGBA", (width * SIZE, height * SIZE))
     ground = Image.open(BOARD / f"{family}_base_01.png").convert("RGBA")
-    deck = Image.open(BOARD / "Water/bridge-ew.png").convert("RGBA")
+    # Preserve the appearance of PR #40's historical comparison after the bridge art milestone.
+    legacy = water.ROOT / "Documentation/assets/10b/bridge-reference/bridge-ew.png"
+    deck = Image.new("RGBA", (SIZE, SIZE))
+    with Image.open(legacy) as source:
+        deck.paste(source.convert("RGBA").crop((0, 29, SIZE, 99)), (0, 29))
     mountain_name = "mountain_snow_01.png" if family == "snow" else "mountain-plain.png"
     mountain = Image.open(BOARD / mountain_name).convert("RGBA")
     tree_name = "tree_snow_01.png" if family == "snow" else "tree_base_01.png"

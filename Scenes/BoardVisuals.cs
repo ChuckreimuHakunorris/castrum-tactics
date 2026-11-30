@@ -39,6 +39,7 @@ internal sealed class BoardVisuals
 
     internal TileVisual At(BoardPosition position) => _tiles.GetValueOrDefault(position);
     internal WaterLayout? Water { get; private set; }
+    internal BridgeLayout? Bridges { get; private set; }
     internal ForestLayout? Forest { get; private set; }
     internal string? DisplayName { get; private init; }
 
@@ -53,7 +54,10 @@ internal sealed class BoardVisuals
     {
         var visuals = new BoardVisuals(previewTiles is null ? [] : new(previewTiles));
         if (previewTiles is not null)
+        {
             visuals.Water = WaterLayout.Resolve(board.Width, board.Height, visuals.At);
+            visuals.Bridges = BridgeLayout.Resolve(board.Width, board.Height, visuals.At);
+        }
         visuals.ResolveVariation(FormattableString.Invariant($"board:{board.Width}x{board.Height}"),
             board.Width, board.Height, position => board.GetCell(position).Terrain);
         return visuals;
@@ -179,6 +183,7 @@ internal sealed class BoardVisuals
                 DisplayName = string.IsNullOrWhiteSpace(descriptor.DisplayName) ? null : descriptor.DisplayName.Trim(),
             };
             if (resolveWater) visuals.Water = WaterLayout.Resolve(descriptor.Width, descriptor.Height, visuals.At, shoreline);
+            visuals.Bridges = BridgeLayout.Resolve(descriptor.Width, descriptor.Height, visuals.At);
             return visuals;
         }
         catch (Exception error) when (error is JsonException or InvalidDataException)
@@ -226,13 +231,13 @@ internal sealed class BoardVisuals
         if (tile.Variant is null && entry.Directional)
             throw new InvalidDataException($"Terrain '{type}' requires an explicit orientation variant at {position}.");
         string? variant = tile.Variant;
-        if (variant is null && !WaterLayout.IsWater(type))
+        if (variant is null && !WaterLayout.IsRiverOrLake(type))
             variant = entry.Variants[Hash(mapId, seed, position) % entry.Variants.Length];
         if (variant is not null && Array.IndexOf(entry.Variants, variant) < 0)
             throw new InvalidDataException($"Unknown variant '{variant}' for '{type}' at {position}.");
         if (tile.Prop is { } prop && !TerrainCatalog.AllowsProp(type, prop))
             throw new InvalidDataException($"Prop '{prop}' is incompatible with '{type}' at {position}.");
-        if (tile.ShorelineGround is not null && !WaterLayout.IsWater(type) && type != "bridge")
+        if (tile.ShorelineGround is not null && !WaterLayout.IsRiverOrLake(type) && type != "bridge")
             throw new InvalidDataException($"Shoreline ground requires water or a bridge at {position}.");
         return new TileVisual(TileVariant.Original, false, false, type, variant, tile.Prop, tile.Variant is not null,
             ShorelineGround: ReadShoreline(tile.ShorelineGround));

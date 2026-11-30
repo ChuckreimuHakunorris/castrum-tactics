@@ -11,11 +11,11 @@ internal partial class MapPreviewFixture : Control
     private static readonly string[] BridgeSheet =
     [
         "ggggggggggggggg",
-        "rgrrrrrrrwrwrwr",
-        "gegrrrrrrgrwrwr",
-        "rgggrrrrrrrgrwr",
+        "rgrrrrrrrwrwwwr",
+        "gegrrrrrrgrwwwr",
+        "rrrgrrrrrrrgrwr",
         "geeggrrrrrrrrwr",
-        "rgggggrrrrrrrgr",
+        "reegggrrrrrrrgr",
         "geeeegggggggggg",
         "rrrrrrggggggggg",
     ];

@@ -34,6 +34,7 @@ The default colors remain `#f06c68` and `#69a4ff`. Knights, singleton castles an
 - Reflect pieces, primary trees and isolated rock formations from the square immediately north of water. Keep their upside-down silhouettes and faction colors readable, with a light water tint, horizontal ripple distortion and a fade toward the far end. The assembled bank covers the reflection where it meets dry ground. [Reflection review](BoardArtVerification.md#10c1g--water-surface-reflections)
 - Add a thin, mostly continuous off-white foam core at the waterline, with a faint cyan-white fringe. Let it advance with the existing lapping and vary gently in strength and width around irregular banks. [Foam review](BoardArtVerification.md#10c1g--animated-shoreline-foam)
 - Use the approved retained dirt bank beside the local healthy grass or snow base. Keep the shoreline free of scattered accents and retain local transitions where two ground families meet. [Shoreline review](BoardArtVerification.md#environment-independent-shorelines)
+- Wooden decks fill the square. Railings sit outside it over nearby water. Edge-focused damage holes reveal the actual water and a destroyed bridge keeps its wooden remnants and railings. A zero-health bridge shows the water opening without a gravestone. [Wooden bridges](BoardArtVerification.md#wooden-bridges)
 - Preserve visible damage, territory, starts and legal indicators by drawing their cues in independent layers.
 
 ## 5. Production asset validation

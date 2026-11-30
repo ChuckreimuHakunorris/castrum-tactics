@@ -21,6 +21,22 @@ public sealed class WaterReflectionTests
     }
 
     [Fact]
+    public void LowerRailingReflectsOnlyIntoOrdinaryWaterBelowItsDeck()
+    {
+        string[] rows = ["bbbbb", "rlb.."];
+        var water = WaterLayout.Resolve(5, 2, position => new(TileVariant.Original, false, false,
+            rows[position.Y][position.X] switch { 'r' => "river", 'l' => "lake", 'b' => "bridge", _ => null }))!;
+
+        Assert.Equal(new BoardPosition(0, 1), WaterReflections.RailingTarget(water, new(new(0, 0), BridgeSide.South)));
+        Assert.Equal(new BoardPosition(1, 1), WaterReflections.RailingTarget(water, new(new(1, 0), BridgeSide.South)));
+        Assert.Null(WaterReflections.RailingTarget(water, new(new(2, 0), BridgeSide.South)));
+        Assert.Null(WaterReflections.RailingTarget(water, new(new(3, 0), BridgeSide.South)));
+        Assert.Null(WaterReflections.RailingTarget(water, new(new(2, 1), BridgeSide.South)));
+        foreach (var side in new[] { BridgeSide.North, BridgeSide.West, BridgeSide.East })
+            Assert.Null(WaterReflections.RailingTarget(water, new(new(0, 0), side)));
+    }
+
+    [Fact]
     public void ReflectionBenchmarkCasesAreOptIn()
     {
         var options = RenderBenchmarkOptions.Parse("""

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using CastrumTactics.Domain;
 using CastrumTactics.Domain.Session;
+using CastrumTactics.RenderingBenchmarks;
 using Xunit;
 
 namespace CastrumTactics.Presentation.Tests;
@@ -41,17 +42,76 @@ public sealed class WaterLayoutTests
     }
 
     [Fact]
-    public void BridgesConnectAlongTheirWaterAxisBetweenBoardTiles()
+    public void BridgeConnectsOnAllFourSidesAndKeepsGenuineDryCorners()
     {
         var layout = Resolve(".l.", "rwR", ".r.");
-        Assert.Equal(new WaterShape(10, 0), layout.At(new(1, 1))!.Value.Shape);
+        Assert.Equal(new WaterShape(0, 15), layout.At(new(1, 1))!.Value.Shape);
         Assert.True(layout.At(new(1, 1))!.Value.Bridge);
         Assert.Equal(10, layout.At(new(1, 0))!.Value.Shape.Shore);
         Assert.Equal(10, layout.At(new(1, 2))!.Value.Shape.Shore);
-        Assert.Equal(7, layout.At(new(0, 1))!.Value.Shape.Shore);
-        Assert.Equal(13, layout.At(new(2, 1))!.Value.Shape.Shore);
+        Assert.Equal(5, layout.At(new(0, 1))!.Value.Shape.Shore);
+        Assert.Equal(5, layout.At(new(2, 1))!.Value.Shape.Shore);
         Assert.Equal(new WaterShape(0, 0), Resolve("rsL").At(new(1, 0))!.Value.Shape);
         Assert.Null(WaterLayout.Resolve(2, 2, _ => default));
+    }
+
+    [Theory]
+    [InlineData("...", "lwl", "lll")]
+    [InlineData("lll", "lsl", "lll")]
+    [InlineData("lllll", "lwwwl", "lllll")]
+    [InlineData("lllll", "lwwwl", "lwwwl", "lllll")]
+    [InlineData("lllll", "lsssl", "lsssl", "lsssl", "lllll")]
+    [InlineData("llllll", "lwswll", "lswsll", "lwswll", "lswsll", "llllll")]
+    [InlineData(".llll.", "lwllsl", "lwwlll", "lssw.l", "ll....")]
+    [InlineData(".........", ".lllllll.", ".lllllll.", ".lllllll.", ".llwssll.", ".lllllll.", ".lllllll.", ".........")]
+    [InlineData("wlll", "sl.l", "llwl", "ssss")]
+    public void EquivalentWetMasksHaveIdenticalShapesAndDepthBytes(params string[] rows)
+    {
+        var reference = Resolve(rows.Select(row => row.Replace('w', 'l').Replace('s', 'r')).ToArray());
+        CompareWater(reference, Resolve(rows));
+        CompareWater(reference, Resolve(rows.Select(row => row.Replace('w', '-').Replace('s', 'w').Replace('-', 's')).ToArray()));
+    }
+
+    [Theory]
+    [InlineData("ew")]
+    [InlineData("ns")]
+    public void DestructionAndGraveOccupancyLeaveShapeAndDepthBytesIdentical(string orientation)
+    {
+        var fixture = BridgeReviewFixture.Create(orientation, 4, 3, "mixed");
+        var intact = fixture.State(0).Board;
+        var destroyed = fixture.State(1).Board;
+        var tiles = new Dictionary<BoardPosition, TileVisual>();
+        for (int y = 0; y < intact.Height; y++)
+            for (int x = 0; x < intact.Width; x++)
+            {
+                var position = new BoardPosition(x, y);
+                tiles[position] = fixture.Visuals.At(position);
+            }
+        Assert.Equal(3, intact.GetCell(new(3, 3)).GroundHealth);
+        Assert.Equal(0, destroyed.GetCell(new(3, 3)).GroundHealth);
+        Assert.Equal(PieceType.Grave, destroyed.GetCell(new(3, 3)).Piece);
+        CompareWater(BoardVisuals.Anonymous(intact, tiles).Water!, BoardVisuals.Anonymous(destroyed, tiles).Water!);
+    }
+
+    private static void CompareWater(WaterLayout reference, WaterLayout actual)
+    {
+        for (int y = 0; y < reference.Height; y++)
+            for (int x = 0; x < reference.Width; x++)
+            {
+                var position = new BoardPosition(x, y);
+                Assert.Equal(reference.At(position)?.Shape, actual.At(position)?.Shape);
+                Assert.Equal(reference.Shoreline.At(x, y), actual.Shoreline.At(x, y));
+            }
+        Assert.Equal(WaterDepth.Build(reference, SampleBank), WaterDepth.Build(actual, SampleBank));
+
+        static bool SampleBank(WaterShape shape, int x, int y)
+        {
+            const int size = WaterDepth.Samples;
+            int dx = Math.Min(x, size - 1 - x), dy = Math.Min(y, size - 1 - y);
+            return (shape.Shore & (x < size / 2 ? 8 : 2)) != 0 && dx < 4 ||
+                (shape.Shore & (y < size / 2 ? 1 : 4)) != 0 && dy < 4 ||
+                dx + dy < 6 && (shape.Inner & (y < size / 2 ? x < size / 2 ? 8 : 1 : x < size / 2 ? 4 : 2)) != 0;
+        }
     }
 
     [Fact]

@@ -1,5 +1,62 @@
 # Board art verification
 
+## Wooden bridges
+
+The approved `bridge_asset_sheet.png` is 1774 × 887 RGBA with SHA-256 `92f4e8c8e368f8464c498a4e360f62bb44a84ab9c13522cef9281defc423e194`. It contains two rail perspectives and four vertical-plank deck stages. The black-looking background, railing openings and deck holes have actual transparent pixels. The source is retained outside the repository. Bridge artwork awaits owner visual acceptance.
+
+`build-bridges.py` uses 418 × 418 source windows at `(17,348)`, `(459,348)`, `(899,348)` and `(1340,348)`, in intact-to-destroyed order. Top and bottom bolt centers register to within three source pixels of the shared positions. The destroyed deck uses the same window as the full deck. Railing search windows are `(0,28,887,295)` and `(887,28,1774,295)` in left/top/right/bottom order. The cleaned rail bounds are `(18,99,872,271)` and `(910,138,1750,239)` in sheet coordinates. Alpha values at or below 8 become transparent. Values from 8 to 248 ramp onto the full range, and sub-four resampling residue is cleared. The script resamples with premultiplied alpha and keeps the wood artwork and original hole placement.
+
+Decks are 128 × 128. East–west uses the source orientation, and north–south is a clockwise quarter turn. The front-facing rail is 256 × 52. The overhead rail is 31 × 256 after its quarter turn. Imports are lossless, use linear filtering on the bridge canvas, and have no mipmaps. Set `BRIDGE_SHEET` to the approved file and run `python scripts/art/build-bridges.py $env:BRIDGE_SHEET` from the repository root. Add `--check` to compare decoded pixels and verify import settings. The water generator continues to own the water atlases. The prior bridges moved into documentation so the original review evidence can still regenerate.
+
+| Health | Deck | Transparent texels inside the five-pixel inset |
+| --- | --- | ---: |
+| 3 | Intact | 0 |
+| 2 | Light damage | 627 |
+| 1 | Heavy damage | 2,284 |
+| 0 | Destroyed | 9,214 |
+
+East–west rails attach outside the north edge and inside the south edge. North–south rails attach outside west and east. Both sides use the same artwork orientation. An eligible rail needs an in-board river or lake neighbor. Land, forests, mountains and all bridge neighbors suppress it. Crossing ends are clear. A rectangular crossing of length `L` and width `W` has `L × W` decks and `2 × L` rails when both exterior sides border water. Irregular and mixed crossings use the same rule per tile. The photographed irregular fixture has 14 eligible rails. Shaft and end-post seams remain visible at high zoom where the approved segments repeat.
+
+Health changes select the deck texture and keep the same rail positions. Holes expose the running water and still fallback. The lower rail draws over knights, castles and visible graves with half its original alpha over the piece silhouette, preserving the rail's original alpha outside that silhouette. A zero-health bridge grave stays in game state and continues to block placement. Its sprite and reflection are omitted, so it leaves the lower rail at its original opacity. Ordinary graves and positive-health bridge graves retain their art. The schematic picker uses the same rail positions and geometric full-square planks.
+
+**Wide bridge water review.** Water now connects in all four directions beneath both deck orientations. This removes the old internal banks and shallow strips exposed by bridge damage. Genuine banks at the surrounding land still shape the water. [Before-and-after and depth verification](#bridge-independent-water)
+
+In a desktop debug build, open **Great Divide**, press **F12**, and expand **Bridges**. Railings are on, horizontal height is 20%, overhead width is 31/256 of a tile (about 12.11%), and placement markers are off. Thickness controls hold the boundary attachment fixed. Cyan marks eligible rails and amber marks bridge-to-bridge edges. The section reset and global reset restore the defaults. [Renderer and schematic behavior](VisualArchitecture.md#wooden-bridges) · [Benchmark comparisons](RenderingBenchmarks.md#wooden-bridge-comparisons)
+
+The original bridge and water comparison images below were captured before the lower rail moved inside the deck. The native bridge regression now checks the lower rail at 50% opacity over a knight, castle and surviving grave, plus its full opacity over a deck with a suppressed grave. It also checks that the reflected railing stays directly below the deck, covers the reflected castle at opaque texels and reveals the castle through the rail gaps. The railing reflection keeps its opacity across the full mirrored height when Reflection fade changes.
+
+| Review evidence | What to inspect |
+| --- | --- |
+| [Extracted art and transparency](assets/wooden-bridges/bridge-extraction.jpg) | Registered deck stages in both orientations and the two approved railing perspectives over a checkerboard. |
+| [Widths 1–4 at matching tile scale](assets/wooden-bridges/width-and-orientation.jpg) | Each three-tile span has six exterior rails and clear room for adjacent knights and castles. |
+| [Single, long and irregular crossings](assets/wooden-bridges/crossing-arrangements.jpg) | Great Divide and grass, snow and mixed fixtures. |
+| [All four damage stages and static fallback](assets/wooden-bridges/animated-and-static.jpg) · [Larger damage view](assets/wooden-bridges/damage-close-up.jpg) | Intact rails, animated water through deck damage, and no grave at zero health. |
+| [Original wide bridge captures](assets/wooden-bridges/interior-water-topology.jpg) · [Original destroyed interior close-up](assets/wooden-bridges/interior-close-up.jpg) | Historical evidence of the internal banks before the correction. |
+| [F12 bridge controls](assets/wooden-bridges/bridge-controls.jpg) · [Schematic bridge fixtures](assets/wooden-bridges/schematic-bridges.jpg) | Independent thickness adjustments, placement markers and exterior-only schematic rails. |
+
+The automated bridge matrix covered all 32 combinations of orientation, width (1–4), and crossing length (1, 2, 3, 5). All 551 automated tests passed, including bridge health, irregular eligibility, and water and gameplay regressions. The native Windows suites verified the new deck holes, reflection cleanup, schematic rails, F12 reset and layout persistence. The water atlas generator and the historical shoreline experiment still reproduce their committed pixels. All 96 protected historical files passed their integrity check.
+
+The Windows x64 debug export launched on the native GTX 1060 Compatibility renderer. The signed Android ARM64 debug export kept `com.castrumtactics.prototype` and the previous signing certificate. Signature Scheme v2, 16 KiB ZIP alignment, and ELF load-segment alignment for all 11 ARM64 libraries passed. Physical Android playtesting and performance remain pending.
+
+## Bridge-independent water
+
+River, lake and bridge tiles now share one wet topology. The 47 shoreline shapes and the 24-sample-per-tile distance transform use the same genuine dry borders, including open water at the outer edge of the battlefield. Deck direction, health, pieces and railing settings do not enter the depth calculation. Railing eligibility still requires an adjacent river or lake, so other decks do not acquire rails between them.
+
+The before-and-after review uses identical fixture data, 1100 × 760 view size, Compatibility rendering, and the same approved art and shader settings. The still shader uses phase zero for the primary comparison. The separate comparison covers enabled water animation and the shader-free fallback. The old renderer was built from `f426109351955c7b85b25031dbecf458dcf62d49` with just the shared review harness and fixtures added. [Great Divide, wide rivers, lake and irregular crossing](assets/bridge-independent-water/phase-zero-before-after.jpg) · [Animated water and static fallback](assets/bridge-independent-water/animated-and-fallback.jpg)
+
+The diagnostic reads the actual R8 depth texture, with black at zero and white at the deepest encoded value. Each fixture was drawn with intact bridges, damaged bridges including destroyed deck tiles, and ordinary water under an otherwise identical wet mask. The corrected bridge depth bytes match the ordinary-water bytes, including when comparing against the prior renderer's ordinary-water reference. [Depth texture comparison](assets/bridge-independent-water/depth-texture-diagnostics.png)
+
+| Fixture | R8 dimensions | Samples changed from the old bridge field | Differences from ordinary water |
+| --- | --- | ---: | ---: |
+| Mixed east–west river, five tiles long and four wide | 192 × 192 | 15,497 | 0 |
+| Snowy north–south river, five tiles long and four wide | 192 × 192 | 15,497 | 0 |
+| Lake with interior bridges in both orientations | 240 × 240 | 18,213 | 0 |
+| Irregular crossing in grass | 240 × 192 | 14,120 | 0 |
+
+Automated tests compare exact normalized shapes, shoreline family weights and generated depth bytes for single, consecutive, wide, mixed, irregular, lake-interior, land-facing and boundary cases. Both orientations are also checked in intact and destroyed states with their gameplay snapshots. The native review confirms that real shoreline gradients and the exterior rails remain visible. [Performance comparison](RenderingBenchmarks.md#bridge-independent-water-comparisons)
+
+All 562 automated tests and the native Windows presentation regressions passed. The Windows x64 export launched on the native GTX 1060 Compatibility renderer. The signed Android ARM64 export kept the standard package ID and the existing signing certificate. Signature Scheme v2, 16 KiB package alignment, and ELF load-segment alignment passed. Android device rendering remains pending.
+
 ## Environment-independent shorelines
 
 The owner accepted the bank extraction in PR #40, including the remaining tan edge details. Production uses the same masks and retained artwork. The integration awaits in-game visual acceptance. [Historical extraction and inputs](ShorelineExtraction.md)

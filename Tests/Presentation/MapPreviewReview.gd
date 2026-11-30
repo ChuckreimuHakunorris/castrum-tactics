@@ -181,7 +181,7 @@ func check_fixtures() -> void:
 			var dims := Vector2i(5, 4) if index == 0 else Vector2i(15, 8)
 			check_grid(frame, bounds, dims, "fixture %.2f" % scale_value)
 			if bridges:
-				check_bridges(frame, bounds, dims)
+				check_bridges(frame, bounds, dims, preview)
 			elif index == 0:
 				var starts := 0
 				for y in dims.y:
@@ -196,28 +196,43 @@ func check_fixtures() -> void:
 		fixture.queue_free()
 		await settle()
 
-func check_bridges(image: Image, bounds: Rect2, dims: Vector2i) -> void:
-	var east_west := [Vector2i(1, 2), Vector2i(1, 4), Vector2i(2, 4),
-		Vector2i(1, 6), Vector2i(2, 6), Vector2i(3, 6), Vector2i(4, 6)]
-	var north_south := [Vector2i(9, 1), Vector2i(11, 1), Vector2i(11, 2),
-		Vector2i(13, 1), Vector2i(13, 2), Vector2i(13, 3), Vector2i(13, 4)]
+func check_bridges(image: Image, bounds: Rect2, dims: Vector2i, preview: Control) -> void:
+	var east_west: Array[Vector2i] = []
+	var north_south: Array[Vector2i] = []
+	for y in dims.y:
+		for x in dims.x:
+			match preview.call("GetTerrainIcon", x, y):
+				"BridgeEastWest": east_west.append(Vector2i(x, y))
+				"BridgeNorthSouth": north_south.append(Vector2i(x, y))
 	for group in [east_west, north_south]:
 		var horizontal: bool = group == east_west
 		for cell: Vector2i in group:
+			var has_lower_rail: bool = horizontal and cell.y + 1 < dims.y and preview.call("GetTerrainIcon", cell.x, cell.y + 1) == "Water"
+			var lower_rail_top := point_in_tile(bounds, dims, cell.x, cell.y, 0.0, 0.8).y
 			var minimum := point_in_tile(bounds, dims, cell.x, cell.y, 0.0, 0.0)
 			var maximum := point_in_tile(bounds, dims, cell.x, cell.y, 1.0, 1.0)
 			for x in range(minimum.x, maximum.x):
 				for y in range(minimum.y, maximum.y):
 					var color := rgb(image, x, y)
-					if color not in [DECK, RAIL, PLANK, GRID]:
+					if color == RAIL and has_lower_rail and y >= lower_rail_top:
+						continue
+					if color not in [DECK, PLANK, GRID]:
 						expect(false, "Bridge exposes %s at %s." % [color, cell])
 						return
-			for across in [.08, .92]:
-				for along in [.08, .20, .40, .60, .80, .94]:
-					var u: float = along if horizontal else across
-					var v: float = across if horizontal else along
-					var rail_point := point_in_tile(bounds, dims, cell.x, cell.y, u, v)
-					expect(rgb(image, rail_point.x, rail_point.y) == RAIL, "Bridge rail misaligned at %s." % cell)
+			for direction: int in [-1, 1]:
+				var neighbor := cell + (Vector2i(0, direction) if horizontal else Vector2i(direction, 0))
+				if not Rect2i(Vector2i.ZERO, dims).has_point(neighbor):
+					continue
+				var across := 0.91 if direction < 0 else 0.08
+				var target_uv := Vector2(.40, across) if horizontal else Vector2(across, .40)
+				var test_point := point_in_tile(bounds, dims, neighbor.x, neighbor.y, target_uv.x, target_uv.y)
+				var is_water: bool = preview.call("GetTerrainIcon", neighbor.x, neighbor.y) == "Water"
+				if horizontal and direction > 0:
+					var lower := point_in_tile(bounds, dims, cell.x, cell.y, .40, .9)
+					expect((rgb(image, lower.x, lower.y) == RAIL) == is_water and rgb(image, test_point.x, test_point.y) != RAIL,
+						"Lower bridge rail must be inside the tile at %s." % cell)
+					continue
+				expect((rgb(image, test_point.x, test_point.y) == RAIL) == is_water, "External bridge rail misaligned at %s." % cell)
 			for fraction in [.25, .50, .75]:
 				var depth: float = fraction if horizontal else .5
 				var span: float = .5 if horizontal else fraction

@@ -53,6 +53,9 @@ func verify() -> bool:
 	if not require(lookup(3, 4, 2).a == 0.0 and lookup(4, 4, 0) != lookup(5, 4, 0),
 		"Grave masking or resolved castle artwork differs."):
 		return false
+	if not require(lookup(3, 4, 1) == Color(0.0, 0.0, 1.0, 1.0),
+		"The grave on land must retain its original reflection placement."):
+		return false
 	var slots := {}
 	for x in range(7, 11):
 		slots[lookup(x, 4, 0)] = true

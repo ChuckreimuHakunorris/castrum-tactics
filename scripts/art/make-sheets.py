@@ -13,7 +13,8 @@ CROPS = {"knight":(228,927,329,1027), "castle":(132,927,230,1027), "grave":(132,
 
 
 def asset(name):
-    return Image.open(BANK / f"{name}.png").convert("RGBA")
+    folder = OUT / "bridge-reference" if name.startswith("bridge-") else BANK
+    return Image.open(folder / f"{name}.png").convert("RGBA")
 
 
 def font(size):
@@ -72,7 +73,8 @@ def source_sheet(source):
 
 
 def terrain_sheet():
-    files=sorted(f.stem for f in BANK.glob("*.png") if not f.stem.startswith(("wall-","knight","castle","grave"))
+    sources = [*BANK.glob("*.png"), *(OUT / "bridge-reference").glob("*.png")]
+    files=sorted(f.stem for f in sources if not f.stem.startswith(("wall-","knight","castle","grave"))
                  and not f.stem.endswith(("-1","-2","-3")))
     seam_y=68+((len(files)+7)//8)*107
     image,d=sheet(900,seam_y+190,"Terrain library · intact and blocked variants")
