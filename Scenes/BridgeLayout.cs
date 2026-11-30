@@ -46,7 +46,7 @@ internal sealed class BridgeLayout
                     if ((uint)neighbor.X >= (uint)width || (uint)neighbor.Y >= (uint)height) continue;
                     var edge = new BridgeEdge(position, (BridgeSide)i);
                     string? terrain = at(neighbor).Terrain;
-                    if (WaterLayout.IsWater(terrain) && edge.Horizontal == (orientation == BridgeOrientation.EastWest))
+                    if (WaterLayout.IsRiverOrLake(terrain) && edge.Horizontal == (orientation == BridgeOrientation.EastWest))
                         railings.Add(edge);
                     // Record each shared bridge boundary once for the placement diagnostic.
                     if (terrain == "bridge" && edge.Side is BridgeSide.East or BridgeSide.South)

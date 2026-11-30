@@ -231,13 +231,13 @@ internal sealed class BoardVisuals
         if (tile.Variant is null && entry.Directional)
             throw new InvalidDataException($"Terrain '{type}' requires an explicit orientation variant at {position}.");
         string? variant = tile.Variant;
-        if (variant is null && !WaterLayout.IsWater(type))
+        if (variant is null && !WaterLayout.IsRiverOrLake(type))
             variant = entry.Variants[Hash(mapId, seed, position) % entry.Variants.Length];
         if (variant is not null && Array.IndexOf(entry.Variants, variant) < 0)
             throw new InvalidDataException($"Unknown variant '{variant}' for '{type}' at {position}.");
         if (tile.Prop is { } prop && !TerrainCatalog.AllowsProp(type, prop))
             throw new InvalidDataException($"Prop '{prop}' is incompatible with '{type}' at {position}.");
-        if (tile.ShorelineGround is not null && !WaterLayout.IsWater(type) && type != "bridge")
+        if (tile.ShorelineGround is not null && !WaterLayout.IsRiverOrLake(type) && type != "bridge")
             throw new InvalidDataException($"Shoreline ground requires water or a bridge at {position}.");
         return new TileVisual(TileVariant.Original, false, false, type, variant, tile.Prop, tile.Variant is not null,
             ShorelineGround: ReadShoreline(tile.ShorelineGround));

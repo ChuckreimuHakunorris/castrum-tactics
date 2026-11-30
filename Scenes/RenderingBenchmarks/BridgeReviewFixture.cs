@@ -41,32 +41,42 @@ internal sealed class BridgeReviewFixture
             }
         }
         Visuals = BoardVisuals.Anonymous(RenderBenchmarkFixtures.Evaluate(_terrain, []).Board, visuals);
-        var decks = Visuals.Bridges!.Decks;
+        if (Visuals.Bridges is not { Decks: var decks }) return;
         var first = decks[0].Position;
         var last = decks[^1].Position;
         var center = new BoardPosition((first.X + last.X) / 2, (first.Y + last.Y) / 2);
         _destructionSample = Visuals.At(center).Terrain == "bridge" ? center : decks[decks.Count / 2].Position;
     }
 
-    internal static BridgeReviewFixture Create(string shape, int width, int length, string environment) => shape switch
+    internal static BridgeReviewFixture Create(string shape, int width, int length, string environment, bool waterReference = false)
     {
-        "ew" => new(Rectangle(width, length, false), environment, false),
-        "ns" => new(Rectangle(width, length, true), environment, false),
-        "irregular" => new([
-            "ggg~gggggg", "ggee~~nggg", "g~eee~nggg", "m~ee~~n~gg",
-            "g~e~~eee~g", "ggf~~~~~~g", "gnn~~~gggg", "g~~ggggggg",
-        ], environment, false),
-        "damage" => new([
-            "g~~~~~~~~g", "ge~e~e~egg", "g~~~~~~~~g", "~g~g~g~g~g",
-            "~n~n~n~n~g", "~g~g~g~g~g", "gggggggggg", "gggggggggg",
-        ], environment, true),
-        _ => throw new ArgumentException("Unknown bridge fixture.", nameof(shape)),
-    };
+        string[] rows = shape switch
+        {
+            "ew" => Rectangle(width, length, false),
+            "ns" => Rectangle(width, length, true),
+            "irregular" => [
+                "ggg~gggggg", "ggee~~nggg", "g~eee~nggg", "m~ee~~n~gg",
+                "g~e~~eee~g", "ggf~~~~~~g", "gnn~~~gggg", "g~~ggggggg",
+            ],
+            "damage" => [
+                "g~~~~~~~~g", "ge~e~e~egg", "g~~~~~~~~g", "~g~g~g~g~g",
+                "~n~n~n~n~g", "~g~g~g~g~g", "gggggggggg", "gggggggggg",
+            ],
+            "lake" => [
+                "gggggggggg", "g~~~~~~~~g", "g~~~~~~~~g", "g~~~~~~~~g", "g~~eeen~~g",
+                "g~~eeen~~g", "g~~eeen~~g", "g~~~~~~~~g", "g~~~~~~~~g", "gggggggggg",
+            ],
+            _ => throw new ArgumentException("Unknown bridge fixture.", nameof(shape)),
+        };
+        if (waterReference)
+            for (int y = 0; y < rows.Length; y++) rows[y] = rows[y].Replace('e', '~').Replace('n', '~');
+        return new(rows, environment, shape == "damage" && !waterReference);
+    }
 
     internal MainPhaseState State(int stage)
     {
         var cells = new List<(BoardPosition, CellState)>();
-        var decks = Visuals.Bridges!.Decks;
+        if (Visuals.Bridges is not { Decks: var decks }) return RenderBenchmarkFixtures.Evaluate(_terrain, cells);
         for (int i = 0; i < decks.Count; i++)
         {
             var position = decks[i].Position;

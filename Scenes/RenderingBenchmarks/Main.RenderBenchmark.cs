@@ -271,9 +271,14 @@ public partial class Main
         if (OS.IsDebugBuild()) SetBridgeReview(shape, width, length, ground, stage);
     }
 
-    private void SetBridgeReview(string shape, int width, int length, string ground, int stage)
+    private void LoadBridgeWaterReference(string shape, int width, int length, string ground)
     {
-        var fixture = _bridgeReview = BridgeReviewFixture.Create(shape, width, length, ground);
+        if (OS.IsDebugBuild()) SetBridgeReview(shape, width, length, ground, 0, waterReference: true);
+    }
+
+    private void SetBridgeReview(string shape, int width, int length, string ground, int stage, bool waterReference = false)
+    {
+        var fixture = _bridgeReview = BridgeReviewFixture.Create(shape, width, length, ground, waterReference);
         _board.SetVisuals(fixture.Visuals);
         PublishForestFixture(fixture.State(stage));
         _activeMap.Text = shape switch { "ew" => "East–west bridge", "ns" => "North–south bridge", _ => "Wooden bridge review" };

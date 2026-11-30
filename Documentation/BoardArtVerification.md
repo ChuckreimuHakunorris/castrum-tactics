@@ -19,7 +19,7 @@ East–west rails attach outside the north and south edges. North–south rails 
 
 Health changes select the deck texture and keep the same rail positions. Holes expose the running water and still fallback. A zero-health bridge grave stays in game state and continues to block placement. Its sprite and reflection are omitted. Ordinary graves and positive-health bridge graves retain their art. The schematic picker uses the same exterior edge list and geometric full-square planks.
 
-**Wide bridge water review.** At widths 2, 3 and 4 with a three-tile crossing length, east–west crossings can expose narrow artificial banks along internal east and west seams. North–south crossings can expose them along north and south seams. The directional water rule blocks connections along the crossing axis between deck neighbors. Intact decking covers these marks. Destroyed interior tiles can expose a bank fragment or strip of shoreline ground, especially in mixed environments. The existing topology, shoreline, shader and rules are preserved. A future water-topology revision needs separate review.
+**Wide bridge water review.** Water now connects in all four directions beneath both deck orientations. This removes the old internal banks and shallow strips exposed by bridge damage. Genuine banks at the surrounding land still shape the water. [Before-and-after and depth verification](#bridge-independent-water)
 
 In a desktop debug build, open **Great Divide**, press **F12**, and expand **Bridges**. Railings are on, horizontal height is 20%, overhead width is 31/256 of a tile (about 12.11%), and placement markers are off. Thickness controls hold the boundary attachment fixed. Cyan marks eligible rails and amber marks bridge-to-bridge edges. The section reset and global reset restore the defaults. [Renderer and schematic behavior](VisualArchitecture.md#wooden-bridges) · [Benchmark comparisons](RenderingBenchmarks.md#wooden-bridge-comparisons)
 
@@ -29,12 +29,31 @@ In a desktop debug build, open **Great Divide**, press **F12**, and expand **Bri
 | [Widths 1–4 at matching tile scale](assets/wooden-bridges/width-and-orientation.jpg) | Each three-tile span has six exterior rails and clear room for adjacent knights and castles. |
 | [Single, long and irregular crossings](assets/wooden-bridges/crossing-arrangements.jpg) | Great Divide and grass, snow and mixed fixtures. |
 | [All four damage stages and static fallback](assets/wooden-bridges/animated-and-static.jpg) · [Larger damage view](assets/wooden-bridges/damage-close-up.jpg) | Intact rails, animated water through deck damage, and no grave at zero health. |
-| [Wide bridge underwater topology](assets/wooden-bridges/interior-water-topology.jpg) · [Destroyed interior close-up](assets/wooden-bridges/interior-close-up.jpg) | Exposed internal banks in the existing water topology and no internal rails. |
+| [Original wide bridge captures](assets/wooden-bridges/interior-water-topology.jpg) · [Original destroyed interior close-up](assets/wooden-bridges/interior-close-up.jpg) | Historical evidence of the internal banks before the correction. |
 | [F12 bridge controls](assets/wooden-bridges/bridge-controls.jpg) · [Schematic bridge fixtures](assets/wooden-bridges/schematic-bridges.jpg) | Independent thickness adjustments, placement markers and exterior-only schematic rails. |
 
 The automated bridge matrix covered all 32 combinations of orientation, width (1–4), and crossing length (1, 2, 3, 5). All 551 automated tests passed, including bridge health, irregular eligibility, and water and gameplay regressions. The native Windows suites verified the new deck holes, reflection cleanup, schematic rails, F12 reset and layout persistence. The water atlas generator and the historical shoreline experiment still reproduce their committed pixels. All 96 protected historical files passed their integrity check.
 
 The Windows x64 debug export launched on the native GTX 1060 Compatibility renderer. The signed Android ARM64 debug export kept `com.castrumtactics.prototype` and the previous signing certificate. Signature Scheme v2, 16 KiB ZIP alignment, and ELF load-segment alignment for all 11 ARM64 libraries passed. Physical Android playtesting and performance remain pending.
+
+## Bridge-independent water
+
+River, lake and bridge tiles now share one wet topology. The 47 shoreline shapes and the 24-sample-per-tile distance transform use the same genuine dry borders, including open water at the outer edge of the battlefield. Deck direction, health, pieces and railing settings do not enter the depth calculation. Railing eligibility still requires an adjacent river or lake, so other decks do not acquire rails between them.
+
+The before-and-after review uses identical fixture data, 1100 × 760 view size, Compatibility rendering, and the same approved art and shader settings. The still shader uses phase zero for the primary comparison. The separate comparison covers enabled water animation and the shader-free fallback. The old renderer was built from `f426109351955c7b85b25031dbecf458dcf62d49` with just the shared review harness and fixtures added. [Great Divide, wide rivers, lake and irregular crossing](assets/bridge-independent-water/phase-zero-before-after.jpg) · [Animated water and static fallback](assets/bridge-independent-water/animated-and-fallback.jpg)
+
+The diagnostic reads the actual R8 depth texture, with black at zero and white at the deepest encoded value. Each fixture was drawn with intact bridges, damaged bridges including destroyed deck tiles, and ordinary water under an otherwise identical wet mask. The corrected bridge depth bytes match the ordinary-water bytes, including when comparing against the prior renderer's ordinary-water reference. [Depth texture comparison](assets/bridge-independent-water/depth-texture-diagnostics.png)
+
+| Fixture | R8 dimensions | Samples changed from the old bridge field | Differences from ordinary water |
+| --- | --- | ---: | ---: |
+| Mixed east–west river, five tiles long and four wide | 192 × 192 | 15,497 | 0 |
+| Snowy north–south river, five tiles long and four wide | 192 × 192 | 15,497 | 0 |
+| Lake with interior bridges in both orientations | 240 × 240 | 18,213 | 0 |
+| Irregular crossing in grass | 240 × 192 | 14,120 | 0 |
+
+Automated tests compare exact normalized shapes, shoreline family weights and generated depth bytes for single, consecutive, wide, mixed, irregular, lake-interior, land-facing and boundary cases. Both orientations are also checked in intact and destroyed states with their gameplay snapshots. The native review confirms that real shoreline gradients and the exterior rails remain visible. [Performance comparison](RenderingBenchmarks.md#bridge-independent-water-comparisons)
+
+All 562 automated tests and the native Windows presentation regressions passed. The Windows x64 export launched on the native GTX 1060 Compatibility renderer. The signed Android ARM64 export kept the standard package ID and the existing signing certificate. Signature Scheme v2, 16 KiB package alignment, and ELF load-segment alignment passed. Android device rendering remains pending.
 
 ## Environment-independent shorelines
 

@@ -25,7 +25,7 @@ Use one row per declared height, with exactly the declared width in characters. 
 
 Optional [visual sidecars](VisualArchitecture.md#sidecar-format) live in the application. The 10B registry validates each visual type against the underlying gameplay cell. Map identity, accessibility and draft order still come from the gameplay file.
 
-Author a bridge on a playable square with `terrain: "bridge"` and variant `ew` or `ns` for the direction of travel. Repeat the same variant on parallel and consecutive deck squares for a wide crossing. Eligible exterior rails follow the adjacent in-board river or lake tiles. Appearance and bridge destruction do not alter the canonical terrain. [Bridge visuals and state](VisualArchitecture.md#wooden-bridges)
+Author a bridge on a playable square with `terrain: "bridge"` and variant `ew` or `ns` for the direction of travel. Repeat the same variant on parallel and consecutive deck squares for a wide crossing. The visual water beneath each deck connects in all four directions, with the same depth as a river or lake tile. Eligible exterior rails follow adjacent in-board river or lake tiles. Appearance and bridge destruction do not alter the canonical terrain. [Bridge visuals and state](VisualArchitecture.md#wooden-bridges)
 
 The winter sidecars for `crag-cross` and `pale-flintmoor` use an optional `displayName` for the New Match list, preview and match title. The canonical names and map IDs remain available to benchmarks and saved evidence. The two sidecars map every playable square to `snow` and each inaccessible square to `snow-forest` or `snow-mountain`. [Winter map names and seeds](BoardArtVerification.md#10c1h--snow-terrain-and-winter-battlefields)
 
