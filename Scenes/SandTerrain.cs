@@ -26,7 +26,7 @@ internal static class SandTerrain
         return new("sand", total == 0 ? 1 : (100 - chance) * total,
             [new(Standard, PlainTexture, AllowsAccent: true), new(Dunes, DuneTexture)],
             [Accent("sandstone-pebbles", "accent_sandstone_pebbles", pebbles, .38f, 86f / 128),
-             Accent("dry-grass", "accent_dry_grass", grass, .30f, 128f / 126),
+             Accent("dry-grass", "accent_dry_grass_desert", grass, .30f, 96f / 128),
              Accent("cacti", "accent_cacti", cacti, .40f, 121f / 128),
              Accent("weathered-bones", "accent_weathered_bones", bones, .48f, 88f / 128)]);
 

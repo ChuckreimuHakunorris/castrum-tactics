@@ -38,6 +38,7 @@ public sealed class SandTerrainTests
         var (state, visuals) = ShorelineReviewFixtures.Create("desert-accents");
         Assert.Equal("sandstone-pebbles", visuals.At(new(1, 1)).Appearance?.Accent?.Id);
         Assert.Equal("dry-grass", visuals.At(new(2, 1)).Appearance?.Accent?.Id);
+        Assert.EndsWith("accent_dry_grass_desert.png", visuals.At(new(2, 1)).Appearance?.Accent?.Texture);
         Assert.Equal("cacti", visuals.At(new(3, 1)).Appearance?.Accent?.Id);
         Assert.Equal("weathered-bones", visuals.At(new(4, 1)).Appearance?.Accent?.Id);
         Assert.Equal(SandTerrain.Dunes, visuals.At(new(5, 2)).Appearance?.Base.Id);

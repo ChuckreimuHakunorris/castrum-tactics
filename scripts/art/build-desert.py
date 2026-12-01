@@ -13,10 +13,11 @@ SOURCES = {
     "accent_sandstone_pebbles": ((1312, 1199), "89dc6177f4f7735810fca20a6fb7edb619d91605f200bfde9259bf91a6cde9a0"),
     "accent_cacti": ((1254, 1254), "8c4275be3bf3a72e52dc8511431ab1ad299d513c75b22de893d0702c294533a3"),
     "accent_weathered_bones": ((1536, 1024), "789fec39505aa58f778843a3ffd9a19d1df2d1d6855f9f57ede5da18064d20fd"),
-    "pyramid_base_01": ((1254, 1254), "bab11555591663907ae6b72dced55fc26fb7ad80825582e38e6320c497258a14"),
+    "accent_dry_grass_desert": ((1536, 1024), "0c443c070b0a493521be3ec530756ae3080c2a10bdd3ad002d383675e349af3b"),
+    "pyramid_base_02": ((1254, 1254), "4d6e294334bd01bc862f01c765a8aa8acf8d7f78e7e84ac1d52cbf15b8950877"),
 }
 SAND_REGIONS = ((63, 23, 842, 802), (933, 23, 1712, 802))
-ACCENTS = ("accent_sandstone_pebbles", "accent_cacti", "accent_weathered_bones")
+ACCENTS = ("accent_sandstone_pebbles", "accent_cacti", "accent_weathered_bones", "accent_dry_grass_desert")
 
 
 def prepare(directory):
@@ -31,7 +32,7 @@ def prepare(directory):
     ground_tiles = runpy.run_path(str(Path(__file__).with_name("build-snow.py")))["ground_tiles"]
     sand = sources["sand_base_sheet"]
     output = dict(zip(("sand_base_01", "sand_base_02"), ground_tiles([sand.crop(r) for r in SAND_REGIONS])))
-    pyramid = sources["pyramid_base_01"]
+    pyramid = sources["pyramid_base_02"]
     if pyramid.getchannel("A").getextrema() != (255, 255):
         raise ValueError("Pyramid artwork must fill the square")
     output["pyramid_base_01"] = pyramid.convert("RGB").resize((128, 128), Image.Resampling.LANCZOS)
