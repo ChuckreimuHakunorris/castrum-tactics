@@ -1,5 +1,30 @@
 # Board art verification
 
+## Hierarchical terrain overflow
+
+The owner supplied the two visual references and authorized substantial technical editing to produce seamless attachment. The originals are preserved externally.
+
+| Approved source | Dimensions | SHA-256 |
+| --- | ---: | --- |
+| `snow_overflow.png` | 1774 × 887 | `883879eeb45d2317703e7bf20cb2a52d795a48d535bd756aa9d5cd9674931d3c` |
+| `grass_overflow.png` | 1254 × 1254 | `96903adad48dda1f744a7bedbfa6d58e1ad02808700eb74d8aad58c55f8ecc9a` |
+
+### Painted artwork extraction
+
+The initial shader used one grayscale contour per family and filled it with the unrotated base tiles. That approach lost the outer snow shading, disconnected fragments and blade shapes. The revised pipeline isolates the painted RGB and alpha from each approved image. It uses blue minus green for snow and green minus red for grass, and estimates the receiving color from the nearest clean sample along each source scan. It subtracts that color from translucent pixels before resampling. The grass paint receives a small red and blue correction to match the production grass palette. The snow scan starts at source x 953 and moves left, while grass starts at x 368 and moves right. The explicit scan ranges and opposite tangential shears for north and south are in the extraction script. East snow and west grass include full-height scans in their native direction. [Approved sources, alpha isolation and attachment](assets/terrain-overflow-painted/source-and-extraction.jpg)
+
+Run `python scripts/art/build-terrain-overflow.py <approved-assets> --output <artwork-folder>` to generate the assets. The `--check` mode compares decoded production bytes, validates the import, checks every approved base pairing and verifies that the native snow direction retains detached paint. Each oriented crop is 128 × 64 with an opaque attachment row and a transparent far row. Grass and snow each have four crops per direction. A 16-texel cosine taper aligns the main lip depth at both ends of each crop before a shorter color and transparency blend. All endpoints within a family meet the same painted RGBA profile. One duplicated guard texel surrounds each crop in the 1040 × 264 atlas. It is imported losslessly with linear shader filtering and mipmaps disabled. Godot preserves the stored premultiplied pixels. The separate 780 × 130 RGB donor atlas provides the exact border colors for all four grass and both snow bases.
+
+The renderer blends from the production floor to the painting within the inner 8.5% of a tile at default depth. Convex turns wrap a short span of the painted endpoint around the donor vertex. Concave turns guide both meeting strips toward their shared endpoint and round one continuous edge. Near the outer contour, the paint alpha keeps the naturally translucent tips and detached snow. The gallery labels directions by the receiving tile edge. [All directions on grass and sand](assets/terrain-overflow-painted/painted-directions.jpg) · [Corners and assembled components](assets/terrain-overflow-painted/painted-components.jpg)
+
+### Matched native comparison
+
+The before and after captures use the same boards, scale and seed. The grid-free comparisons include the long runs, 90-degree turns, islands, holes, checkerboard and mixed terrain. At close zoom a repeating source motif or the existing base-tile pattern can still be visible. Very thin blade tips and small snow fragments naturally lose detail as tile size decreases. [Gameplay-scale comparisons](assets/terrain-overflow-painted/painted-before-after.jpg) · [Horizontal close-ups](assets/terrain-overflow-painted/painted-closeups.jpg) · [Vertical edge and turn](assets/terrain-overflow-painted/painted-vertical-closeup.jpg)
+
+The unchanged foreground atlas isolates legacy forest, shrub, house, town and ruin artwork from its baked floor gradient. Connected trees and rocks retain their separate foregrounds. The matched fixtures show knights, castles, graves, terrain objects and damaged squares, plus the same mixed river, lake and bridge in animated and static water modes. The dry-ground pass ends at wet tiles. At shared vertices the existing shoreline consumes the overflow family to color its modular bank. [Water, foregrounds and ground damage](assets/terrain-overflow-painted/painted-interactions.jpg)
+
+On desktop, open **Demonstration** for grass–sand or **Great Divide** for snow–grass and press **F12 → Terrain overflow**. Turn off **Show gameplay grid** and use the snow, grass, diagonal and coverage toggles for comparison. The native regression checks the imported guard texels and shared endpoints, all cardinal orientations for the three allowed family pairs, damage and restoration, and the unchanged shoreline depth texture. The painted revision awaits owner visual acceptance. [Architecture and controls](VisualArchitecture.md#hierarchical-terrain-overflow) · [Performance comparison](RenderingBenchmarks.md#terrain-overflow-comparisons) · [Earlier grayscale extraction](assets/terrain-overflow/source-and-coverage.jpg)
+
 ## Desert terrain
 
 The approved source images are retained externally. `scripts/art/build-desert.py` validates their dimensions and SHA-256 digests, extracts their pixels, and checks the production images and import settings. The desert artwork awaits owner visual acceptance.

@@ -40,10 +40,13 @@ public partial class BoardRenderer : Control
     private ForestSettings _forestSettings = ForestSettings.Defaults;
     private SnowSettings _snowSettings = SnowSettings.Defaults;
     private SandSettings _sandSettings = SandSettings.Defaults;
+    private TerrainOverflowSettings _overflowSettings = TerrainOverflowSettings.Defaults;
+    private TerrainOverflowSurface? _overflow;
     private ShorelineSettings _shorelineSettings = ShorelineSettings.Defaults;
     private bool _castleTiling = DefaultCastleTiling;
     private WaterMode _waterMode;
     internal Action<long>? BenchmarkWaterSetup { get; set; }
+    internal Action<long, bool>? BenchmarkOverflowSync { get; set; }
     private readonly List<WaterReflection> _reflectedSources = [];
     private bool _reflectionsDirty;
     private bool _reflectionRendering = true;
@@ -101,6 +104,7 @@ public partial class BoardRenderer : Control
 
     internal void SetVisuals(BoardVisuals? visuals)
     {
+        if (!ReferenceEquals(_visuals, visuals)) _overflow?.Hide();
         if (!ReferenceEquals(_visuals?.Bridges, visuals?.Bridges))
         {
             _bridgePiecesDirty = true;
@@ -155,6 +159,7 @@ public partial class BoardRenderer : Control
             _anonymousVisuals = BoardVisuals.Anonymous(board);
         _board = board;
         _territory = territory;
+        UpdateTerrainOverflow(board);
         ApplyLegalMaterial();
 
         if (piecesMayHaveChanged)
@@ -255,8 +260,42 @@ public partial class BoardRenderer : Control
         if (settings == _snowSettings) return;
         _snowSettings = settings;
         _visuals?.SetSnowTuning(settings);
+        if (_board is { } board) UpdateTerrainOverflow(board, floorChanged: true);
         QueueRedraw();
     }
+
+    internal void SetTerrainOverflow(TerrainOverflowSettings settings)
+    {
+        if (_overflowSettings == settings) return;
+        _overflowSettings = settings;
+        if (_gridOverlay is { } grid) grid.Visible = settings.Grid;
+        if (_board is { } board) UpdateTerrainOverflow(board);
+        QueueRedraw();
+    }
+
+    private void UpdateTerrainOverflow(BoardState board, bool floorChanged = false)
+    {
+        if (_visuals?.Overflow is not { } layout || layout.Width != board.Width || layout.Height != board.Height)
+        {
+            _overflow?.Hide();
+            _waterSurface?.SetOverflowShoreline(null);
+            return;
+        }
+        bool enabled = _overflowSettings.Shows(OverflowFamily.Snow) || _overflowSettings.Shows(OverflowFamily.Grass);
+        if (_overflow is null && !enabled) return;
+        bool building = !ReferenceEquals(_overflow?.State?.Layout, layout);
+        long started = BenchmarkOverflowSync is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+        _overflow ??= new TerrainOverflowSurface(this, DrawOverflowForeground);
+        bool shoreChanged = _overflow.Sync(layout, _overflowSettings, board, _visuals.At, floorChanged);
+        if (shoreChanged && _visuals.Water is { } water)
+            _waterSurface?.SetOverflowShoreline(_overflow.Active ?
+                _overflow.State?.ResolveShoreline(water, _visuals.At, _overflowSettings) : null);
+        if (enabled && (_overflow.State?.LastUpdated > 0 || building))
+            BenchmarkOverflowSync?.Invoke(started, building);
+    }
+
+    private int ReadOverflowTiles() => _overflow is { Active: true, State: { } state } ? state.ActiveReceivers : 0;
+    private int ReadOverflowUpdatedTiles() => _overflow?.State?.LastUpdated ?? 0;
 
     internal void SetCastleTiling(bool enabled)
     {
@@ -446,6 +485,7 @@ public partial class BoardRenderer : Control
         _waterSurface?.Fit(geometry.Bounds);
         _bridgeRailings?.Fit(geometry.Bounds.Position, geometry.CellPitch);
         _forestSurface?.Fit(geometry.Bounds);
+        _overflow?.Fit(geometry.Bounds);
         _forestPieceOverlay?.Fit(geometry.Bounds, new Vector2(board.Width, board.Height));
         var insets = RockInsets(geometry);
         for (int y = 0; y < board.Height; y++)
@@ -463,13 +503,54 @@ public partial class BoardRenderer : Control
                     continue;
                 }
                 Rect2? rockArea = null;
-                if (cell.Terrain == TerrainType.Inaccessible && visual.Terrain is null or "rock")
+                bool rock = cell.Terrain == TerrainType.Inaccessible && visual.Terrain is null or "rock";
+                if (_overflow is { Active: true, State.Layout: var overflowLayout } &&
+                    overflowLayout.Participates(y * board.Width + x) && (rock || BoardTerrainArt.OverflowObjectSlot(visual) >= 0))
+                {
+                    BoardTerrainArt.DrawForestFloor(this, tile, visual.Terrain == "forest" ? visual : default);
+                    continue;
+                }
+                if (rock)
                 {
                     rockArea = RockArea(board, position, tile, insets);
                 }
                 BoardTerrainArt.Draw(this, tile, cell, visual, rockArea);
-                if (!DrawsTrees) DrawTerritory(tile, position);
+                if (!DrawsTrees && _overflow?.Active != true) DrawTerritory(tile, position);
             }
+        }
+    }
+
+    private void DrawOverflowForeground(CanvasItem canvas)
+    {
+        if (_board is not { } board || _visuals is not { } visuals || _overflow?.State is not { } state) return;
+        var geometry = GetGeometry(board);
+        if (geometry.CellPitch <= 0) return;
+        var insets = RockInsets(geometry);
+        for (int i = 0; i < board.Width * board.Height; i++)
+        {
+            var position = state.Layout.Position(i);
+            if (visuals.Water?.At(position) is not null) continue;
+            var tile = geometry.GetCellRect(position);
+            if (state.Layout.Participates(i))
+            {
+                var cell = board.GetCell(position);
+                var visual = visuals.At(position);
+                if (BoardTerrainArt.RockForeground(cell, visual) is { } rock)
+                {
+                    Rect2 room = RockArea(board, position, tile, insets);
+                    if (room.HasArea()) canvas.DrawTextureRect(rock, BoardTerrainArt.FitRock(rock, room), false);
+                }
+                else if (BoardTerrainArt.OverflowObjectSlot(visual) is int slot && slot >= 0 &&
+                    !(DrawsTrees && visual.Terrain == "forest"))
+                {
+                    BoardTerrainArt.DrawOverflowObject(canvas, tile, slot);
+                }
+                var family = state.Layout.Family(i);
+                if (_overflowSettings.Boundaries && state.IsHealthy(i) && _overflowSettings.Shows(family))
+                    canvas.DrawRect(tile.Grow(-1), family == OverflowFamily.Snow ? new Color("#cf9fff") : new Color("#32f395"),
+                        filled: false, width: 1.5f);
+            }
+            if (!DrawsTrees) DrawTerritory(tile, position, canvas);
         }
     }
 

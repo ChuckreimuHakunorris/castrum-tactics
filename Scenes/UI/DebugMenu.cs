@@ -8,7 +8,8 @@ internal static class DebugMenu
 {
     internal static Window Create(Control owner, Action<IReadOnlyDictionary<string, Variant>> applyWater,
         Action<ForestSettings> applyForest, Action<bool> applyCastleTiling, Action<SnowSettings> applySnow,
-        Action<SandSettings> applySand, Action<ShorelineSettings> applyShoreline, Action<BridgeSettings> applyBridges)
+        Action<SandSettings> applySand, Action<ShorelineSettings> applyShoreline, Action<BridgeSettings> applyBridges,
+        Action<TerrainOverflowSettings> applyOverflow)
     {
         const int width = 375;
         Vector2 viewport = owner.GetViewportRect().Size;
@@ -48,6 +49,7 @@ internal static class DebugMenu
         var castles = new Section(fields, "Castles", "Castles", ApplyCastles);
         var snow = new Section(fields, "Snow", "Snow terrain", ApplySnow);
         var sand = new Section(fields, "Sand", "Sand terrain", ApplySand);
+        var overflow = new Section(fields, "TerrainOverflow", "Terrain overflow", ApplyOverflow);
         AddWaterSections(surface, reflections, foam);
         shoreline.Toggle("shoreline_enabled", "Environment-independent ground", ShorelineSettings.Defaults.Enabled);
         shoreline.Choice("shoreline_family", "Ground family", ["Automatic", "Grass", "Snow", "Sand"]);
@@ -68,18 +70,30 @@ internal static class DebugMenu
         sand.Toggle("sand_grass", "Dry grass", defaults.Grass);
         sand.Toggle("sand_cacti", "Flowering cacti", defaults.Cacti);
         sand.Toggle("sand_bones", "Weathered bones", defaults.Bones);
+        var overflowDefaults = TerrainOverflowSettings.Defaults;
+        overflow.Toggle("overflow_enabled", "Terrain overflow", overflowDefaults.Enabled);
+        overflow.Toggle("overflow_snow", "Snow overflow", overflowDefaults.Snow);
+        overflow.Toggle("overflow_grass", "Grass overflow", overflowDefaults.Grass);
+        overflow.Number("overflow_snow_depth", "Snow depth (%)", overflowDefaults.SnowDepth * 100, 0, 35, 1);
+        overflow.Number("overflow_grass_depth", "Grass depth (%)", overflowDefaults.GrassDepth * 100, 0, 35, 1);
+        overflow.Toggle("overflow_diagonals", "Diagonal overflow", overflowDefaults.Diagonals);
+        overflow.Toggle("overflow_coverage", "Show coverage masks", overflowDefaults.Coverage);
+        overflow.Toggle("overflow_boundaries", "Show source boundaries", overflowDefaults.Boundaries);
+        overflow.Toggle("overflow_grid", "Show gameplay grid", overflowDefaults.Grid);
 
         var reset = new Button { Name = "Reset", Text = "Reset all to defaults" };
         column.AddChild(reset);
         reset.Pressed += () =>
         {
-            foreach (var section in new[] { surface, reflections, foam, shoreline, bridges, forest, castles, snow, sand }) section.Reset(notify: false);
+            foreach (var section in new[] { surface, reflections, foam, shoreline, bridges, forest, castles, snow, sand, overflow })
+                section.Reset(notify: false);
             foreach (var section in new[] { surface, reflections, foam }) MergeWater(section.Values);
             applyWater(waterValues);
             ApplyForest(forest.Values);
             ApplyCastles(castles.Values);
             ApplySnow(snow.Values);
             ApplySand(sand.Values);
+            ApplyOverflow(overflow.Values);
             ApplyShoreline(shoreline.Values);
             ApplyBridges(bridges.Values);
         };
@@ -131,6 +145,12 @@ internal static class DebugMenu
             (SandBase)values["sand_base"].AsInt32(), values["sand_accents"].AsBool(), values["sand_density"].AsInt32(),
             values["sand_pebbles"].AsBool(), values["sand_grass"].AsBool(),
             values["sand_cacti"].AsBool(), values["sand_bones"].AsBool()));
+
+        void ApplyOverflow(IReadOnlyDictionary<string, Variant> values) => applyOverflow(new(
+            values["overflow_enabled"].AsBool(), values["overflow_snow"].AsBool(), values["overflow_grass"].AsBool(),
+            values["overflow_snow_depth"].AsSingle() / 100, values["overflow_grass_depth"].AsSingle() / 100,
+            values["overflow_diagonals"].AsBool(), values["overflow_coverage"].AsBool(),
+            values["overflow_boundaries"].AsBool(), values["overflow_grid"].AsBool()));
     }
 
     private static void AddWaterSections(Section surface, Section reflections, Section foam)

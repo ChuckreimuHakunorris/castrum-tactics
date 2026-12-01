@@ -31,16 +31,17 @@ internal sealed class ShorelineArt(Texture2D color, ImageTexture mask, Texture2D
             ? texture : null;
     }
 
-    internal static Texture2D BuildLookup(WaterLayout layout)
+    internal static Texture2D BuildLookup(WaterLayout layout, ShorelineLayout? overflow = null)
     {
+        var shoreline = overflow ?? layout.Shoreline;
         int planeSize = layout.Width * layout.Height * 8;
-        bool hasSand = layout.Shoreline.HasSand;
+        bool hasSand = shoreline.HasSand;
         var bytes = new byte[hasSand ? planeSize * 2 : planeSize];
         for (int y = 0; y < layout.Height; y++)
             for (int x = 0; x < layout.Width; x++)
             {
                 int offset = 8 * (y * layout.Width + x);
-                var weights = layout.Shoreline.At(x, y);
+                var weights = shoreline.At(x, y);
                 weights.Snow.Write(bytes.AsSpan(offset, 8));
                 if (hasSand) weights.Sand.Write(bytes.AsSpan(planeSize + offset, 8));
             }
@@ -48,7 +49,8 @@ internal sealed class ShorelineArt(Texture2D color, ImageTexture mask, Texture2D
         return ImageTexture.CreateFromImage(image);
     }
 
-    internal Texture2D?[,]? ComposeStatic(WaterLayout layout, ShorelineSettings settings, Texture2D? legacy)
+    internal Texture2D?[,]? ComposeStatic(WaterLayout layout, ShorelineSettings settings, Texture2D? legacy,
+        ShorelineLayout? overflow = null)
     {
         _pixels ??= StaticPixels.Read(this, legacy);
         if (_pixels is not { } pixels) return null;
@@ -59,7 +61,7 @@ internal sealed class ShorelineArt(Texture2D color, ImageTexture mask, Texture2D
             for (int x = 0; x < layout.Width; x++)
             {
                 if (layout.At(new(x, y)) is not { } tile) continue;
-                var weights = layout.Shoreline.At(x, y);
+                var weights = (overflow ?? layout.Shoreline).At(x, y);
                 if (settings.Family is { } family) weights = ShorelineBlend.Uniform(family);
                 var key = (tile.Shape, weights);
                 if (!unique.TryGetValue(key, out var texture))

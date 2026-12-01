@@ -31,6 +31,8 @@ The winter sidecars for `crag-cross` and `pale-flintmoor` use an optional `displ
 
 For version 2 desert sidecars, `sand` requires a playable tile and accepts automatic variation, `plain`, `dunes` and legacy `pebbles`. Authored sand props are `sandstone-pebbles`, `dry-grass`, `cacti` and `weathered-bones`. `pyramid/plain` requires an inaccessible tile and contributes sand to nearby banks. Demonstration's existing sand descriptors use the new artwork. Pyramids appear in the development fixtures. [Visual sidecar format](VisualArchitecture.md#sidecar-format)
 
+Terrain overflow is derived from existing visual descriptors. The gameplay board displays the transitions, while New Match keeps the authored tile colors and symbols. Map authors can place neighboring families directly without a new field. [Terrain overflow rules](VisualArchitecture.md#hierarchical-terrain-overflow)
+
 ### Deferred initial ground health
 
 The owner approved exploring optional initial ground health in a future map format. Intact playable squares would still default to health 3, and authors could optionally start individual playable squares at health 1 or 2. Inaccessible terrain would stay at health 0. Omitting the field would preserve existing map behavior. The existing format and Milestone 10 gameplay stay as specified above.

@@ -113,6 +113,22 @@ internal static class BoardTerrainArt
         cell.Terrain == TerrainType.Inaccessible && visual.Terrain is null or "rock"
             ? GetTexture(GetTexturePath(cell, visual)) : null;
 
+    internal static int OverflowObjectSlot(TileVisual visual) => (visual.Terrain, visual.ArtVariant) switch
+    {
+        ("forest", "cluster") => 1,
+        ("forest", _) => 0,
+        ("bush", "berries") => 3,
+        ("bush", _) => 2,
+        ("house", _) => 4,
+        ("town", _) => 5,
+        ("ruin", _) => 6,
+        _ => -1,
+    };
+
+    internal static void DrawOverflowObject(CanvasItem canvas, Rect2 tile, int slot) =>
+        canvas.DrawTextureRectRegion(GetTexture(TerrainCatalog.AssetDirectory + "terrain-overflow-objects.png"),
+            tile, new Rect2(slot * 128, 0, 128, 128));
+
     internal static void DrawForestFloor(CanvasItem canvas, Rect2 tile, TileVisual visual) =>
         canvas.DrawTextureRect(GetTexture(visual.Terrain == "snow-forest" ? SnowTerrain.PlainTexture :
             visual.Appearance?.Base.Texture ?? TerrainCatalog.PlainGrass), tile, false);

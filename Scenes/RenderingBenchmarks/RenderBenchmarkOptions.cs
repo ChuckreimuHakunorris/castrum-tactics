@@ -48,6 +48,7 @@ internal sealed record RenderBenchmarkOptions
     public bool? ModularShoreline { get; init; }
     public bool? BridgeRailings { get; init; }
     public string? ForestRendering { get; init; }
+    public bool? TerrainOverflow { get; init; }
 
     internal bool AnimateAmbient => AmbientMotion ?? !ReduceMotion;
     internal bool AnimateLegal => LegalMotion ?? !ReduceMotion;
@@ -82,7 +83,7 @@ internal sealed record RenderBenchmarkOptions
             Array.Exists(cases, scenario => !Scenarios.Contains(scenario) && !WaterScenarios.Contains(scenario) &&
                 !RenderBenchmarkFixtures.ReflectionScenarios.Contains(scenario) && !ForestReviewFixtures.Scenarios.Contains(scenario) &&
                 !SnowReviewFixtures.SyntheticCases.Contains(scenario) && !SnowReviewFixtures.WinterCases.Contains(scenario) &&
-                !BridgeReviewFixture.Cases.Contains(scenario)))
+                !BridgeReviewFixture.Cases.Contains(scenario) && !TerrainOverflowReviewFixture.Cases.Contains(scenario)))
             throw new InvalidDataException("Provide distinct, known scenario IDs.");
         return options with { Cases = cases, WarmupSeconds = warmup, MeasureSeconds = measure, Repetitions = repetitions };
     }

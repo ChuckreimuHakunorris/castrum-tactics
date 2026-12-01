@@ -73,6 +73,7 @@ internal sealed class WaterLayout
             }
         }
 
+        DefaultShorelineFamily = defaultFamily;
         Shoreline = new(this, visualAt, defaultFamily);
 
         // Water continues off the board and treats the surface beneath a deck as open in every direction.
@@ -82,6 +83,7 @@ internal sealed class WaterLayout
     internal int Width { get; }
     internal int Height { get; }
     internal ShorelineLayout Shoreline { get; }
+    internal ShorelineFamily? DefaultShorelineFamily { get; }
     internal WaterTile? At(BoardPosition p) => _tiles[p.Y, p.X];
 
     internal static bool IsRiverOrLake(string? terrain) => terrain is "river" or "lake";

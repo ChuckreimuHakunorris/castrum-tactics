@@ -68,11 +68,25 @@ Both `snow-mountain` descriptor variants point to one opaque square texture. The
 
 On playable squares, `sand` supports `plain`, `dunes` and the legacy `pebbles` variant. Debug tuning can force either base, hide decorations, change their density or disable any accent. Dunes-only uses the dune base without decorations. Unaccented automatic sand chooses equally between the bases. Variant and prop overrides use the same deterministic channels as grass and snow under a separate sand seed tag. Health selects the existing shared damage pictures and skips all ordinary accents. `pyramid/plain` describes a whole-square, mechanically inaccessible obstacle with a fixed artwork orientation. [Desert terrain verification](BoardArtVerification.md#desert-terrain)
 
+## Hierarchical terrain overflow
+
+The gameplay board resolves dry-ground priority as snow, grass, then sand. A healthy tile may receive higher-priority ground from its eight authored neighbors. The layout never reads its own rendered pixels. Water, bridges, pyramids and both mountain families provide neither sources nor receivers for ordinary overflow. Rock formations and ordinary forest floors belong to grass. Snow forests belong to snow. Shrubs, houses, towns and ruins use a separated foreground over grass when involved in a transition. Their legacy baked artwork supplies the foreground and shade.
+
+The layout caches potentially receiving squares with the visual map. One mesh contains their quads. A two-texel RGBA8 lookup carries the four cardinal donor texture codes followed by the four diagonals. Mutable state checks health against the current snapshot and rewrites only the changed square and its eight neighboring candidates before uploading the small lookup. Disabled terrain and layouts without receivers use the ordinary draw path. Source selection follows the actual healthy floor variant. The shader uses a padded atlas of extracted painted borders and a separate atlas of the original unrotated donor bases. It matches the donor's border pixels at the join and blends into the painting as it extends outward.
+
+Each quadrant examines its two nearest edges and the touching diagonal. A single edge reads its oriented painted strip. Two meeting edges ease toward a common RGBA endpoint and round the inside turn in one premultiplied composite. A diagonal with neither edge present wraps the same endpoint around the outside turn. Adjacent receivers share the endpoint profile across their edges, even when board position and seed select different crops. The depth controls rescale the span away from the seam. The paint fades to zero before the tile center at maximum depth, so opposite strips retain exposed ground between them.
+
+The source paint supplies the silhouettes, highlights, shading and translucent tips. Grass composites over the receiving tile first and snow follows. Ground accents precede overflow, so higher-priority coverage hides their covered pixels. Rocks, opaque legacy foregrounds, assembled trees, territory, the grid and game pieces draw above it. Texture sampling and the cached mesh keep artwork composition off the CPU.
+
+Ground damage suppresses both incoming and outgoing contributions until the tile returns to normal health. Where overflow reaches a vertex shared with a wet tile, the highest active family supplies that vertex's shoreline ground weight. The existing corner blend transitions it back into the neighboring bank. Authored wet overrides and the Debug Menu ground-family override retain precedence. Matching vertex assignments reuse the lookup. Both water paths use the adjusted family weights, while water geometry, coverage, depth and all water effects use their original inputs. [Native evidence and artwork processing](BoardArtVerification.md#hierarchical-terrain-overflow)
+
 ## Debug Menu
 
 In **Object reflections**, **Reflection opacity** ranges from 0.00 to 1.00 in steps of 0.01 and defaults to 0.80.
 
 Press **F12** on a wet or dry board in a desktop debug build. The menu opens with collapsed sections for Water surface, Object reflections, Shoreline foam, Shoreline, Bridges, Forests, Castles, Snow terrain and Sand terrain. Sections own their controls and default values. Collapse and close preserve the user's values and expansion state. Section reset reapplies that section, and global reset restores all shipped tuning. Settings live for the current match scene across map replacement and restart. Released builds, mobile builds and benchmark sessions keep the menu disabled.
+
+**Terrain overflow** starts collapsed. Overflow, snow, grass, diagonals and the gameplay grid start on. Snow and grass depths default to 20% and range from 0% to 35%. Coverage mode shows violet for snow and green for grass. Source boundaries and coverage mode start hidden. The grid toggle also works on single-family boards.
 
 **Snow terrain** controls both base and accent enablement, unaccented mound chance, overall accent chance, relative accent weights, size, displacement and horizontal mirroring. Changes recompute the current snow appearances from the same samples. **Forests** adjusts both tree families together.
 
