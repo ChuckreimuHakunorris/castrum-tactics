@@ -12,7 +12,8 @@ internal enum TileVariant { Original, Weathered }
 
 internal readonly record struct TileVisual(TileVariant Variant, bool NorthRockEdge, bool StoneAccent,
     string? Terrain = null, string? ArtVariant = null, string? Prop = null, bool AuthoredVariant = false,
-    TerrainAppearance? Appearance = null, ShorelineFamily? ShorelineGround = null);
+    TerrainAppearance? Appearance = null, ShorelineFamily? ShorelineGround = null,
+    RoofPalette AuthoredRoof = RoofPalette.Automatic, SettlementLook Settlement = default);
 
 internal sealed class BoardVisuals
 {
@@ -78,6 +79,12 @@ internal sealed class BoardVisuals
                 TileVisual visual = At(position);
                 if (visual.Appearance is not null) continue;
                 string type = visual.Terrain ?? TerrainCatalog.DefaultType(terrainAt(position));
+                if (SettlementTerrain.IsObject(type))
+                {
+                    if (visual.Settlement.Object == SettlementObject.None)
+                        _tiles[position] = visual with { Settlement = SettlementTerrain.Resolve(visual, seed, position) };
+                    continue;
+                }
                 if (type == "snow")
                 {
                     _snowTiles.Add(position);
@@ -149,9 +156,10 @@ internal sealed class BoardVisuals
     {
         // Translate legacy authored names at the presentation boundary.
         string? variant = visual.AuthoredVariant ? visual.ArtVariant : null;
-        string? requested = visual.Prop ?? variant;
+        bool paved = SettlementTerrain.IsPaved(visual);
+        string? requested = paved ? null : visual.Prop ?? variant;
         string? accent = requested is "flowers" or "pebbles" ? requested : null;
-        bool legacyProp = visual.Prop is not null && accent is null;
+        bool legacyProp = !paved && visual.Prop is not null && accent is null;
         string? baseId = legacyProp ? "grass_base_01" : variant switch
         {
             "tufts" => "grass_base_02",
@@ -159,7 +167,7 @@ internal sealed class BoardVisuals
             _ => null,
         };
         var appearance = pool.Select(seed, position, baseId, accent,
-            suppressAutomaticAccent: variant is not null || legacyProp || visual.NorthRockEdge || visual.StoneAccent);
+            suppressAutomaticAccent: paved || variant is not null || legacyProp || visual.NorthRockEdge || visual.StoneAccent);
         return legacyProp ? appearance with { Accent = TerrainAccentPlacement.Legacy(visual.Prop!) } : appearance;
     }
 
@@ -222,7 +230,8 @@ internal sealed class BoardVisuals
     private static TileVisual ReadLegacy(Tile tile, TerrainType terrain, string mapId, int seed, BoardPosition position)
     {
         string surface = TerrainCatalog.DefaultType(terrain);
-        if (tile.Terrain is not null || tile.ShorelineGround is not null || (tile.Surface is not null && tile.Surface != surface))
+        if (tile.Terrain is not null || tile.ShorelineGround is not null || tile.Roof is not null ||
+            (tile.Surface is not null && tile.Surface != surface))
             throw new InvalidDataException($"Surface '{tile.Surface}' is unsupported for {position} ({surface} terrain).");
 
         var variant = tile.Variant switch
@@ -257,7 +266,7 @@ internal sealed class BoardVisuals
         if (tile.Variant is null && entry.Directional)
             throw new InvalidDataException($"Terrain '{type}' requires an explicit orientation variant at {position}.");
         string? variant = tile.Variant;
-        if (variant is null && !WaterLayout.IsRiverOrLake(type))
+        if (variant is null && !WaterLayout.IsRiverOrLake(type) && !SettlementTerrain.IsObject(type))
             variant = entry.Variants[Hash(mapId, seed, position) % entry.Variants.Length];
         if (variant is not null && Array.IndexOf(entry.Variants, variant) < 0)
             throw new InvalidDataException($"Unknown variant '{variant}' for '{type}' at {position}.");
@@ -265,8 +274,14 @@ internal sealed class BoardVisuals
             throw new InvalidDataException($"Prop '{prop}' is incompatible with '{type}' at {position}.");
         if (tile.ShorelineGround is not null && !WaterLayout.IsRiverOrLake(type) && type != "bridge")
             throw new InvalidDataException($"Shoreline ground requires water or a bridge at {position}.");
-        return new TileVisual(TileVariant.Original, false, false, type, variant, tile.Prop, tile.Variant is not null,
-            ShorelineGround: ReadShoreline(tile.ShorelineGround));
+        var roof = tile.Roof is { } name ? SettlementTerrain.ReadRoof(name) : RoofPalette.Automatic;
+        if (tile.Roof is not null && (roof == RoofPalette.Automatic || type != "house" || variant == "thatched"))
+            throw new InvalidDataException($"Roof '{tile.Roof}' is incompatible with '{type}/{variant}' at {position}.");
+        var visual = new TileVisual(TileVariant.Original, false, false, type, variant, tile.Prop, tile.Variant is not null,
+            ShorelineGround: ReadShoreline(tile.ShorelineGround), AuthoredRoof: roof);
+        return SettlementTerrain.IsObject(type)
+            ? visual with { Settlement = SettlementTerrain.Resolve(visual, TerrainVisualRandom.MapSeed(mapId, seed), position) }
+            : visual;
     }
 
     private static ShorelineFamily? ReadShoreline(string? family) => family switch
@@ -338,5 +353,6 @@ internal sealed class BoardVisuals
         public string? Transition { get; init; }
         public string? Prop { get; init; }
         public string? ShorelineGround { get; init; }
+        public string? Roof { get; init; }
     }
 }

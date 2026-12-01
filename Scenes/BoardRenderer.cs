@@ -40,6 +40,7 @@ public partial class BoardRenderer : Control
     private ForestSettings _forestSettings = ForestSettings.Defaults;
     private SnowSettings _snowSettings = SnowSettings.Defaults;
     private SandSettings _sandSettings = SandSettings.Defaults;
+    private SettlementSettings _settlements = SettlementSettings.Defaults;
     private TerrainOverflowSettings _overflowSettings = TerrainOverflowSettings.Defaults;
     private TerrainOverflowSurface? _overflow;
     private ShorelineSettings _shorelineSettings = ShorelineSettings.Defaults;
@@ -271,6 +272,27 @@ public partial class BoardRenderer : Control
         if (_gridOverlay is { } grid) grid.Visible = settings.Grid;
         if (_board is { } board) UpdateTerrainOverflow(board);
         QueueRedraw();
+    }
+
+    internal void SetSettlements(SettlementSettings settings)
+    {
+        _settlements = settings;
+        QueueRedraw();
+        _overflow?.Foreground.QueueRedraw();
+    }
+
+    private string ReadSettlementTexture(int x, int y)
+    {
+        var visual = (_visuals ?? _anonymousVisuals)?.At(new(x, y)) ?? default;
+        var look = _settlements.Apply(visual.Settlement);
+        return look.Object == SettlementObject.None ? "" : SettlementTerrain.TexturePath(look);
+    }
+
+    private bool ReadPavingVisible(int x, int y)
+    {
+        var position = new BoardPosition(x, y);
+        return _board is { } board && SettlementTerrain.ShowsPaving(board.GetCell(position),
+            (_visuals ?? _anonymousVisuals)?.At(position) ?? default, _settlements);
     }
 
     private void UpdateTerrainOverflow(BoardState board, bool floorChanged = false)
@@ -505,7 +527,8 @@ public partial class BoardRenderer : Control
                 Rect2? rockArea = null;
                 bool rock = cell.Terrain == TerrainType.Inaccessible && visual.Terrain is null or "rock";
                 if (_overflow is { Active: true, State.Layout: var overflowLayout } &&
-                    overflowLayout.Participates(y * board.Width + x) && (rock || BoardTerrainArt.OverflowObjectSlot(visual) >= 0))
+                    overflowLayout.Participates(y * board.Width + x) &&
+                    (rock || visual.Settlement.Object != SettlementObject.None || BoardTerrainArt.OverflowObjectSlot(visual) >= 0))
                 {
                     BoardTerrainArt.DrawForestFloor(this, tile, visual.Terrain == "forest" ? visual : default);
                     continue;
@@ -514,7 +537,9 @@ public partial class BoardRenderer : Control
                 {
                     rockArea = RockArea(board, position, tile, insets);
                 }
-                BoardTerrainArt.Draw(this, tile, cell, visual, rockArea);
+                BoardTerrainArt.Draw(this, tile, cell, visual, rockArea, _settlements);
+                if (_overflow?.Active != true && SettlementTerrain.ShowsPaving(cell, visual, _settlements))
+                    BoardTerrainArt.DrawPaving(this, tile);
                 if (!DrawsTrees && _overflow?.Active != true) DrawTerritory(tile, position);
             }
         }
@@ -531,14 +556,19 @@ public partial class BoardRenderer : Control
             var position = state.Layout.Position(i);
             if (visuals.Water?.At(position) is not null) continue;
             var tile = geometry.GetCellRect(position);
+            var cell = board.GetCell(position);
+            var visual = visuals.At(position);
+            if (SettlementTerrain.ShowsPaving(cell, visual, _settlements)) BoardTerrainArt.DrawPaving(canvas, tile);
             if (state.Layout.Participates(i))
             {
-                var cell = board.GetCell(position);
-                var visual = visuals.At(position);
                 if (BoardTerrainArt.RockForeground(cell, visual) is { } rock)
                 {
                     Rect2 room = RockArea(board, position, tile, insets);
                     if (room.HasArea()) canvas.DrawTextureRect(rock, BoardTerrainArt.FitRock(rock, room), false);
+                }
+                else if (visual.Settlement.Object != SettlementObject.None)
+                {
+                    BoardTerrainArt.DrawSettlement(canvas, tile, _settlements.Apply(visual.Settlement));
                 }
                 else if (BoardTerrainArt.OverflowObjectSlot(visual) is int slot && slot >= 0 &&
                     !(DrawsTrees && visual.Terrain == "forest"))
@@ -653,9 +683,11 @@ public partial class BoardRenderer : Control
     }
 
     private string[] ReadTerrainCatalogPaths() => TerrainCatalog.Types
+        .Where(pair => !SettlementTerrain.IsObject(pair.Key))
         .SelectMany(pair => pair.Value.Variants.SelectMany(variant =>
             Enumerable.Range(0, pair.Value.Playable ? TerrainCatalog.FullHealth + 1 : 1)
                 .Select(damage => BoardTerrainArt.PathFor(pair.Key, variant, damage))))
+        .Concat(SettlementTerrain.ArtworkPaths())
         .ToArray();
 
     private int ReadLegalTargetKind(int x, int y)

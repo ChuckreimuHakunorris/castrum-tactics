@@ -15,6 +15,7 @@ internal static class BoardTerrainArt
 
     internal static string GetTexturePath(CellState cell, TileVisual visual = default)
     {
+        if (visual.Settlement.Object != SettlementObject.None) return SettlementTerrain.TexturePath(visual.Settlement);
         var (type, variant, damage) = Key(cell, visual);
         return SurfaceFor(type, damage, visual).Texture ?? PathFor(type, variant, damage);
     }
@@ -61,8 +62,15 @@ internal static class BoardTerrainArt
         return texture;
     }
 
-    internal static void Draw(CanvasItem canvas, Rect2 tile, CellState cell, TileVisual visual, Rect2? rockArea = null)
+    internal static void Draw(CanvasItem canvas, Rect2 tile, CellState cell, TileVisual visual, Rect2? rockArea = null,
+        SettlementSettings? settlements = null)
     {
+        if (visual.Settlement.Object != SettlementObject.None)
+        {
+            DrawForestFloor(canvas, tile, visual);
+            DrawSettlement(canvas, tile, (settlements ?? SettlementSettings.Defaults).Apply(visual.Settlement));
+            return;
+        }
         var key = Key(cell, visual);
         var surface = SurfaceFor(key.Type, key.Damage, visual);
         if (key.Type == "rock" && surface.Texture is { } rockPath)
@@ -105,6 +113,7 @@ internal static class BoardTerrainArt
 
     internal static TerrainAccentPlacement? ResolveAccent(TileVisual visual)
     {
+        if (SettlementTerrain.IsPaved(visual)) return null;
         if (visual.Appearance is { } appearance) return appearance.Accent;
         return visual.Prop is { } prop ? TerrainAccentPlacement.Legacy(prop) : null;
     }
@@ -117,13 +126,26 @@ internal static class BoardTerrainArt
     {
         ("forest", "cluster") => 1,
         ("forest", _) => 0,
-        ("bush", "berries") => 3,
-        ("bush", _) => 2,
-        ("house", _) => 4,
-        ("town", _) => 5,
-        ("ruin", _) => 6,
         _ => -1,
     };
+
+    internal static void DrawSettlement(CanvasItem canvas, Rect2 tile, SettlementLook look)
+    {
+        var texture = GetTexture(SettlementTerrain.TexturePath(look));
+        float footprint = look.Object switch
+        {
+            SettlementObject.Bush or SettlementObject.Berries => .84f,
+            >= SettlementObject.Wall and <= SettlementObject.Tower => .94f,
+            _ => .89f,
+        };
+        var area = FitRock(texture, new Rect2(tile.Position, tile.Size * footprint));
+        float bottom = look.Object is SettlementObject.Bush or SettlementObject.Berries ? .94f : .97f;
+        var origin = new Vector2(tile.GetCenter().X - area.Size.X * .5f, tile.Position.Y + tile.Size.Y * bottom - area.Size.Y);
+        canvas.DrawTextureRect(texture, new Rect2(origin, area.Size), false);
+    }
+
+    internal static void DrawPaving(CanvasItem canvas, Rect2 tile) =>
+        canvas.DrawTextureRect(GetTexture(SettlementTerrain.PavingTexture), tile, false);
 
     internal static void DrawOverflowObject(CanvasItem canvas, Rect2 tile, int slot) =>
         canvas.DrawTextureRectRegion(GetTexture(TerrainCatalog.AssetDirectory + "terrain-overflow-objects.png"),

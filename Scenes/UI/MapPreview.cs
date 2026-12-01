@@ -11,6 +11,7 @@ internal partial class MapPreview : Control
     private MapDefinition? _map;
     private MapPreviewIcon[,]? _icons;
     private BridgeLayout? _bridges;
+    private BoardVisuals? _visuals;
 
     public override void _Ready()
     {
@@ -37,6 +38,7 @@ internal partial class MapPreview : Control
     internal void ShowMap(MapDefinition? map, BoardVisuals? visuals)
     {
         _map = map;
+        _visuals = visuals;
         _bridges = visuals?.Bridges;
         _icons = map is null ? null : new MapPreviewIcon[map.Height, map.Width];
         if (map is not null)
@@ -70,7 +72,7 @@ internal partial class MapPreview : Control
 
         for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
-                MapPreviewIcons.Draw(this, grid.Tile(x, y), icons[y, x]);
+                MapPreviewIcons.Draw(this, grid.Tile(x, y), icons[y, x], _visuals?.At(new(x, y)) ?? default);
 
         if (_bridges is { } bridges)
         {

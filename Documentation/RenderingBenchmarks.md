@@ -145,6 +145,46 @@ Paced wet cases averaged 59.96–59.98 FPS. The 20-deck wide case submits ten ex
 
 The paced update pairs recorded 14 health changes per variant. Board synchronization medians were 0.500 ms off and 0.439 ms on, and sprite synchronization medians were 0.287 and 0.261 ms. Managed allocation totals were approximately 136 and 132 kB per sample. Uncapped the board-sync medians were 0.510 and 0.446 ms, with a 4.780 ms maximum on the rails-on run. The wider stationary case went from about 1,159 to 1,035 FPS uncapped. The bridge-free control also fell from approximately 1,750 to 1,535 FPS. These short tests include run-to-run and scheduling variation and do not isolate GPU execution. The uncapped allocation totals include the growable frame sampler. The layout is reused through damage updates. Physical Android performance remains unmeasured.
 
+## Settlement terrain comparisons
+
+The settlement cases cover the grass control, dense plain bushes, dense berry bushes, multiple ruins, mixed cottages, extensive paving, a village with changing paving damage, and a mixed shoreline with overflow. Use the same seed, window and pacing in both exports for the grass control. Settlement fixtures record construction and appearance resolution, cached reuse and initial board publication. The village also records measured board synchronization for its changing damage stages.
+
+The palette generator bakes the two sets of six roof textures, plus natural thatch. Rendering uses the existing board texture cache and a single texture draw per object. Texture memory depends on the palettes encountered. Paving uses a shared 128 × 128 RGBA image with one texture draw for each intact paved square. When dry-ground overflow is active the existing foreground draws the paving. [Artwork evidence](BoardArtVerification.md#settlement-terrain)
+
+### Native Windows settlement results
+
+The comparison used Windows x64 debug exports of the painted overflow build from `7616d10b4a9f763b4abefe6fad1f8d2ba47f5aa9` and the settlement build based on `dc6f5bada3ed4c9d7b4fa6d8824ff760ff699afc`. Both ran on Windows 10 build 19045 with a Core i5-7500, GTX 1060 3 GB, Godot 4.7.2 .NET and native OpenGL Compatibility. Scenario version 2 ran twice per case and condition with seed 42, one second of warm-up and 2.5 seconds of sampling at 900 × 650. V-Sync operated at 59.973 Hz. Uncapped used zero engine cap with V-Sync disabled. Detailed GPU timing and CPU search diagnostics were disabled. The 553 × 400 logical viewport reported a 1465 × 1057 render texture. Physical framebuffer size remains unverified.
+
+All 36 repetitions completed. Matching controls and repeated pacing conditions had identical starting board digests. None of the 2,685 paced or 47,035 uncapped intervals exceeded 33.33 ms. The two grass rows compare the same unchanged workload before and after the integration. The remaining rows characterize the new fixtures across both pacing modes.
+
+| Case | Paced FPS | Paced P95 / P99 (ms) | Uncapped FPS | Uncapped P95 / P99 (ms) | Draws / nodes | Textures (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Earlier grass control | 59.97 | 16.86 / 16.96 | 1153 | 1.10 / 1.41 | 149 / 190 | 13.95 |
+| Current grass control | 60.17 | 16.89 / 17.01 | 1124 | 1.16 / 1.47 | 149 / 190 | 13.95 |
+| Plain bushes | 59.97 | 16.89 / 17.08 | 995 | 1.27 / 1.56 | 187 / 190 | 13.50 |
+| Berry bushes | 59.97 | 16.93 / 17.07 | 1005 | 1.25 / 1.53 | 187 / 190 | 13.58 |
+| Ruins | 59.97 | 16.93 / 17.50 | 998 | 1.31 / 1.56 | 187 / 190 | 13.81 |
+| Mixed cottages | 59.97 | 16.95 / 17.05 | 1001 | 1.28 / 1.52 | 187 / 190 | 14.37 |
+| Paving | 59.97 | 16.87 / 16.96 | 984 | 1.28 / 1.59 | 195 / 190 | 14.45 |
+| Village and damage | 59.97 | 16.95 / 18.32 | 959 | 1.34 / 1.59 | 187 / 193 | 15.10 |
+| Mixed shore | 59.97 | 16.83 / 16.90 | 1191 | 1.14 / 1.38 | 128 / 190 | 15.40 |
+
+| Case | Appearance / reuse (ms) | Initial sync (ms) | Paced / uncapped allocations (kB) |
+| --- | ---: | ---: | ---: |
+| Earlier grass control | — / — | — | 0.0 / 346.0 |
+| Current grass control | — / — | — | 0.0 / 346.0 |
+| Plain bushes | 2.313 / 0.010 | 0.120 | 0.0 / 346.0 |
+| Berry bushes | 0.401 / 0.001 | 0.116 | 4.1 / 346.0 |
+| Ruins | 0.373 / 0.002 | 0.114 | 0.0 / 346.0 |
+| Mixed cottages | 0.302 / 0.002 | 0.158 | 0.0 / 346.0 |
+| Paving | 2.043 / 0.002 | 0.099 | 0.0 / 350.1 |
+| Village and damage | 1.508 / 0.007 | 21.977 | 36.9 / 807.2 |
+| Mixed shore | 2.247 / 0.001 | 0.671 | 0.0 / 346.0 |
+
+Timing and allocation summaries use the median of two repetitions. The appearance marker includes initial fixture and board construction alongside deterministic visual resolution. Layout creation and cache reuse occur once per case sequence. First publication in the village includes setup for knights and castles. Once sampling began, the village's median board synchronization was 0.192 ms paced and 0.172 ms uncapped. Uncapped managed totals include the frame-sample buffer.
+
+The control had the same draw calls, node count and texture estimate. Its uncapped throughput moved from 1,153 to 1,124 FPS in the short runs. All new fixtures held near the paced display interval, with the highest median P99 at 18.32 ms during the village damage sequence. Texture memory is process-wide and includes resources from earlier cases. The new mixed shore case reached 15.40 MiB in that counter. Raw frames and metadata are retained outside Git in the local export root’s `Benchmarks/settlement-terrain` folder. Physical Android performance remains pending.
+
 ## Terrain overflow comparisons
 
 Use the opt-in `overflow-grass-control`, `overflow-snow-control` and `overflow-sand-control` cases for single-family fields. The mixed cases are `overflow-snow-grass`, `overflow-grass-sand`, `overflow-snow-sand`, `overflow-mixed`, `overflow-irregular`, `overflow-checkerboard` and `overflow-water`. `overflow-damage` changes the same source and receivers and restores their original state. Run both `terrainOverflow: false` and `terrainOverflow: true` with normal and uncapped pacing.
