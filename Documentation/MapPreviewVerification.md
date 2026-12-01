@@ -28,6 +28,8 @@ The descriptor loader validates both supported versions. Legacy grass and rock a
 
 To support a new terrain family, add its descriptor mapping and a normalized color or drawing in `MapPreviewIcons`. Keep ordinary symbols within the tile, define any reusable polygon vertices once, and add the new family to the mapping tests and renderer fixture. Production art revisions are independent of this schematic.
 
+The pyramid icon has four gold facets around a centered apex 30% from the top of its square. It is recognized on inaccessible tiles. [Desert picker fixture](BoardArtVerification.md#desert-terrain)
+
 ## Bridge continuity
 
 ![Isolated, paired and four-tile crossings in both directions](assets/map-preview/bridge-fixtures.png)

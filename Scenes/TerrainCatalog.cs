@@ -11,6 +11,7 @@ internal static class TerrainCatalog
     internal const int DefaultPoolVersion = 1;
     internal const string PlainGrass = AssetDirectory + "grass_base_01.png";
     internal const string PlainRock = AssetDirectory + "rock_01-formation.png";
+    internal const string Pyramid = AssetDirectory + "pyramid_base_01.png";
 
     // Keep published pools intact. New artwork can opt in through a new ID.
     private static readonly IReadOnlyDictionary<(string Terrain, int Version), TerrainVisualPool> VariationPools =
@@ -45,7 +46,7 @@ internal static class TerrainCatalog
         new Dictionary<string, TerrainArtType>(StringComparer.Ordinal)
         {
             ["grass"] = new(true, ["plain", "tufts", "flowers", "pebbles"]),
-            ["sand"] = new(true, ["plain", "pebbles"]),
+            ["sand"] = new(true, ["plain", "pebbles", "dunes"]),
             ["snow"] = new(true, ["plain", "pebbles", "mounds"]),
             ["bridge"] = new(true, ["ew", "ns"], Directional: true),
             ["rock"] = new(false, ["plain", "cluster"]),
@@ -54,6 +55,7 @@ internal static class TerrainCatalog
             ["snow-forest"] = new(false, ["single", "cluster"]),
             ["mountain"] = new(false, ["plain", "ridge"]),
             ["snow-mountain"] = new(false, ["plain", "ridge"]),
+            ["pyramid"] = new(false, ["plain"]),
             ["river"] = new(false, ["ew", "ns", "ne", "es", "sw", "wn", "n", "e", "s", "w"]),
             ["lake"] = new(false, ["open", "n", "e", "s", "w", "ne", "es", "sw", "wn"]),
             ["house"] = new(false, ["plain"]),
@@ -67,7 +69,9 @@ internal static class TerrainCatalog
     {
         "grass-tuft" or "flowers" => type == "grass",
         "pebbles" => type is "grass" or "sand" or "snow",
-        "snow-pebbles" or "dry-grass" or "ice" or "snow-branch" => type == "snow",
+        "dry-grass" => type is "snow" or "sand",
+        "snow-pebbles" or "ice" or "snow-branch" => type == "snow",
+        "sandstone-pebbles" or "cacti" or "weathered-bones" => type == "sand",
         _ => false,
     };
 

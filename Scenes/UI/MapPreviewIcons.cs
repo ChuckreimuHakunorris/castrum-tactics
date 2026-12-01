@@ -4,7 +4,7 @@ using Godot;
 internal enum MapPreviewIcon
 {
     Grass, Water, Forest, Mountain, Rock, BridgeEastWest, BridgeNorthSouth, Snow, Sand,
-    Bush, BerryBush, Ruin, House, Town, SnowMountain, SnowForest,
+    Bush, BerryBush, Ruin, House, Town, SnowMountain, SnowForest, Pyramid,
 }
 
 internal static class MapPreviewIcons
@@ -14,6 +14,15 @@ internal static class MapPreviewIcons
     private static readonly Color Water = new("#419FCE");
     private static readonly Color Snow = new("#E0E9ED");
     private static readonly Color Sand = new("#DCC18A");
+    private static readonly Color PyramidRear = new("#A96929");
+    private static readonly Color PyramidEast = new("#D48631");
+    private static readonly Color PyramidFront = new("#F8CE76");
+    private static readonly Color PyramidWest = new("#EAA34E");
+    private static readonly Vector2 Apex = new(.5f, .3f);
+    private static readonly Vector2[] PyramidNorthFace = [Vector2.Zero, Vector2.Right, Apex];
+    private static readonly Vector2[] PyramidEastFace = [Vector2.Right, Vector2.One, Apex];
+    private static readonly Vector2[] PyramidSouthFace = [Vector2.One, Vector2.Down, Apex];
+    private static readonly Vector2[] PyramidWestFace = [Vector2.Down, Vector2.Zero, Apex];
     private static readonly Color Deck = new("#B68B53");
     private static readonly Color Plank = new("#896438");
     private static readonly Color Rail = new("#795732");
@@ -65,6 +74,7 @@ internal static class MapPreviewIcons
             ("snow-forest", _) => MapPreviewIcon.SnowForest,
             ("mountain", _) => MapPreviewIcon.Mountain,
             ("snow-mountain", _) => MapPreviewIcon.SnowMountain,
+            ("pyramid", _) => MapPreviewIcon.Pyramid,
             ("bush", "berries") => MapPreviewIcon.BerryBush,
             ("bush", _) => MapPreviewIcon.Bush,
             ("ruin", _) => MapPreviewIcon.Ruin,
@@ -79,6 +89,7 @@ internal static class MapPreviewIcons
         MapPreviewIcon.Grass => Grass,
         MapPreviewIcon.Snow or MapPreviewIcon.SnowMountain or MapPreviewIcon.SnowForest => Snow,
         MapPreviewIcon.Sand => Sand,
+        MapPreviewIcon.Pyramid => PyramidRear,
         MapPreviewIcon.Water => Water,
         MapPreviewIcon.BridgeEastWest or MapPreviewIcon.BridgeNorthSouth => Deck,
         _ => BlockedGround,
@@ -113,6 +124,13 @@ internal static class MapPreviewIcons
                 SetTile(canvas, tile);
                 canvas.DrawColoredPolygon(Boulder, Stone);
                 canvas.DrawColoredPolygon(BoulderFacet, Facet);
+                break;
+            case MapPreviewIcon.Pyramid:
+                SetTile(canvas, tile);
+                canvas.DrawColoredPolygon(PyramidNorthFace, PyramidRear);
+                canvas.DrawColoredPolygon(PyramidEastFace, PyramidEast);
+                canvas.DrawColoredPolygon(PyramidSouthFace, PyramidFront);
+                canvas.DrawColoredPolygon(PyramidWestFace, PyramidWest);
                 break;
             case MapPreviewIcon.BridgeEastWest:
             case MapPreviewIcon.BridgeNorthSouth:

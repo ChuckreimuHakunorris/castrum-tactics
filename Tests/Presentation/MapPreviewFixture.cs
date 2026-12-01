@@ -7,7 +7,7 @@ namespace CastrumTactics.Presentation.Tests;
 
 internal partial class MapPreviewFixture : Control
 {
-    private static readonly string[] TerrainSheet = ["gfmrq", "lwesn", "bvhtu", "Ggggg"];
+    private static readonly string[] TerrainSheet = ["gfmrq", "lwesn", "bvhtu", "Ggggp"];
     private static readonly string[] BridgeSheet =
     [
         "ggggggggggggggg",
@@ -55,6 +55,7 @@ internal partial class MapPreviewFixture : Control
                     'r' when fixture == 1 => ("river", "ns"),
                     'r' => ("rock", "cluster"),
                     'q' => ("snow-mountain", "ridge"),
+                    'p' => ("pyramid", "plain"),
                     'l' => ("lake", "open"),
                     'e' => ("bridge", "ew"),
                     'w' => ("bridge", "ns"),

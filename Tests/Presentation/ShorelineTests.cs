@@ -7,11 +7,11 @@ namespace CastrumTactics.Presentation.Tests;
 public sealed class ShorelineTests
 {
     [Fact]
-    public void AllWetGrassSnowNeighborhoodsShareTheirEdgeAndCornerValues()
+    public void AllWetGrassSnowSandNeighborhoodsShareTheirEdgeAndCornerValues()
     {
-        // Each of the eight neighbors is an open water cell, grass, or snow.
+        // Each of the eight neighbors is open water or one of the three ground families.
         var tiles = new TileVisual[9];
-        for (int arrangement = 0; arrangement < 6561; arrangement++)
+        for (int arrangement = 0; arrangement < 65536; arrangement++)
         {
             int remaining = arrangement;
             for (int i = 0; i < tiles.Length; i++)
@@ -21,8 +21,8 @@ public sealed class ShorelineTests
                     tiles[i] = Visual("lake");
                     continue;
                 }
-                tiles[i] = Visual((remaining % 3) switch { 0 => "river", 1 => "grass", _ => "snow" });
-                remaining /= 3;
+                tiles[i] = Visual((remaining % 4) switch { 0 => "river", 1 => "grass", 2 => "snow", _ => "sand" });
+                remaining /= 4;
             }
             var water = WaterLayout.Resolve(3, 3, p => tiles[p.Y * 3 + p.X])!;
             var center = water.Shoreline.At(1, 1);
@@ -31,29 +31,62 @@ public sealed class ShorelineTests
                 float t = i / 16f;
                 const float width = 0.23f;
                 if (water.At(new(2, 1)) is not null)
-                    Assert.Equal(center.SnowAt(1, t, width), water.Shoreline.At(2, 1).SnowAt(0, t, width), 6);
+                {
+                    var east = water.Shoreline.At(2, 1);
+                    Assert.Equal(center.Snow.Sample(1, t, width), east.Snow.Sample(0, t, width), 6);
+                    Assert.Equal(center.Sand.Sample(1, t, width), east.Sand.Sample(0, t, width), 6);
+                }
                 if (water.At(new(1, 2)) is not null)
-                    Assert.Equal(center.SnowAt(t, 1, width), water.Shoreline.At(1, 2).SnowAt(t, 0, width), 6);
+                {
+                    var south = water.Shoreline.At(1, 2);
+                    Assert.Equal(center.Snow.Sample(t, 1, width), south.Snow.Sample(t, 0, width), 6);
+                    Assert.Equal(center.Sand.Sample(t, 1, width), south.Sand.Sample(t, 0, width), 6);
+                }
             }
             if (water.At(new(2, 2)) is not null)
-                Assert.Equal(center.SouthEast, water.Shoreline.At(2, 2).NorthWest);
+            {
+                var diagonal = water.Shoreline.At(2, 2);
+                Assert.Equal(center.Snow.SouthEast, diagonal.Snow.NorthWest);
+                Assert.Equal(center.Sand.SouthEast, diagonal.Sand.NorthWest);
+            }
+            Assert.InRange(center.Snow.Sample(.5f, .5f, .23f) + center.Sand.Sample(.5f, .5f, .23f), 0, 1.000001f);
         }
+    }
+
+    [Fact]
+    public void SandHasItsOwnChannelAndDoesNotChangeBridgeTopologyOrDepth()
+    {
+        var grass = Resolve(["gg~gg", "ggbgg", "gg~gg"]);
+        var sand = Resolve(["aa~aa", "aabaa", "aa~aa"]);
+        Assert.False(grass.Shoreline.HasSand);
+        Assert.True(sand.Shoreline.HasSand);
+        Assert.Equal(ShorelineBlend.Uniform(ShorelineFamily.Sand), sand.Shoreline.At(2, 1));
+        Assert.Equal(grass.At(new(2, 1)), sand.At(new(2, 1)));
+        Assert.Equal(WaterDepth.Build(grass, (_, _, _) => false), WaterDepth.Build(sand, (_, _, _) => false));
+        Assert.Equal(ShorelineBlend.Uniform(ShorelineFamily.Sand), Resolve(["~"], ShorelineFamily.Sand).Shoreline.At(0, 0));
+        var junction = Resolve(["gsa", "a~~", "g~s"]);
+        var blend = junction.Shoreline.At(1, 1);
+        Assert.Equal(85, blend.Snow.NorthWest);
+        Assert.Equal(85, blend.Sand.NorthWest);
+        Assert.Equal(ShorelineFamily.Sand, ShorelineLayout.FamilyOf("pyramid"));
+        var snowSand = Resolve(["ssa", "s~a", "saa"]).Shoreline.At(1, 1);
+        Assert.Equal(255, snowSand.Snow.NorthEast + snowSand.Sand.NorthEast);
     }
 
     [Fact]
     public void BanksStayIndependentAndCornersOnlyBlendLocalLand()
     {
         var layout = Resolve(["g~s", "g~s", "g~s"]);
-        var middle = layout.Shoreline.At(1, 1);
-        Assert.Equal(0f, middle.SnowAt(0.08f, 0.5f, 0.23f));
-        Assert.Equal(1f, middle.SnowAt(0.92f, 0.5f, 0.23f));
+        var middle = layout.Shoreline.At(1, 1).Snow;
+        Assert.Equal(0f, middle.Sample(0.08f, 0.5f, 0.23f));
+        Assert.Equal(1f, middle.Sample(0.92f, 0.5f, 0.23f));
         Assert.Equal(0, middle.NorthWest);
         Assert.Equal(255, middle.NorthEast);
 
-        var outer = Resolve(["ggs", "g~s", "gss"]).Shoreline.At(1, 1);
+        var outer = Resolve(["ggs", "g~s", "gss"]).Shoreline.At(1, 1).Snow;
         Assert.Equal(170, outer.NorthEast);
         Assert.Equal(255, outer.SouthEast);
-        var inner = Resolve(["g~~", "g~s", "ggg"]).Shoreline.At(1, 0);
+        var inner = Resolve(["g~~", "g~s", "ggg"]).Shoreline.At(1, 0).Snow;
         Assert.Equal(255, inner.SouthEast);
     }
 
@@ -61,11 +94,11 @@ public sealed class ShorelineTests
     public void SnowAtTheBoardEdgeUsesNearLandAndAmbiguousEdgesUseTheMapDefault()
     {
         var border = Resolve(["~~s", "~~s", "sss"]);
-        Assert.Equal(255, border.Shoreline.At(0, 0).North);
-        Assert.Equal(255, border.Shoreline.At(0, 0).NorthWest);
-        Assert.Equal(0, Resolve(["~"]).Shoreline.At(0, 0).North);
-        Assert.Equal(255, Resolve(["~"], ShorelineFamily.Snow).Shoreline.At(0, 0).North);
-        Assert.Equal(0, Resolve(["~a"], ShorelineFamily.Snow).Shoreline.At(0, 0).East);
+        Assert.Equal(255, border.Shoreline.At(0, 0).Snow.North);
+        Assert.Equal(255, border.Shoreline.At(0, 0).Snow.NorthWest);
+        Assert.Equal(0, Resolve(["~"]).Shoreline.At(0, 0).Snow.North);
+        Assert.Equal(255, Resolve(["~"], ShorelineFamily.Snow).Shoreline.At(0, 0).Snow.North);
+        Assert.Equal(0, Resolve(["~a"], ShorelineFamily.Snow).Shoreline.At(0, 0).Snow.East);
     }
 
     [Fact]
@@ -79,10 +112,14 @@ public sealed class ShorelineTests
             ]}
             """;
         var layout = BoardVisuals.Load(map, source, Assert.Fail)!.Water!;
-        Assert.Equal(255, layout.Shoreline.At(2, 1).North);
-        Assert.Equal(128, layout.Shoreline.At(2, 1).South);
-        Assert.Equal(128, layout.Shoreline.At(2, 2).North);
-        Assert.Equal(0, layout.Shoreline.At(2, 2).South);
+        Assert.Equal(255, layout.Shoreline.At(2, 1).Snow.North);
+        Assert.Equal(128, layout.Shoreline.At(2, 1).Snow.South);
+        Assert.Equal(128, layout.Shoreline.At(2, 2).Snow.North);
+        Assert.Equal(0, layout.Shoreline.At(2, 2).Snow.South);
+        var desert = BoardVisuals.Load(map, source.Replace("\"snow\"", "\"sand\""), Assert.Fail)!.Water!;
+        Assert.Equal(255, desert.Shoreline.At(2, 1).Sand.North);
+        Assert.Equal(128, desert.Shoreline.At(2, 1).Sand.South);
+        Assert.Equal(0, desert.Shoreline.At(2, 1).Snow.North);
 
         foreach (string invalid in new[] { source.Replace("\"snow\"", "\"ice\""), source.Replace("\"version\":2", "\"version\":1"),
             source.Replace("\"x\":2,\"y\":1,\"terrain\":\"river\"", "\"x\":0,\"y\":0,\"terrain\":\"grass\"") })
@@ -106,8 +143,8 @@ public sealed class ShorelineTests
         var tiles = new Dictionary<BoardPosition, TileVisual> { [new(0, 0)] = Visual("lake"), [new(1, 0)] = Visual("snow") };
         var healthy = RenderBenchmarkFixtures.Evaluate(terrain, []).Board;
         var damaged = RenderBenchmarkFixtures.Evaluate(terrain, [(new(1, 0), new(TerrainType.Playable, PieceType.None, null, 1))]).Board;
-        Assert.Equal(BoardVisuals.Anonymous(healthy, tiles).Water!.Shoreline.At(0, 0),
-            BoardVisuals.Anonymous(damaged, tiles).Water!.Shoreline.At(0, 0));
+        Assert.Equal(BoardVisuals.Anonymous(healthy, tiles).Water!.Shoreline.At(0, 0).Snow,
+            BoardVisuals.Anonymous(damaged, tiles).Water!.Shoreline.At(0, 0).Snow);
     }
 
     private static TileVisual Visual(string terrain) => new(TileVariant.Original, false, false, terrain);
@@ -118,6 +155,7 @@ public sealed class ShorelineTests
             '~' => "river",
             's' => "snow",
             'a' => "sand",
+            'b' => "bridge",
             _ => "grass",
         }), defaultFamily)!;
 }

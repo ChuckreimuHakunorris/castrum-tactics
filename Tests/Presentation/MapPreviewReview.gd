@@ -191,6 +191,11 @@ func check_fixtures() -> void:
 				expect(starts == 1 and preview.call("IsStartingPosition", 0, 3), "Terrain sheet fixture has incorrect starts.")
 				var start := point_in_tile(bounds, dims, 0, 3, .4, .3)
 				expect(rgb(frame, start.x, start.y) == GOLD, "Starting shield did not render over terrain.")
+				var front := point_in_tile(bounds, dims, 4, 3, .5, .76)
+				var rear := point_in_tile(bounds, dims, 4, 3, .5, .10)
+				expect(preview.call("GetTerrainIcon", 4, 3) == "Pyramid" and
+					rgb(frame, front.x, front.y) == "f8ce76" and rgb(frame, rear.x, rear.y) == "a96929",
+					"The pyramid preview lost its four-face identity.")
 			if scale_value == 1.0:
 				save_crop(frame, bounds, ["terrain-icons", "bridge-fixtures", "ridge-and-woods"][index])
 		fixture.queue_free()

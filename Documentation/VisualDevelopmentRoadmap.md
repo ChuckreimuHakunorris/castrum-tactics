@@ -48,10 +48,12 @@ Prioritize current battlefield representation and gameplay visibility. Keep the 
 5. Mountains.
 6. Snow, accents and shared damage · implemented, awaiting owner acceptance.
 7. Bridges and damage.
-8. Sand, accents and damage.
+8. Sand variation, shared damage, sandy shorelines and pyramids · implemented, awaiting owner visual acceptance. [Desert verification](BoardArtVerification.md#desert-terrain)
 9. Bushes and berry bushes.
 10. Ruins.
 11. Snow-covered mountains · implemented with the snow terrain update.
+
+A separate terrain-overflow milestone will let snow overflow onto grass and sand, and grass overflow onto sand. Sand receives overflow. This work is planned after the desert artwork pass.
 13. Houses.
 14. Towns and villages.
 

@@ -4,12 +4,13 @@ using System;
 using System.Collections.Generic;
 using Godot;
 
-internal sealed class ShorelineArt(Texture2D color, ImageTexture mask, Texture2D grass, Texture2D snow)
+internal sealed class ShorelineArt(Texture2D color, ImageTexture mask, Texture2D grass, Texture2D snow, Texture2D sand)
 {
     internal Texture2D Color { get; } = color;
     internal ImageTexture Mask { get; } = mask;
     internal Texture2D Grass { get; } = grass;
     internal Texture2D Snow { get; } = snow;
+    internal Texture2D Sand { get; } = sand;
     private StaticPixels? _pixels;
 
     internal static ShorelineArt? Load()
@@ -18,11 +19,12 @@ internal sealed class ShorelineArt(Texture2D color, ImageTexture mask, Texture2D
         var importedMask = WaterSurface.LoadTexture("water-shore-weight.png");
         var grass = LoadGround(TerrainCatalog.PlainGrass);
         var snow = LoadGround(SnowTerrain.PlainTexture);
-        if (color is null || importedMask is null || grass is null || snow is null) return null;
+        var sand = LoadGround(SandTerrain.PlainTexture);
+        if (color is null || importedMask is null || grass is null || snow is null || sand is null) return null;
         using var image = importedMask.GetImage();
         if (image is null || image.IsEmpty()) return null;
         image.Convert(Image.Format.R8);
-        return new(color, ImageTexture.CreateFromImage(image), grass, snow);
+        return new(color, ImageTexture.CreateFromImage(image), grass, snow, sand);
 
         static Texture2D? LoadGround(string path) => ResourceLoader.Exists(path) &&
             BoardTerrainArt.GetTexture(path) is { } texture && texture.GetSize() == new Vector2(WaterSurface.Size, WaterSurface.Size)
@@ -31,11 +33,18 @@ internal sealed class ShorelineArt(Texture2D color, ImageTexture mask, Texture2D
 
     internal static Texture2D BuildLookup(WaterLayout layout)
     {
-        var bytes = new byte[layout.Width * layout.Height * 8];
+        int planeSize = layout.Width * layout.Height * 8;
+        bool hasSand = layout.Shoreline.HasSand;
+        var bytes = new byte[hasSand ? planeSize * 2 : planeSize];
         for (int y = 0; y < layout.Height; y++)
             for (int x = 0; x < layout.Width; x++)
-                layout.Shoreline.At(x, y).Write(bytes.AsSpan(8 * (y * layout.Width + x), 8));
-        using var image = Image.CreateFromData(2 * layout.Width, layout.Height, false, Image.Format.Rgba8, bytes);
+            {
+                int offset = 8 * (y * layout.Width + x);
+                var weights = layout.Shoreline.At(x, y);
+                weights.Snow.Write(bytes.AsSpan(offset, 8));
+                if (hasSand) weights.Sand.Write(bytes.AsSpan(planeSize + offset, 8));
+            }
+        using var image = Image.CreateFromData(2 * layout.Width, hasSand ? 2 * layout.Height : layout.Height, false, Image.Format.Rgba8, bytes);
         return ImageTexture.CreateFromImage(image);
     }
 
@@ -44,18 +53,14 @@ internal sealed class ShorelineArt(Texture2D color, ImageTexture mask, Texture2D
         _pixels ??= StaticPixels.Read(this, legacy);
         if (_pixels is not { } pixels) return null;
         var tiles = new Texture2D?[layout.Height, layout.Width];
-        var unique = new Dictionary<(WaterShape Shape, ShorelineWeights Weights), Texture2D>();
+        var unique = new Dictionary<(WaterShape Shape, ShorelineBlend Weights), Texture2D>();
         for (int y = 0; y < layout.Height; y++)
         {
             for (int x = 0; x < layout.Width; x++)
             {
                 if (layout.At(new(x, y)) is not { } tile) continue;
                 var weights = layout.Shoreline.At(x, y);
-                if (settings.Family is { } family)
-                {
-                    byte value = ShorelineLayout.PaletteWeight(family);
-                    weights = new(value, value, value, value, value, value, value, value);
-                }
+                if (settings.Family is { } family) weights = ShorelineBlend.Uniform(family);
                 var key = (tile.Shape, weights);
                 if (!unique.TryGetValue(key, out var texture))
                 {
@@ -75,7 +80,7 @@ internal sealed class ShorelineArt(Texture2D color, ImageTexture mask, Texture2D
         return (byte)Math.Clamp(MathF.Round((retained + ground * replacement) * (1 - waterTint) + tint * waterTint), 0, 255);
     }
 
-    private sealed record StaticPixels(byte[] Color, byte[] Mask, byte[] Grass, byte[] Snow, byte[] Legacy)
+    private sealed record StaticPixels(byte[] Color, byte[] Mask, byte[] Grass, byte[] Snow, byte[] Sand, byte[] Legacy)
     {
         internal static StaticPixels? Read(ShorelineArt art, Texture2D? legacy)
         {
@@ -83,17 +88,19 @@ internal sealed class ShorelineArt(Texture2D color, ImageTexture mask, Texture2D
             using var mask = art.Mask.GetImage();
             using var grass = art.Grass.GetImage();
             using var snow = art.Snow.GetImage();
+            using var sand = art.Sand.GetImage();
             using var fallback = legacy?.GetImage();
-            if (color is null || mask is null || grass is null || snow is null || fallback is null ||
-                color.IsEmpty() || mask.IsEmpty() || grass.IsEmpty() || snow.IsEmpty() || fallback.IsEmpty()) return null;
+            if (color is null || mask is null || grass is null || snow is null || sand is null || fallback is null ||
+                color.IsEmpty() || mask.IsEmpty() || grass.IsEmpty() || snow.IsEmpty() || sand.IsEmpty() || fallback.IsEmpty()) return null;
             color.Convert(Image.Format.Rgba8);
             grass.Convert(Image.Format.Rgb8);
             snow.Convert(Image.Format.Rgb8);
+            sand.Convert(Image.Format.Rgb8);
             fallback.Convert(Image.Format.Rgb8);
-            return new(color.GetData(), mask.GetData(), grass.GetData(), snow.GetData(), fallback.GetData());
+            return new(color.GetData(), mask.GetData(), grass.GetData(), snow.GetData(), sand.GetData(), fallback.GetData());
         }
 
-        internal Texture2D Tile(WaterShape shape, ShorelineWeights weights, float transition)
+        internal Texture2D Tile(WaterShape shape, ShorelineBlend weights, float transition)
         {
             const int size = WaterSurface.Size;
             var origin = WaterSurface.SourceOrigin(shape);
@@ -111,11 +118,14 @@ internal sealed class ShorelineArt(Texture2D color, ImageTexture mask, Texture2D
                         Legacy.AsSpan(atlas * 3, 3).CopyTo(data.AsSpan(local, 3));
                         continue;
                     }
-                    float snow = weights.SnowAt((x + 0.5f) / size, (y + 0.5f) / size, transition);
+                    float u = (x + 0.5f) / size, v = (y + 0.5f) / size;
+                    float snow = weights.Snow.Sample(u, v, transition);
+                    float sand = weights.Sand == default ? 0 : weights.Sand.Sample(u, v, transition);
                     int source = atlas * 4;
                     for (int channel = 0; channel < 3; channel++)
                     {
-                        float ground = Grass[local + channel] + (Snow[local + channel] - Grass[local + channel]) * snow;
+                        int grass = Grass[local + channel];
+                        float ground = grass + (Snow[local + channel] - grass) * snow + (Sand[local + channel] - grass) * sand;
                         data[local + channel] = StaticChannel(Color[source + channel], Color[source + 3], weight, ground, tint[channel]);
                     }
                 }

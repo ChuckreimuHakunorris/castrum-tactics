@@ -39,6 +39,7 @@ public partial class BoardRenderer : Control
     private ForestPieceOverlay? _forestPieceOverlay;
     private ForestSettings _forestSettings = ForestSettings.Defaults;
     private SnowSettings _snowSettings = SnowSettings.Defaults;
+    private SandSettings _sandSettings = SandSettings.Defaults;
     private ShorelineSettings _shorelineSettings = ShorelineSettings.Defaults;
     private bool _castleTiling = DefaultCastleTiling;
     private WaterMode _waterMode;
@@ -107,6 +108,7 @@ public partial class BoardRenderer : Control
         }
         _visuals = visuals;
         _visuals?.SetSnowTuning(_snowSettings);
+        _visuals?.SetSandTuning(_sandSettings);
         _anonymousVisuals = null;
         if (visuals?.Water is { } water)
         {
@@ -237,6 +239,14 @@ public partial class BoardRenderer : Control
         _forestSettings = settings;
         SetForestLayout(_visuals?.Forest);
         if (_board is { } board) UpdateWaterReflections(board);
+        QueueRedraw();
+    }
+
+    internal void SetSandTuning(SandSettings settings)
+    {
+        if (settings == _sandSettings) return;
+        _sandSettings = settings;
+        _visuals?.SetSandTuning(settings);
         QueueRedraw();
     }
 

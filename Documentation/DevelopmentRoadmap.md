@@ -32,6 +32,8 @@ Environment-independent shorelines integrate the accepted extraction and add the
 
 Wooden bridges integrate full-tile decks, exterior railings and dedicated damage stages. East–west crossings place their lower rail on the deck and fade it over visible pieces. The water beneath crossings has the same topology and depth as ordinary water. The art awaits owner visual acceptance. [Bridge review](BoardArtVerification.md#wooden-bridges)
 
+Desert terrain adds two seeded bases, four small accents, shared damage, sandy shorelines and the inaccessible pyramid descriptor. The approved art awaits owner visual acceptance. Hierarchical overflow between dry terrain types remains a separate planned milestone. [Desert review](BoardArtVerification.md#desert-terrain)
+
 ## Planned
 
 - A basic map editor and online multiplayer remain planned. The map data format for user-created maps, backend and hosting, remote authority and restart policy, competitive eligibility, accounts and ranked features are decisions still to be made. [Open design decisions](GameDesign.md#12-open-decisions-and-questions)

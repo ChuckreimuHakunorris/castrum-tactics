@@ -67,11 +67,13 @@ internal sealed class WaterSurface
             _material.SetShaderParameter("shore_distance", geometry.Depth);
             _material.SetShaderParameter("board_size", new Vector2(layout.Width, layout.Height));
             _material.SetShaderParameter("shoreline_tiles", geometry.Shoreline);
+            _material.SetShaderParameter("shoreline_has_sand", layout.Shoreline.HasSand);
             if (_art is { } art)
             {
                 _material.SetShaderParameter("ground_weight", art.Mask);
                 _material.SetShaderParameter("shoreline_grass", art.Grass);
                 _material.SetShaderParameter("shoreline_snow", art.Snow);
+                _material.SetShaderParameter("shoreline_sand", art.Sand);
             }
         }
         ApplyMode();
@@ -157,8 +159,7 @@ internal sealed class WaterSurface
         _canvas.Material = _mode != WaterMode.Fallback && _geometry is not null && ActiveAtlas() is not null ? _material : null;
         if (_geometry is null) return;
         _material.SetShaderParameter("modular_shoreline", Modular);
-        _material.SetShaderParameter("shoreline_override", _shoreline.Family is { } family
-            ? (int)ShorelineLayout.PaletteWeight(family) : -1);
+        _material.SetShaderParameter("shoreline_override", _shoreline.Family is { } family ? (int)family : -1);
         _material.SetShaderParameter("shoreline_view", (int)_shoreline.View);
         _material.SetShaderParameter("shoreline_transition", _shoreline.Transition);
     }

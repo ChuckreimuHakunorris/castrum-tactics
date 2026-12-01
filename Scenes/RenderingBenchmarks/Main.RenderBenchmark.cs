@@ -128,6 +128,13 @@ public partial class Main
             return;
         }
 
+        if (ShorelineReviewFixtures.DesertCases.Contains(scenario))
+        {
+            _benchmarkSynthetic = true;
+            LoadShorelineFixture(scenario, -1);
+            return;
+        }
+
         if (BridgeReviewFixture.Cases.Contains(scenario))
         {
             _benchmarkSynthetic = true;
@@ -302,8 +309,10 @@ public partial class Main
         var (state, visuals) = ShorelineReviewFixtures.Create(scenario, family);
         _benchmark?.MarkSetup("shoreline-fixture-layout", started);
         _board.SetVisuals(visuals);
+        started = _benchmark is null ? 0 : Stopwatch.GetTimestamp();
         PublishForestFixture(state);
-        _activeMap.Text = "Shoreline review";
+        _benchmark?.MarkSetup("shoreline-fixture-board-sync", started);
+        _activeMap.Text = scenario.StartsWith("desert-", StringComparison.Ordinal) ? "Desert terrain review" : "Shoreline review";
         _phase.Text = "Main";
     }
 

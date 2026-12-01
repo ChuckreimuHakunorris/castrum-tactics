@@ -29,6 +29,8 @@ Author a bridge on a playable square with `terrain: "bridge"` and variant `ew` o
 
 The winter sidecars for `crag-cross` and `pale-flintmoor` use an optional `displayName` for the New Match list, preview and match title. The canonical names and map IDs remain available to benchmarks and saved evidence. The two sidecars map every playable square to `snow` and each inaccessible square to `snow-forest` or `snow-mountain`. [Winter map names and seeds](BoardArtVerification.md#10c1h--snow-terrain-and-winter-battlefields)
 
+For version 2 desert sidecars, `sand` requires a playable tile and accepts automatic variation, `plain`, `dunes` and legacy `pebbles`. Authored sand props are `sandstone-pebbles`, `dry-grass`, `cacti` and `weathered-bones`. `pyramid/plain` requires an inaccessible tile and contributes sand to nearby banks. Demonstration's existing sand descriptors use the new artwork. Pyramids appear in the development fixtures. [Visual sidecar format](VisualArchitecture.md#sidecar-format)
+
 ### Deferred initial ground health
 
 The owner approved exploring optional initial ground health in a future map format. Intact playable squares would still default to health 3, and authors could optionally start individual playable squares at health 1 or 2. Inaccessible terrain would stay at health 0. Omitting the field would preserve existing map behavior. The existing format and Milestone 10 gameplay stay as specified above.

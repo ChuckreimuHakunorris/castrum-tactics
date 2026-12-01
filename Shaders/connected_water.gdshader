@@ -7,7 +7,9 @@ uniform bool modular_shoreline = false;
 uniform sampler2D ground_weight : filter_linear, repeat_disable;
 uniform sampler2D shoreline_grass : filter_linear, repeat_disable;
 uniform sampler2D shoreline_snow : filter_linear, repeat_disable;
+uniform sampler2D shoreline_sand : filter_linear, repeat_disable;
 uniform sampler2D shoreline_tiles : filter_nearest, repeat_disable;
+uniform bool shoreline_has_sand = false;
 uniform int shoreline_override = -1;
 uniform int shoreline_view = 0;
 uniform float shoreline_transition = 0.23;
@@ -59,11 +61,7 @@ void vertex() {
     field_uv = COLOR.rg;
 }
 
-float shoreline_snow_weight(ivec2 tile, vec2 local) {
-    if (shoreline_override >= 0) {
-        return float(shoreline_override) / 255.0;
-    }
-    ivec2 lookup = ivec2(tile.x * 2, tile.y);
+float shoreline_weight(ivec2 lookup, vec2 local) {
     vec4 sides = texelFetch(shoreline_tiles, lookup, 0);
     vec4 corners = texelFetch(shoreline_tiles, lookup + ivec2(1, 0), 0);
     if (all(equal(sides, vec4(sides.r))) && all(equal(corners, vec4(sides.r)))) {
@@ -82,18 +80,38 @@ float shoreline_snow_weight(ivec2 tile, vec2 local) {
     return mix(mix(middle, side_x, nearby.x), mix(side_y, corner, nearby.x), nearby.y);
 }
 
+vec2 shoreline_weights(ivec2 tile, vec2 local) {
+    if (shoreline_override >= 0) {
+        return vec2(shoreline_override == 1 ? 1.0 : 0.0, shoreline_override == 2 ? 1.0 : 0.0);
+    }
+    ivec2 lookup = ivec2(tile.x * 2, tile.y);
+    float snow = shoreline_weight(lookup, local);
+    float sand = shoreline_has_sand ? shoreline_weight(lookup + ivec2(0, int(board_size.y)), local) : 0.0;
+    return vec2(snow, min(sand, 1.0 - snow));
+}
+
+vec3 shoreline_palette(vec3 grass, vec3 snow, vec3 sand, vec2 weights) {
+    return mix(grass, snow, weights.x) + (sand - grass) * weights.y;
+}
+
 vec3 reconstruct_shore(vec3 retained, float replacement, ivec2 tile, vec2 local) {
     if (replacement <= 0.0) {
         return retained;
     }
-    float snow = shoreline_snow_weight(tile, local);
-    if (snow <= 0.0) {
+    vec2 weights = shoreline_weights(tile, local);
+    if (weights.x <= 0.0 && weights.y <= 0.0) {
         return retained + texture(shoreline_grass, local).rgb * replacement;
     }
-    if (snow >= 1.0) {
+    if (weights.x >= 1.0) {
         return retained + texture(shoreline_snow, local).rgb * replacement;
     }
-    return retained + mix(texture(shoreline_grass, local).rgb, texture(shoreline_snow, local).rgb, snow) * replacement;
+    if (weights.y >= 1.0) {
+        return retained + texture(shoreline_sand, local).rgb * replacement;
+    }
+    vec3 grass = texture(shoreline_grass, local).rgb;
+    vec3 snow = weights.x > 0.0 ? texture(shoreline_snow, local).rgb : grass;
+    vec3 sand = weights.y > 0.0 ? texture(shoreline_sand, local).rgb : grass;
+    return retained + shoreline_palette(grass, snow, sand, weights) * replacement;
 }
 
 float reflection_drift_x(vec2 p, vec2 local, float time) {
@@ -198,8 +216,8 @@ void fragment() {
     } else if (shoreline_view == 2) {
         result = mix(vec3(0.02, 0.09, 0.24), vec3(0.55, 0.94, 1.0), artwork.a);
     } else if (shoreline_view == 3) {
-        float snow = replacement > 0.0 ? shoreline_snow_weight(tile, local) : 0.0;
-        vec3 family = mix(vec3(0.27, 0.89, 0.16), vec3(0.72, 0.55, 1.0), snow);
+        vec2 weights = replacement > 0.0 ? shoreline_weights(tile, local) : vec2(0.0);
+        vec3 family = shoreline_palette(vec3(0.27, 0.89, 0.16), vec3(0.72, 0.55, 1.0), vec3(1.0, 0.66, 0.12), weights);
         result = mix(vec3(0.04, 0.08, 0.14), family, replacement);
     } else if (water_enabled && replacement < 1.0) {
         float time = animation_enabled ? TIME : 0.0;
