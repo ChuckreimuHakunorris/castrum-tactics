@@ -34,7 +34,7 @@ Wooden bridges integrate full-tile decks, exterior railings and dedicated damage
 
 Desert terrain adds two seeded bases, four small accents, shared damage, sandy shorelines and the inaccessible pyramid descriptor. The approved art awaits owner visual acceptance. [Desert review](BoardArtVerification.md#desert-terrain)
 
-Hierarchical terrain overflow extends healthy snow onto grass and sand, and healthy grass onto sand. Hybrid riverbanks reuse the existing shoreline family weights. Overflow is implemented and awaits owner visual acceptance. [Visual review](BoardArtVerification.md#hierarchical-terrain-overflow)
+Hierarchical terrain overflow extends healthy snow onto grass and sand, and healthy grass onto sand. Hybrid riverbanks reuse the existing shoreline family weights. The revision uses directional paint from the approved artwork and awaits owner visual acceptance. [Visual review](BoardArtVerification.md#hierarchical-terrain-overflow)
 
 ## Planned
 

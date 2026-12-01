@@ -11,7 +11,7 @@ internal sealed class TerrainOverflowSurface
     private static readonly Vector2[] Corners = [Vector2.Zero, Vector2.Right, Vector2.One, Vector2.Down];
     private static readonly int[] Triangles = [0, 1, 2, 0, 2, 3];
     private static Texture2D? _art;
-    private static Texture2D? _profiles;
+    private static Texture2D? _paint;
     private static Shader? _shader;
     private readonly ConditionalWeakTable<TerrainOverflowLayout, TerrainOverflowState> _states = new();
     private readonly ShaderMaterial _material;
@@ -29,10 +29,10 @@ internal sealed class TerrainOverflowSurface
     internal TerrainOverflowSurface(Node parent, Action<CanvasItem> drawForeground)
     {
         _art ??= BoardTerrainArt.GetTexture(TerrainCatalog.AssetDirectory + "terrain-overflow-surfaces.png");
-        _profiles ??= BoardTerrainArt.GetTexture(TerrainCatalog.AssetDirectory + "terrain-overflow-profiles.png");
+        _paint ??= BoardTerrainArt.GetTexture(TerrainCatalog.AssetDirectory + "terrain-overflow-paint.png");
         _shader ??= GD.Load<Shader>("res://Shaders/terrain_overflow.gdshader");
         _material = new ShaderMaterial { Shader = _shader };
-        _material.SetShaderParameter("edge_profiles", _profiles);
+        _material.SetShaderParameter("paint_atlas", _paint);
         _material.SetShaderParameter("surface_atlas", _art);
         Canvas = new Node2D { Name = "TerrainOverflow", Material = _material };
         Canvas.Draw += Draw;

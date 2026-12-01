@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://030v78ahj45e"
-path="res://.godot/imported/terrain-overflow-profiles.png-f1556170651f7223b2e61b3190045d58.ctex"
+uid="uid://b4w8vkfxejeuc"
+path="res://.godot/imported/terrain-overflow-paint.png-33498f5b8a42fcec3492f84757b4f215.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Sprites/Board/terrain-overflow-profiles.png"
-dest_files=["res://.godot/imported/terrain-overflow-profiles.png-f1556170651f7223b2e61b3190045d58.ctex"]
+source_file="res://Assets/Sprites/Board/terrain-overflow-paint.png"
+dest_files=["res://.godot/imported/terrain-overflow-paint.png-33498f5b8a42fcec3492f84757b4f215.ctex"]
 
 [params]
 
@@ -31,7 +31,7 @@ process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
 process/channel_remap/alpha=3
-process/fix_alpha_border=true
+process/fix_alpha_border=false
 process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false

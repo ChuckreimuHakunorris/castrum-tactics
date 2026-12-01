@@ -149,11 +149,11 @@ The paced update pairs recorded 14 health changes per variant. Board synchroniza
 
 Use the opt-in `overflow-grass-control`, `overflow-snow-control` and `overflow-sand-control` cases for single-family fields. The mixed cases are `overflow-snow-grass`, `overflow-grass-sand`, `overflow-snow-sand`, `overflow-mixed`, `overflow-irregular`, `overflow-checkerboard` and `overflow-water`. `overflow-damage` changes the same source and receivers and restores their original state. Run both `terrainOverflow: false` and `terrainOverflow: true` with normal and uncapped pacing.
 
-The layout caches a mesh with six vertices per potential receiver. The donor lookup uses eight bytes per board square, or 960 bytes on a 12 × 10 fixture. A snapshot scans participating square codes, then updates the affected neighborhoods and uploads the lookup only when they change. The board constructs no overflow canvas or lookup on single-family maps. The profile, surface and legacy-object atlases contain 512 bytes, 304,200 bytes of RGB, and 458,752 bytes of RGBA respectively before driver allocation and storage alignment. Object art loads when a participating legacy object needs it. Shared shoreline weights and static water composites refresh if the wet vertex coverage changes.
+The layout caches a mesh with six vertices per potential receiver. The donor lookup uses eight bytes per board square, or 960 bytes on a 12 × 10 fixture. A snapshot scans participating square codes, then updates the affected neighborhoods and uploads the lookup only when they change. Single-family layouts require no overflow canvas or lookup. The painted atlas contains 1,098,240 bytes of RGBA data, replacing the earlier 512-byte profile. The donor base and legacy-object atlases contain 304,200 bytes of RGB and 458,752 bytes of RGBA before driver allocation and storage alignment. Object art loads when a participating legacy object needs it. Shared shoreline weights and static water composites refresh if the wet vertex coverage changes.
 
 The setup markers separate first fixture construction, reuse and overflow binding. The local update marker includes affected neighborhood resolution and lookup upload. Select the same window and pacing options in all comparisons. [Native evidence](BoardArtVerification.md#hierarchical-terrain-overflow)
 
-### Native Windows overflow results
+### Native Windows profile-based baseline
 
 The final feathered Windows x64 debug build used the feature changes on base `c21c526ac90c663ab3c5268f963d9dd593d6f8db`. It ran on Windows 10 build 19045 with a Core i5-7500, GTX 1060 3 GB, Godot 4.7.2 .NET, and native OpenGL Compatibility. Scenario version 2 ran twice per case and condition with seed 42, one second of warm-up and 2.5 seconds of sampling at 900 × 650. Normal pacing used 59.973 Hz V-Sync. Uncapped disabled V-Sync and kept the engine cap at zero. Detailed GPU timing and CPU search diagnostics were disabled. The 553 × 400 logical viewport reported a 1465 × 1057 render texture. Physical framebuffer size remains unverified.
 
@@ -190,6 +190,36 @@ All 88 repetitions completed and matched starting board digests across condition
 Single-family fixtures issued the same draw counts with either setting. The runner opens Great Divide before replacing it with each fixture. Its first overflow bind is attributed to the first grass-control setup. The texture and node counters include those retained resources from earlier boards. The stationary mixed fixtures typically added one draw call and about 0.39–0.43 MiB to the paced process-wide texture estimate. Their paced frame-time distributions stayed near the display interval. Snow–grass uncapped throughput fell by about 4.4% in this short comparison. Several cases varied in the other direction, so the results need longer repeats before attributing individual differences to GPU work.
 
 The damage fixture measured median board synchronization of 0.384 → 0.433 ms paced and 0.362 → 0.442 ms uncapped. The recorded local overflow updates inside those calls took 0.079 ms paced and 0.075 ms uncapped at the median. Stationary paced cases reported zero measured managed allocations. Uncapped totals include the frame-sample buffer. All raw samples and metadata are retained outside Git in the local export root’s `Benchmarks/terrain-overflow` results folder. Physical Android performance remains pending.
+
+### Native Windows painted artwork comparison
+
+The comparison reran the profile-based artwork from `6b9ad18ef7695643a4f749665682b0acdf152eae` and the painted revision based on that commit. Both Windows x64 debug exports ran on the same Core i5-7500 and GTX 1060 3 GB with Godot 4.7.2 .NET and native OpenGL Compatibility. Scenario version 2 ran twice per case and condition with seed 42, one second of warm-up and 2.5 seconds of sampling at 900 × 650. V-Sync held paced rendering near 59.97 Hz. Uncapped disabled V-Sync with the engine cap at zero. Detailed GPU timing and CPU search diagnostics were disabled.
+
+All 56 repetitions completed with matching starting board digests. None of the 4,175 paced or 89,442 uncapped frame intervals exceeded 33.33 ms. The tables report the earlier profile-based renderer followed by the painted renderer. Timing and allocation figures are medians across the two repetitions. The initial layout and reuse markers each appear once per sequence.
+
+| Case | Paced P95 / P99 (ms) | Uncapped P95 / P99 (ms) | Uncapped FPS | Paced draw calls / nodes | Paced textures (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Grass control | 16.84 / 17.03 → 16.82 / 16.92 | 0.95 / 1.09 → 0.99 / 1.17 | 1204 → 1172 | 149 / 190 | 12.55 → 13.95 |
+| Snow–grass | 16.80 / 16.90 → 16.81 / 16.90 | 0.87 / 1.00 → 0.89 / 1.05 | 1304 → 1336 | 127 / 190 | 12.09 → 13.48 |
+| Grass–sand | 16.81 / 16.93 → 16.80 / 16.86 | 0.91 / 1.05 → 0.92 / 1.04 | 1257 → 1296 | 136 / 190 | 12.41 → 13.80 |
+| Three families | 16.81 / 16.86 → 16.80 / 16.83 | 0.88 / 1.02 → 0.89 / 1.04 | 1299 → 1339 | 126 / 190 | 12.41 → 13.81 |
+| Checkerboard | 16.80 / 16.88 → 16.82 / 16.86 | 0.95 / 1.09 → 0.96 / 1.09 | 1185 → 1211 | 153 / 190 | 12.42 → 13.82 |
+| Water and bridge | 16.79 / 16.85 → 16.79 / 16.82 | 0.83 / 0.98 → 0.81 / 0.96 | 1466 → 1516 | 92 / 190 | 12.66 → 14.06 |
+| Damage updates | 17.15 / 17.87 → 16.95 / 17.90 | 1.02 / 1.21 → 1.04 / 1.26 | 1148 → 1159 | 152 / 196 | 13.80 → 15.20 |
+
+| Case | Paced layout / cache reuse (ms) | Paced overflow binding (ms) | Paced allocations (kB) | Uncapped allocations (kB) |
+| --- | ---: | ---: | ---: | ---: |
+| Grass control | 7.394 / 0.013 → 7.357 / 0.013 | 12.733 → 18.769 | 0.0 | 346.0 |
+| Snow–grass | 0.588 / 0.009 → 0.604 / 0.008 | 0.192 → 0.214 | 0.0 | 346.0 |
+| Grass–sand | 1.339 / 0.001 → 1.409 / 0.001 | 0.248 → 0.288 | 0.0 | 346.0 |
+| Three families | 0.577 / 0.001 → 0.454 / 0.001 | 0.234 → 0.230 | 0.0 | 346.0 |
+| Checkerboard | 0.402 / 0.001 → 0.482 / 0.001 | 0.189 → 0.275 | 0.0 | 345.7 |
+| Water and bridge | 0.622 / 0.001 → 0.705 / 0.001 | 0.174 → 0.194 | 0.0 | 807.4 |
+| Damage updates | 1.878 / 0.001 → 1.821 / 0.001 | 0.158 → 0.172 | 83.8 | 875.1 → 873.5 |
+
+Draw calls and node counts matched on every fixture. The painted atlas raised the paced process-wide texture estimate by approximately 1.4 MiB. The first grass-control setup includes opening Great Divide and its first overflow bind, so that cold cost also includes atlas loading and graphics initialization. Stationary paced samples recorded zero managed allocation in both versions. Uncapped totals include the frame-sample buffer. Average uncapped throughput varied from a 2.7% decrease to a 3.4% increase across the matched cases. Longer samples would be needed to isolate systematic differences from scheduling and warm-cache variation.
+
+Median board synchronization on the damage fixture was 0.429 → 0.441 ms paced and 0.434 → 0.459 ms uncapped. The local overflow work within those calls took 0.085 → 0.090 ms paced and 0.081 → 0.105 ms uncapped. Raw frames and metadata are retained outside Git in the local export root’s `Benchmarks/terrain-overflow-artwork` folder. Physical Android performance remains pending.
 
 ## Desert terrain comparisons
 
