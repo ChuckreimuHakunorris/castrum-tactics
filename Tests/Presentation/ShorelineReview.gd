@@ -107,10 +107,10 @@ func run() -> void:
 	choose(family, 2)
 	width.value = 29
 	await capture("mixed-bridge-forced-snow")
-	expect(material.get_shader_parameter("shoreline_override") == 255 and
+	expect(material.get_shader_parameter("shoreline_override") == 1 and
 		is_equal_approx(material.get_shader_parameter("shoreline_transition"), 0.29), "Live family or transition tuning failed.")
 	await select_map(game, "twin-basins")
-	expect(material.get_shader_parameter("shoreline_override") == 255 and family.selected == 2,
+	expect(material.get_shader_parameter("shoreline_override") == 1 and family.selected == 2,
 		"The forced family did not survive a map replacement.")
 	expect(open_menu(game) == menu and family.selected == 2, "Reopening the Debug Menu lost the current choices.")
 	menu.find_child("ShorelineReset", true, false).pressed.emit()

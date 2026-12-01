@@ -161,6 +161,7 @@ internal sealed partial class RenderBenchmarkRunner(Main game, RenderBenchmarkRe
         _nextAction = 0.20;
         _synthetic = RenderBenchmarkFixtures.IsSynthetic(Scenario) || RenderBenchmarkFixtures.ReflectionScenarios.Contains(Scenario) ||
             ForestReviewFixtures.Scenarios.Contains(Scenario) || BridgeReviewFixture.Cases.Contains(Scenario) ||
+            ShorelineReviewFixtures.DesertCases.Contains(Scenario) ||
             Scenario is "water-mixed-shoreline" or "water-snow-shoreline";
         int nominalRate = Options.Pacing == "uncapped" ? 360 : 90;
         _capture = new RenderBenchmarkCapture(Math.Min(MaximumSamples, (int)(Options.MeasureSeconds!.Value * nominalRate) + 1));

@@ -22,15 +22,17 @@ internal static class BoardTerrainArt
     internal static (string? Texture, bool Tint, bool Decorations) SurfaceFor(string type, int damage, TileVisual visual)
     {
         // Replacement artwork owns the entire surface. Only the healthy pass may draw its props.
-        string? replacement = (type is "grass" or "snow") && damage > 0 ? GrassDamageTextures[damage - 1] : null;
+        string? replacement = (type is "grass" or "snow" or "sand") && damage > 0 ? GrassDamageTextures[damage - 1] : null;
         if (replacement is not null) return (replacement, false, false);
         if (type == "snow-mountain") return (TerrainCatalog.AssetDirectory + "mountain_snow_01.png", false, false);
+        if (type == "pyramid") return (TerrainCatalog.Pyramid, false, false);
         if (type == "snow-forest") return (SnowTerrain.PlainTexture, false, false);
         if (type == "rock") return (visual.Appearance?.Base.Texture ?? TerrainCatalog.PlainRock, false, false);
         string? texture = type == "forest" ? null : visual.Appearance?.Base.Texture ?? type switch
         {
             "grass" => TerrainCatalog.PlainGrass,
             "snow" => SnowTerrain.PlainTexture,
+            "sand" => PathFor(type, visual.ArtVariant ?? "plain", damage),
             _ => null,
         };
         return (texture, visual.Variant == TileVariant.Weathered, true);
@@ -42,6 +44,9 @@ internal static class BoardTerrainArt
     internal static string PathFor(string type, string variant, int damage)
     {
         if (type == "bridge") return BridgeArt.DeckPath(variant, damage);
+        if (type == "pyramid") return TerrainCatalog.Pyramid;
+        if (type == "sand") return damage > 0 ? GrassDamageTextures[damage - 1] :
+            variant == "dunes" ? SandTerrain.DuneTexture : SandTerrain.PlainTexture;
         string suffix = damage == 0 ? "" : $"-{damage}";
         return $"{TerrainCatalog.AssetDirectory}{type}-{variant}{suffix}.png";
     }

@@ -46,6 +46,7 @@ public sealed class BoardTerrainArtTests
             string expected = type switch
             {
                 "snow" => damage == 0 ? SnowTerrain.PlainTexture : BoardTerrainArt.GrassDamageTextures[damage - 1],
+                "sand" => damage == 0 ? SandTerrain.PlainTexture : BoardTerrainArt.GrassDamageTextures[damage - 1],
                 "bridge" => TerrainCatalog.AssetDirectory + $"Water/bridge-{descriptor.Variants[0]}{suffix}.png",
                 _ => TerrainCatalog.AssetDirectory + $"{type}-{descriptor.Variants[0]}{suffix}.png",
             };
@@ -68,7 +69,7 @@ public sealed class BoardTerrainArtTests
     [InlineData("grass", "grass-tuft", "accent-grass-tuft.png", true, 1f)]
     [InlineData("grass", "flowers", "grass-accent-flowers.png", true, .48f)]
     [InlineData("grass", "pebbles", "grass-accent-pebbles.png", true, .38f)]
-    [InlineData("sand", "pebbles", "accent-pebbles.png", false, 1f)]
+    [InlineData("sand", "pebbles", "accent_sandstone_pebbles.png", true, .38f)]
     public void GrassAndSandRetainAuthoredDecorations(string terrain, string prop, string file, bool resolved, float maximumWidth)
     {
         var map = PredefinedMapCatalog.BuiltIn.Get("open-meadow");

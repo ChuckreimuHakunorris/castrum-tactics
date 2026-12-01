@@ -15,7 +15,8 @@ internal sealed record RenderBenchmarkOptions
     internal static readonly string[] Scenarios =
         ["small", "large", "castles", "damage", "damage-extreme", "targets", "turns", "lifecycle", "monster", "extended"];
     internal static readonly string[] WaterScenarios =
-        ["water-dry", "water-river", "water-lake", "water-corners", "water-heavy", "water-mixed-shoreline", "water-snow-shoreline"];
+        ["water-dry", "water-river", "water-lake", "water-corners", "water-heavy", "water-mixed-shoreline", "water-snow-shoreline",
+         .. ShorelineReviewFixtures.DesertCases];
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {

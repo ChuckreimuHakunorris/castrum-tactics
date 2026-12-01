@@ -8,7 +8,7 @@ internal static class DebugMenu
 {
     internal static Window Create(Control owner, Action<IReadOnlyDictionary<string, Variant>> applyWater,
         Action<ForestSettings> applyForest, Action<bool> applyCastleTiling, Action<SnowSettings> applySnow,
-        Action<ShorelineSettings> applyShoreline, Action<BridgeSettings> applyBridges)
+        Action<SandSettings> applySand, Action<ShorelineSettings> applyShoreline, Action<BridgeSettings> applyBridges)
     {
         const int width = 375;
         Vector2 viewport = owner.GetViewportRect().Size;
@@ -47,9 +47,10 @@ internal static class DebugMenu
         var forest = new Section(fields, "Forests", "Forests", ApplyForest);
         var castles = new Section(fields, "Castles", "Castles", ApplyCastles);
         var snow = new Section(fields, "Snow", "Snow terrain", ApplySnow);
+        var sand = new Section(fields, "Sand", "Sand terrain", ApplySand);
         AddWaterSections(surface, reflections, foam);
         shoreline.Toggle("shoreline_enabled", "Environment-independent ground", ShorelineSettings.Defaults.Enabled);
-        shoreline.Choice("shoreline_family", "Ground family", ["Automatic", "Grass", "Snow"]);
+        shoreline.Choice("shoreline_family", "Ground family", ["Automatic", "Grass", "Snow", "Sand"]);
         shoreline.Choice("shoreline_view", "Show", ["Artwork", "Ground replacement mask", "Water coverage mask", "Ground family"]);
         shoreline.Number("shoreline_transition_width", "Corner blend (%)", ShorelineSettings.Defaults.Transition * 100, 8, 35, 1);
         bridges.Toggle("bridge_railings", "Draw railings", BridgeSettings.Defaults.Railings);
@@ -59,17 +60,26 @@ internal static class DebugMenu
         AddForestSection(forest);
         castles.Toggle("castle_tiling", "Connected castle artwork", BoardRenderer.DefaultCastleTiling);
         AddSnowSection(snow);
+        var defaults = SandSettings.Defaults;
+        sand.Choice("sand_base", "Sand base", ["Automatic", "Standard only", "Dunes only"]);
+        sand.Toggle("sand_accents", "Sand accents", defaults.Accents);
+        sand.Number("sand_density", "Accent chance (%)", defaults.Density, 0, 100, 1);
+        sand.Toggle("sand_pebbles", "Sandstone pebbles", defaults.Pebbles);
+        sand.Toggle("sand_grass", "Dry grass", defaults.Grass);
+        sand.Toggle("sand_cacti", "Flowering cacti", defaults.Cacti);
+        sand.Toggle("sand_bones", "Weathered bones", defaults.Bones);
 
         var reset = new Button { Name = "Reset", Text = "Reset all to defaults" };
         column.AddChild(reset);
         reset.Pressed += () =>
         {
-            foreach (var section in new[] { surface, reflections, foam, shoreline, bridges, forest, castles, snow }) section.Reset(notify: false);
+            foreach (var section in new[] { surface, reflections, foam, shoreline, bridges, forest, castles, snow, sand }) section.Reset(notify: false);
             foreach (var section in new[] { surface, reflections, foam }) MergeWater(section.Values);
             applyWater(waterValues);
             ApplyForest(forest.Values);
             ApplyCastles(castles.Values);
             ApplySnow(snow.Values);
+            ApplySand(sand.Values);
             ApplyShoreline(shoreline.Values);
             ApplyBridges(bridges.Values);
         };
@@ -104,6 +114,7 @@ internal static class DebugMenu
             {
                 1 => ShorelineFamily.Grass,
                 2 => ShorelineFamily.Snow,
+                3 => ShorelineFamily.Sand,
                 _ => null,
             };
             applyShoreline(new(values["shoreline_enabled"].AsBool(), family,
@@ -115,6 +126,11 @@ internal static class DebugMenu
             values["snow_accent_chance"].AsInt32(), values["snow_pebbles"].AsInt32(), values["snow_grass"].AsInt32(),
             values["snow_ice"].AsInt32(), values["snow_branch"].AsInt32(), values["snow_size"].AsSingle() / 100,
             values["snow_position"].AsSingle() / 100, values["snow_mirror"].AsBool()));
+
+        void ApplySand(IReadOnlyDictionary<string, Variant> values) => applySand(new(
+            (SandBase)values["sand_base"].AsInt32(), values["sand_accents"].AsBool(), values["sand_density"].AsInt32(),
+            values["sand_pebbles"].AsBool(), values["sand_grass"].AsBool(),
+            values["sand_cacti"].AsBool(), values["sand_bones"].AsBool()));
     }
 
     private static void AddWaterSections(Section surface, Section reflections, Section foam)

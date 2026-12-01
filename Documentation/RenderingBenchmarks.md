@@ -145,6 +145,37 @@ Paced wet cases averaged 59.96–59.98 FPS. The 20-deck wide case submits ten ex
 
 The paced update pairs recorded 14 health changes per variant. Board synchronization medians were 0.500 ms off and 0.439 ms on, and sprite synchronization medians were 0.287 and 0.261 ms. Managed allocation totals were approximately 136 and 132 kB per sample. Uncapped the board-sync medians were 0.510 and 0.446 ms, with a 4.780 ms maximum on the rails-on run. The wider stationary case went from about 1,159 to 1,035 FPS uncapped. The bridge-free control also fell from approximately 1,750 to 1,535 FPS. These short tests include run-to-run and scheduling variation and do not isolate GPU execution. The uncapped allocation totals include the growable frame sampler. The layout is reused through damage updates. Physical Android performance remains unmeasured.
 
+## Desert terrain comparisons
+
+Use the grass-only `water-dry` and `water-lake` controls and the winter `water-snow-shoreline` case in both the two-family and three-family builds. The opt-in cases `desert-dry`, `desert-accents`, `desert-river`, `desert-lake`, `desert-oasis`, `desert-junction` and `desert-pyramids` run the new fixtures. `shoreline-fixture-layout`, `water-mesh-depth-lookup` and `shoreline-fixture-board-sync` record fixture construction, binding and initial board publication. Stationary cases sample rendering between board updates. [Native desert fixtures](BoardArtVerification.md#desert-terrain)
+
+Standard sand adds one shared 128 × 128 RGB source, approximately 48 KiB of pixel data before driver storage and import overhead. The optional lookup plane adds eight bytes per board cell where any sand weight is present, or 640 bytes in a 10 × 8 fixture. Grass and snow-only layouts keep the previous lookup size. The static fallback also retains one 48 KiB decoded sand source. Each demanded RGB composite costs 48 KiB of pixel data and is cached by layout and distinct topology plus weights, with a rebuild when the ground-family or blend-width settings change. Animation continues to use the same water mesh and shader pass.
+
+### Native Windows desert results
+
+The comparison used Windows x64 debug exports from archived `5c09812ed4003001ea10a8449f2b81675ffb0fdf` and the desert feature based on it. Both used Windows 10 build 19045, Core i5-7500, GTX 1060 3 GB and Godot 4.7.2 .NET with native OpenGL Compatibility. Scenario version 2 ran twice per case and mode, seed 42, one second of warm-up and 2.5 seconds of sampling at 900 × 650. V-Sync operated at 59.973 Hz. Uncapped runs disabled it and retained the zero engine cap. Detailed GPU and CPU search diagnostics were disabled. All 60 repetitions completed and the matched scenarios had identical initial board digests. The 553 × 400 logical viewport reported a 1465 × 1057 render texture. Physical framebuffer size remains unverified.
+
+| Matched case | Paced P95 / P99 (ms) | Uncapped P95 / P99 (ms) | Uncapped FPS | Draws / nodes |
+| --- | ---: | ---: | ---: | ---: |
+| Open Meadow dry grass | 16.82 / 16.89 → 16.83 / 17.02 | 0.95 / 1.13 → 0.97 / 1.15 | 1624 → 1636 | 57 / 186 |
+| Blockhouse grass banks | 16.85 / 17.08 → 16.81 / 17.24 | 1.08 / 1.28 → 1.10 / 1.28 | 1390 → 1371 | 77 / 191 |
+| Winter bridges | 16.79 / 16.87 → 16.82 / 17.01 | 0.91 / 1.07 → 0.95 / 1.13 | 1776 → 1612 | 40 / 190 |
+| Bridge health updates | 17.19 / 20.38 → 17.07 / 21.01 | 1.33 / 1.59 → 1.38 / 1.65 | 1173 → 1090 | 138 / 201 |
+
+Each timing and FPS cell uses the median of two runs. Draw and node counts matched across renderer versions for these cases. The paced lake, winter and bridge cases reported approximately 0.063 MiB more process-wide texture memory in the new build. The dry control remained at 5.86 MiB. Paced bridge health updates measured 0.489 → 0.513 ms median board synchronization and 0.294 → 0.294 ms sprite synchronization. Measured managed allocations were approximately 124 kB per repetition in both builds. Uncapped winter and bridge throughput fell by about 9% and 7% respectively in this sample. The small runs include scheduling, cache and CPU effects, so these changes warrant longer repeats before attributing them to the new shader.
+
+| Desert case | Paced FPS | Paced P95 / P99 (ms) | Uncapped P95 / P99 (ms) | Draws / nodes | Paced texture estimate (MiB) | Layout / water binding / board sync (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dry sand | 59.97 | 16.79 / 16.85 | 1.07 / 1.25 | 80 / 191 | 18.10 | 0.79 / — / 0.16 |
+| Sand and accents | 59.97 | 16.83 / 16.94 | 1.27 / 1.49 | 114 / 194 | 18.42 | 0.27 / — / 0.27 |
+| River and damaged bridges | 59.97 | 16.82 / 17.00 | 1.12 / 1.28 | 83 / 191 | 18.57 | 0.45 / 3.82 / 0.21 |
+| Sand lake | 59.57 | 16.81 / 17.13 | 1.02 / 1.20 | 68 / 191 | 18.69 | 0.43 / 3.37 / 0.12 |
+| Grass and sand oasis | 59.97 | 16.79 / 17.00 | 1.03 / 1.22 | 79 / 191 | 18.81 | 0.41 / 2.57 / 0.15 |
+| Three-family lake | 59.97 | 16.79 / 16.97 | 1.01 / 1.18 | 68 / 191 | 17.87 | 0.44 / 2.79 / 0.15 |
+| Pyramid terrain | 59.97 | 16.80 / 16.95 | 1.11 / 1.30 | 85 / 193 | 18.00 | 0.42 / 2.59 / 0.34 |
+
+Each desert case recorded zero measured managed allocations during paced stationary sampling. Across the new build's paced cases, one of 3,276 intervals exceeded 33.33 ms, in the sand lake. The uncapped desert cases allocated approximately 344–808 kB per repetition, including growth of the frame-sample buffer. The process-wide texture estimates include assets loaded by prior cases. Layout and initial publication measurements are captured during case setup and exclude native opening and turn simulations. Static fallback correctness was verified on the same fixtures, with a demand-driven cache rather than an exhaustive allocation of possible blends. Physical Android performance remains unmeasured.
+
 ## Bridge-independent water comparisons
 
 Compare the original and corrected desktop debug exports with default bridge rails, shader settings and effects. The dry control and Blockhouse lake contain no bridges. Great Divide, consecutive north–south decks, the wide east–west crossing and the irregular mixed crossing exercise the changed topology. The correction selects different shoreline shapes during visual layout creation. The renderer still uses one water mesh and its existing depth, shoreline-mask and ground lookup texture formats. [Visual comparisons and exact depth checks](BoardArtVerification.md#bridge-independent-water)

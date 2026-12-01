@@ -14,7 +14,7 @@ internal readonly record struct ShorelineSettings(bool Enabled, ShorelineFamily?
 internal readonly record struct ShorelineWeights(byte North, byte East, byte South, byte West,
     byte NorthWest, byte NorthEast, byte SouthEast, byte SouthWest)
 {
-    internal float SnowAt(float x, float y, float transition)
+    internal float Sample(float x, float y, float transition)
     {
         // The edge and vertex values are shared. Only the interior interpolant belongs to the tile.
         bool left = x < 0.5f, top = y < 0.5f;
@@ -51,22 +51,47 @@ internal readonly record struct ShorelineWeights(byte North, byte East, byte Sou
     }
 }
 
+internal readonly record struct ShorelineSample(byte Snow, byte Sand)
+{
+    internal static ShorelineSample Average(int snow, int sand, int count)
+    {
+        int snowWeight = (snow + count / 2) / count;
+        // Preserve the established snow rounding, including at a half-weight bank.
+        return new((byte)snowWeight, (byte)Math.Min(255 - snowWeight, (sand + count / 2) / count));
+    }
+}
+
+internal readonly record struct ShorelineBlend(ShorelineWeights Snow, ShorelineWeights Sand)
+{
+    internal static ShorelineBlend Resolve(ShorelineSample north, ShorelineSample east, ShorelineSample south, ShorelineSample west,
+        ShorelineSample northWest, ShorelineSample northEast, ShorelineSample southEast, ShorelineSample southWest) =>
+        new(new(north.Snow, east.Snow, south.Snow, west.Snow, northWest.Snow, northEast.Snow, southEast.Snow, southWest.Snow),
+            new(north.Sand, east.Sand, south.Sand, west.Sand, northWest.Sand, northEast.Sand, southEast.Sand, southWest.Sand));
+
+    internal static ShorelineBlend Uniform(ShorelineFamily family)
+    {
+        var sample = ShorelineLayout.PaletteWeight(family);
+        return Resolve(sample, sample, sample, sample, sample, sample, sample, sample);
+    }
+}
+
 internal sealed class ShorelineLayout
 {
-    private readonly ShorelineWeights[,] _tiles;
+    private readonly ShorelineBlend[,] _tiles;
+    internal bool HasSand { get; }
 
     internal ShorelineLayout(WaterLayout water, Func<BoardPosition, TileVisual> at, ShorelineFamily? defaultFamily)
     {
         int width = water.Width, height = water.Height;
-        _tiles = new ShorelineWeights[height, width];
-        var vertices = new byte[height + 1, width + 1];
-        var horizontal = new byte[height + 1, width];
-        var vertical = new byte[height, width + 1];
+        _tiles = new ShorelineBlend[height, width];
+        var vertices = new ShorelineSample[height + 1, width + 1];
+        var horizontal = new ShorelineSample[height + 1, width];
+        var vertical = new ShorelineSample[height, width + 1];
         var mapLand = new Votes();
         for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
                 if (Land(new(x, y)) is { } land) mapLand.Add(land);
-        byte fallback = defaultFamily is { } family ? PaletteWeight(family) : mapLand.AllSnow ? byte.MaxValue : (byte)0;
+        var fallback = PaletteWeight(defaultFamily ?? mapLand.Fallback);
 
         for (int y = 0; y <= height; y++)
         {
@@ -108,46 +133,56 @@ internal sealed class ShorelineLayout
         for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
                 if (water.At(new(x, y)) is not null)
-                    _tiles[y, x] = new(horizontal[y, x], vertical[y, x + 1], horizontal[y + 1, x], vertical[y, x],
+                {
+                    var blend = ShorelineBlend.Resolve(horizontal[y, x], vertical[y, x + 1], horizontal[y + 1, x], vertical[y, x],
                         vertices[y, x], vertices[y, x + 1], vertices[y + 1, x + 1], vertices[y + 1, x]);
+                    _tiles[y, x] = blend;
+                    HasSand |= blend.Sand != default;
+                }
 
-        byte Edge(BoardPosition a, BoardPosition b, byte start, byte end)
+        ShorelineSample Edge(BoardPosition a, BoardPosition b, ShorelineSample start, ShorelineSample end)
         {
             var overrides = new Votes();
             overrides.Add(Override(a));
             overrides.Add(Override(b));
-            return overrides.Weight ?? Land(a) ?? Land(b) ?? (byte)((start + end + 1) / 2);
+            return overrides.Weight ?? Land(a) ?? Land(b) ?? ShorelineSample.Average(start.Snow + end.Snow, start.Sand + end.Sand, 2);
         }
 
-        byte? Land(BoardPosition position) => InBounds(position) && water.At(position) is null
+        ShorelineSample? Land(BoardPosition position) => InBounds(position) && water.At(position) is null
             ? PaletteWeight(FamilyOf(at(position).Terrain)) : null;
-        byte? Override(BoardPosition position) => InBounds(position) && water.At(position) is not null &&
+        ShorelineSample? Override(BoardPosition position) => InBounds(position) && water.At(position) is not null &&
             at(position).ShorelineGround is { } authored ? PaletteWeight(authored) : null;
         bool InBounds(BoardPosition position) => (uint)position.X < (uint)width && (uint)position.Y < (uint)height;
     }
 
-    internal ShorelineWeights At(int x, int y) => _tiles[y, x];
+    internal ShorelineBlend At(int x, int y) => _tiles[y, x];
 
     internal static ShorelineFamily FamilyOf(string? terrain) => terrain switch
     {
         "snow" or "snow-forest" or "snow-mountain" => ShorelineFamily.Snow,
-        "sand" => ShorelineFamily.Sand,
+        "sand" or "pyramid" => ShorelineFamily.Sand,
         _ => ShorelineFamily.Grass,
     };
 
-    // Sand has no approved palette texture yet. It shares the compatible grass entry.
-    internal static byte PaletteWeight(ShorelineFamily family) => family == ShorelineFamily.Snow ? byte.MaxValue : (byte)0;
+    internal static ShorelineSample PaletteWeight(ShorelineFamily family) => family switch
+    {
+        ShorelineFamily.Snow => new(255, 0),
+        ShorelineFamily.Sand => new(0, 255),
+        _ => default,
+    };
 
     private struct Votes
     {
-        private int _sum, _count;
-        internal readonly bool AllSnow => _count > 0 && _sum == _count * 255;
-        internal readonly byte? Weight => _count == 0 ? null : (byte)((_sum + _count / 2) / _count);
+        private int _snow, _sand, _count;
+        internal readonly ShorelineFamily Fallback => _count > 0 && _snow == _count * 255 ? ShorelineFamily.Snow :
+            2 * _sand > _count * 255 ? ShorelineFamily.Sand : ShorelineFamily.Grass;
+        internal readonly ShorelineSample? Weight => _count == 0 ? null : ShorelineSample.Average(_snow, _sand, _count);
 
-        internal void Add(byte? weight)
+        internal void Add(ShorelineSample? weight)
         {
             if (weight is not { } value) return;
-            _sum += value;
+            _snow += value.Snow;
+            _sand += value.Sand;
             _count++;
         }
     }

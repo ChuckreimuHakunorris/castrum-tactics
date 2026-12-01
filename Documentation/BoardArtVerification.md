@@ -1,5 +1,38 @@
 # Board art verification
 
+## Desert terrain
+
+The approved source images are retained externally. `scripts/art/build-desert.py` validates their dimensions and SHA-256 digests, extracts their pixels, and checks the production images and import settings. The desert artwork awaits owner visual acceptance.
+
+| Approved source | Dimensions | SHA-256 |
+| --- | ---: | --- |
+| `sand_base_sheet.png` | 1774 × 887 | `7a8352cd141ba1434c438ac123e435a3c537a2bd3ce3c1ad17c6cb1c42d1745d` |
+| `accent_sandstone_pebbles.png` | 1312 × 1199 | `89dc6177f4f7735810fca20a6fb7edb619d91605f200bfde9259bf91a6cde9a0` |
+| `accent_cacti.png` | 1254 × 1254 | `8c4275be3bf3a72e52dc8511431ab1ad299d513c75b22de893d0702c294533a3` |
+| `accent_weathered_bones.png` | 1536 × 1024 | `789fec39505aa58f778843a3ffd9a19d1df2d1d6855f9f57ede5da18064d20fd` |
+| `accent_dry_grass_desert.png` | 1536 × 1024 | `0c443c070b0a493521be3ec530756ae3080c2a10bdd3ad002d383675e349af3b` |
+| `pyramid_base_02.png` | 1254 × 1254 | `4d6e294334bd01bc862f01c765a8aa8acf8d7f78e7e84ac1d52cbf15b8950877` |
+
+Both sand cutouts are 779 × 779 at `(63, 23)` and `(933, 23)` in source pixels. The square crops exclude the dark surround and captions. Lanczos downsampling produces opaque 128 × 128 tiles. The existing snow edge harmonization shares each axis's boundary profile across both tiles, feathering over six texels with a cosine taper. The interior pixels match the uncorrected 128 × 128 versions. All ordered horizontal and vertical pairings share their outermost texels. [Tiling pairs and mixed field](assets/desert/sand-tiling.jpg)
+
+The extraction clears source alpha values below 8, crops to the remaining alpha bounds, downsamples the longest dimension to 128 and clears resampling residue below 4. Sandstone, cactus and bones use the source rectangles `(358,390,949,789)`, `(319,394,935,974)` and `(351,244,1204,831)` with right and bottom exclusive. Production dimensions are 128 × 86, 128 × 121 and 128 × 88. Inspection found 13,759 bone-source pixels at alpha 1–7. The alpha-8 to alpha-128 bounds differ by one source pixel at each end. This supports a low-alpha fringe removal while retaining the opaque outlines and individual gaps. The cactus retains its small sandy base. All production textures use lossless imports without mipmaps. [Bone before and after comparisons](assets/desert/desert-accent-review.jpg)
+
+| Accent | Default chance | Maximum footprint |
+| --- | ---: | ---: |
+| None | 75% | — |
+| Sandstone pebbles | 10% | 38% |
+| Desert dry grass | 7% | 30% |
+| Flowering cacti | 6% | 40% |
+| Weathered bones | 2% | 48% |
+
+Unaccented automatic sand is evenly split between standard and dunes. Standard sand underlays accents. The seed fixes accent selection, size, bounded offset and horizontal mirroring without consuming gameplay randomness. Health stages replace the full tile with the existing shared damage pictures and suppress accents. The native fixtures show the accents beside a knight and castle, along with all damage stages. On desktop debug builds, open **F12 → Sand terrain** to select a base, adjust accent density or disable individual kinds. **Shoreline** adds a Sand override and an ochre diagnostic contribution alongside green for grass and violet for snow. Both sections reset independently. [Native sand and tuning views](assets/desert/native-desert-terrain.jpg)
+
+The revised pyramid uses the entire opaque `pyramid_base_02.png` source at 128 × 128 with its original orientation, under the existing production texture path `pyramid_base_01.png`. The desert dry grass uses the same alpha thresholds as the other accents. Its source rectangle is `(453,250,1058,705)` with right and bottom exclusive, reduced to 128 × 96. Snow draws its own dry-grass artwork. The earlier accent and terrain comparisons above show the original shared accent.
+
+The original course study projects four shared normalized distances from the apex to the corners. The first pyramid source used differing course counts and spacing across the faces, so aligning all of its seams would have moved or merged distinct joints. The guide and first in-game captures preserve that earlier comparison. [Original pyramid registration guide](assets/desert/pyramid-registration.jpg) · [Original native pyramid and schematic views](assets/desert/native-desert-pyramids.jpg)
+
+Sandy shorelines use the approved replacement mask and sample standard sand with independent grass, snow and sand contributions. The native comparisons include a sand river, lake, oasis, three-family junction, damaged and destroyed bridge decks, neighboring pyramids, and animated and shader-free rendering. The bridge topology review still compares actual R8 depth bytes against ordinary water. The biome descriptors are visual metadata, with the original canonical maps and starts. [Native sandy shoreline views](assets/desert/native-desert-water.jpg) · [Performance verification](RenderingBenchmarks.md#desert-terrain-comparisons)
+
 ## Wooden bridges
 
 The approved `bridge_asset_sheet.png` is 1774 × 887 RGBA with SHA-256 `92f4e8c8e368f8464c498a4e360f62bb44a84ab9c13522cef9281defc423e194`. It contains two rail perspectives and four vertical-plank deck stages. The black-looking background, railing openings and deck holes have actual transparent pixels. The source is retained outside the repository. Bridge artwork awaits owner visual acceptance.

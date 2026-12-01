@@ -111,7 +111,7 @@ public sealed class TerrainVariationTests
                         else Assert.Null(visual.Appearance);
                         continue;
                     }
-                    if (visual.Terrain is not (null or "grass" or "snow"))
+                    if (visual.Terrain is not (null or "grass" or "snow" or "sand"))
                     {
                         Assert.Null(visual.Appearance);
                         continue;

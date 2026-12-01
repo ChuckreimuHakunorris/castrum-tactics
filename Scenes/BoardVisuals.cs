@@ -27,8 +27,10 @@ internal sealed class BoardVisuals
     private readonly int _seed;
     private readonly int _pool;
     private readonly List<BoardPosition> _snowTiles = [];
-    private uint _snowSeed;
+    private readonly List<BoardPosition> _sandTiles = [];
+    private uint _visualSeed;
     private SnowSettings _snowSettings = SnowSettings.Defaults;
+    private SandSettings _sandSettings = SandSettings.Defaults;
 
     private BoardVisuals(Dictionary<BoardPosition, TileVisual> tiles, int seed = 0, int pool = TerrainCatalog.DefaultPoolVersion)
     {
@@ -66,7 +68,7 @@ internal sealed class BoardVisuals
     private void ResolveVariation(string mapId, int width, int height, Func<BoardPosition, TerrainType> terrainAt)
     {
         uint seed = TerrainVisualRandom.MapSeed(mapId, _seed);
-        _snowSeed = seed;
+        _visualSeed = seed;
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
@@ -81,6 +83,15 @@ internal sealed class BoardVisuals
                     _tiles[position] = visual with
                     {
                         Appearance = SnowTerrain.Resolve(SnowTerrain.DefaultPool, seed, position, visual, SnowSettings.Defaults),
+                    };
+                    continue;
+                }
+                if (type == "sand")
+                {
+                    _sandTiles.Add(position);
+                    _tiles[position] = visual with
+                    {
+                        Appearance = SandTerrain.Resolve(SandTerrain.DefaultPool, seed, position, visual, SandSettings.Defaults),
                     };
                     continue;
                 }
@@ -108,7 +119,19 @@ internal sealed class BoardVisuals
         foreach (var position in _snowTiles)
         {
             var visual = _tiles[position];
-            _tiles[position] = visual with { Appearance = SnowTerrain.Resolve(pool, _snowSeed, position, visual, settings) };
+            _tiles[position] = visual with { Appearance = SnowTerrain.Resolve(pool, _visualSeed, position, visual, settings) };
+        }
+    }
+
+    internal void SetSandTuning(SandSettings settings)
+    {
+        if (_sandTiles.Count == 0 || _sandSettings == settings) return;
+        _sandSettings = settings;
+        var pool = settings == SandSettings.Defaults ? SandTerrain.DefaultPool : SandTerrain.CreatePool(settings);
+        foreach (var position in _sandTiles)
+        {
+            var visual = _tiles[position];
+            _tiles[position] = visual with { Appearance = SandTerrain.Resolve(pool, _visualSeed, position, visual, settings) };
         }
     }
 
