@@ -32,7 +32,9 @@ Environment-independent shorelines integrate the accepted extraction and add the
 
 Wooden bridges integrate full-tile decks, exterior railings and dedicated damage stages. East–west crossings place their lower rail on the deck and fade it over visible pieces. The water beneath crossings has the same topology and depth as ordinary water. The art awaits owner visual acceptance. [Bridge review](BoardArtVerification.md#wooden-bridges)
 
-Desert terrain adds two seeded bases, four small accents, shared damage, sandy shorelines and the inaccessible pyramid descriptor. The approved art awaits owner visual acceptance. Hierarchical overflow between dry terrain types remains a separate planned milestone. [Desert review](BoardArtVerification.md#desert-terrain)
+Desert terrain adds two seeded bases, four small accents, shared damage, sandy shorelines and the inaccessible pyramid descriptor. The approved art awaits owner visual acceptance. [Desert review](BoardArtVerification.md#desert-terrain)
+
+Hierarchical terrain overflow extends healthy snow onto grass and sand, and healthy grass onto sand. Hybrid riverbanks reuse the existing shoreline family weights. Overflow is implemented and awaits owner visual acceptance. [Visual review](BoardArtVerification.md#hierarchical-terrain-overflow)
 
 ## Planned
 

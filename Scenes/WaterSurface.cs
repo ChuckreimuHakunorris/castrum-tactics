@@ -23,6 +23,7 @@ internal sealed class WaterSurface
     private static readonly Vector2[] Corners = [Vector2.Zero, Vector2.Right, Vector2.One, Vector2.Down];
     private static readonly int[] Indices = [0, 1, 2, 0, 2, 3];
     private static readonly ConditionalWeakTable<WaterLayout, Geometry> Cache = new();
+    private static readonly ConditionalWeakTable<ShorelineLayout, Texture2D> OverflowLookups = new();
     private static readonly ConditionalWeakTable<WaterLayout, StaticLayout> StaticCache = new();
     private static ShorelineArt? _art;
     private static Texture2D? _legacy;
@@ -43,6 +44,8 @@ internal sealed class WaterSurface
     private ImageTexture? _railingReflectionMask;
     private bool _hasRailingTargets;
     private ShorelineSettings _shoreline = ShorelineSettings.Defaults;
+    private ShorelineLayout? _overflowShoreline;
+    private readonly StaticLayout _overflowStatic = new();
     private bool Modular => _shoreline.Enabled && _art is not null;
 
     internal int ReflectionCount => _reflections?.Count ?? 0;
@@ -59,6 +62,9 @@ internal sealed class WaterSurface
         _canvas.Show();
         if (ReferenceEquals(layout, _layout)) return;
         _layout = layout;
+        _overflowShoreline = null;
+        _overflowStatic.Attempted = false;
+        _overflowStatic.Tiles = null;
         _geometry = _shader is not null && DepthAtlas() is not null ? Cache.GetValue(layout, BuildGeometry) : null;
         if (_geometry is { } geometry)
         {
@@ -81,6 +87,21 @@ internal sealed class WaterSurface
     }
 
     internal void Hide() => _canvas.Hide();
+
+    internal void SetOverflowShoreline(ShorelineLayout? shoreline)
+    {
+        if (_layout is not { } layout || ReferenceEquals(_overflowShoreline, shoreline)) return;
+        _overflowShoreline = shoreline;
+        _overflowStatic.Attempted = false;
+        _overflowStatic.Tiles = null;
+        if (_geometry is { } geometry)
+        {
+            _material.SetShaderParameter("shoreline_tiles", shoreline is null ? geometry.Shoreline :
+                OverflowLookups.GetValue(shoreline, defaults => ShorelineArt.BuildLookup(layout, defaults)));
+            _material.SetShaderParameter("shoreline_has_sand", (shoreline ?? layout.Shoreline).HasSand);
+        }
+        if (_canvas.Material is null) _canvas.QueueRedraw();
+    }
 
     internal void SetReflectionRendering(bool enabled) => _material.SetShaderParameter("object_reflections_enabled", enabled);
 
@@ -212,10 +233,10 @@ internal sealed class WaterSurface
         Texture2D?[,]? composite = null;
         if (Modular)
         {
-            var cached = StaticCache.GetOrCreateValue(layout);
+            var cached = _overflowShoreline is null ? StaticCache.GetOrCreateValue(layout) : _overflowStatic;
             if (!cached.Attempted || cached.Family != _shoreline.Family || cached.Transition != _shoreline.Transition)
             {
-                cached.Tiles = _art!.ComposeStatic(layout, _shoreline, _fallback);
+                cached.Tiles = _art!.ComposeStatic(layout, _shoreline, _fallback, _overflowShoreline);
                 cached.Attempted = true;
                 cached.Family = _shoreline.Family;
                 cached.Transition = _shoreline.Transition;

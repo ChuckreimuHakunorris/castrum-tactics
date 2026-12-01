@@ -43,6 +43,7 @@ internal sealed class BoardVisuals
     internal WaterLayout? Water { get; private set; }
     internal BridgeLayout? Bridges { get; private set; }
     internal ForestLayout? Forest { get; private set; }
+    internal TerrainOverflowLayout? Overflow { get; private set; }
     internal string? DisplayName { get; private init; }
 
     internal static BoardVisuals Resolve(PredefinedMap map, string? source, Action<string> report)
@@ -109,6 +110,8 @@ internal sealed class BoardVisuals
         }
         Forest = ForestLayout.Resolve(width, height, seed, position => ForestLayout.FamilyOf(At(position).Terrain),
             position => terrainAt(position) == TerrainType.Playable);
+        Overflow = TerrainOverflowLayout.Resolve(width, height, seed, position =>
+            TerrainOverflowLayout.FamilyOf(At(position).Terrain ?? TerrainCatalog.DefaultType(terrainAt(position))));
     }
 
     internal void SetSnowTuning(SnowSettings settings)

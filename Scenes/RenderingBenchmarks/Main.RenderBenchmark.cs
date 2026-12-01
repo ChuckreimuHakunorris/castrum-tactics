@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -22,6 +23,8 @@ public partial class Main
     private MainPhaseState? _forestUpdateExtraPiece;
     private MainPhaseState? _forestUpdateInitial;
     private BridgeReviewFixture? _bridgeReview;
+    private TerrainOverflowReviewFixture? _overflowReview;
+    private readonly Dictionary<string, TerrainOverflowReviewFixture> _overflowFixtures = [];
     private bool _benchmarkSynthetic;
     private bool _replaceAfterRestart;
 
@@ -43,6 +46,11 @@ public partial class Main
         _benchmark = new RenderBenchmarkRunner(this, request);
         _board.BenchmarkSpriteSync = started => _benchmark.Mark("sprite-sync", started);
         _board.BenchmarkWaterSetup = started => _benchmark.MarkSetup("water-mesh-depth-lookup", started);
+        _board.BenchmarkOverflowSync = (started, building) =>
+        {
+            if (building) _benchmark.MarkSetup("terrain-overflow-bind", started);
+            else _benchmark.Mark("terrain-overflow-local", started);
+        };
         AddChild(_benchmark);
         return true;
     }
@@ -61,6 +69,7 @@ public partial class Main
         _board.SetFoamRendering(options.ShoreFoam ?? true);
         _board.SetShorelineTuning(ShorelineSettings.Defaults with { Enabled = options.ModularShoreline ?? true });
         _board.SetBridgeTuning(BridgeSettings.Defaults with { Railings = options.BridgeRailings ?? true });
+        _board.SetTerrainOverflow(TerrainOverflowSettings.Defaults with { Enabled = options.TerrainOverflow ?? true });
         _board.SetForestTuning(ForestSettings.Defaults with
         {
             Enabled = options.ForestRendering != "legacy",
@@ -135,6 +144,13 @@ public partial class Main
             return;
         }
 
+        if (TerrainOverflowReviewFixture.Cases.Contains(scenario))
+        {
+            _benchmarkSynthetic = true;
+            SetOverflowReview(scenario);
+            return;
+        }
+
         if (BridgeReviewFixture.Cases.Contains(scenario))
         {
             _benchmarkSynthetic = true;
@@ -198,6 +214,13 @@ public partial class Main
 
     internal void AdvanceBenchmarkMatch(string scenario, int step)
     {
+        if (scenario == "overflow-damage" && _overflowReview is { } overflow)
+        {
+            long started = Stopwatch.GetTimestamp();
+            PublishForestFixture(overflow.State((step + 1) % 4));
+            _benchmark?.Mark("board-sync", started);
+            return;
+        }
         if (scenario == "bridge-updates" && _bridgeReview is { } bridge)
         {
             long started = Stopwatch.GetTimestamp();
@@ -300,6 +323,33 @@ public partial class Main
     private void LoadShorelineReview(string scenario, int authored)
     {
         if (OS.IsDebugBuild()) LoadShorelineFixture(scenario, authored);
+    }
+
+    private void LoadOverflowReview(string scenario)
+    {
+        if (OS.IsDebugBuild()) SetOverflowReview(scenario);
+    }
+
+    private void SetOverflowReview(string scenario)
+    {
+        long started = _benchmark is null ? 0 : Stopwatch.GetTimestamp();
+        bool reused = _overflowFixtures.TryGetValue(scenario, out var fixture);
+        if (fixture is null)
+        {
+            fixture = TerrainOverflowReviewFixture.Create(scenario);
+            _overflowFixtures.Add(scenario, fixture);
+        }
+        _overflowReview = fixture;
+        _benchmark?.MarkSetup(reused ? "terrain-overflow-fixture-reuse" : "terrain-overflow-fixture-layout", started);
+        _board.SetVisuals(fixture.Visuals);
+        PublishForestFixture(fixture.State(0));
+        _activeMap.Text = "Terrain overflow review";
+        _phase.Text = "Main";
+    }
+
+    private void SetOverflowReviewDamage(int stage)
+    {
+        if (OS.IsDebugBuild() && _overflowReview is { } fixture) PublishForestFixture(fixture.State(stage));
     }
 
     private void LoadShorelineFixture(string scenario, int authored)

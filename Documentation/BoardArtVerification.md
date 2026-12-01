@@ -1,5 +1,24 @@
 # Board art verification
 
+## Hierarchical terrain overflow
+
+The owner supplied the two visual references and authorized substantial technical editing to produce seamless attachment. The originals are preserved externally.
+
+| Approved source | Dimensions | SHA-256 |
+| --- | ---: | --- |
+| `snow_overflow.png` | 1774 × 887 | `883879eeb45d2317703e7bf20cb2a52d795a48d535bd756aa9d5cd9674931d3c` |
+| `grass_overflow.png` | 1254 × 1254 | `96903adad48dda1f744a7bedbfa6d58e1ad02808700eb74d8aad58c55f8ecc9a` |
+
+Run `python scripts/art/build-terrain-overflow.py <approved-assets> --check` to reproduce and verify the production art. The extractor thresholds snow with blue above 145 and at least nine levels above green. It thresholds grass where green exceeds red by at least 13 levels. It reads the outermost connected contour from the source side, normalizes the second to 98th percentile span, and resamples each profile to 256 values. A 16-value cosine feather joins the endpoints. The production 256 × 2 grayscale profiles carry coverage only. The output samples the four grass and two snow bases in their original orientations using a 780 × 130 RGB atlas with duplicated one-pixel borders. The checker verifies all ordered attachment edges match across each family. Snow satellite patches are omitted from the initial profile.
+
+Legacy forest, shrub, house, town and ruin tiles bake their objects onto an identical row-wise floor gradient. The 896 × 128 object atlas isolates those foregrounds using the clean left-column gradient, with differences through two RGB levels treated as floor and levels 3–10 ramping to full alpha. Connected trees and approved rock formations already supply separate foregrounds. Opaque full-square mountains and pyramids remain outside dry overflow. The three atlases use lossless texture imports without mipmaps. [Source crops and grayscale coverage](assets/terrain-overflow/source-and-coverage.jpg)
+
+The directional comparison crops equivalent edges around isolated donors at matched scale. The topology sheet shows long runs, corners, holes, narrow passages, a checkerboard, and irregular three-family landscapes. Compare the same boundaries with the gameplay grid on and off. The exposed snow and grass contours use a narrow opacity fade while the terrain remains opaque at the donor seam. The close-ups show the earlier and softened versions at the same scale. Existing single-family base patterns can still be discernible at high zoom. [Four directions and compatible bases](assets/terrain-overflow/directions-and-bases.jpg) · [Grid-free terrain and topology](assets/terrain-overflow/grid-free-topology.jpg) · [Opacity fade comparison](assets/terrain-overflow/edge-feather-comparison.png)
+
+The native object fixture includes a knight, standalone and connected castles, graves, rocks, both tree families, shrubs, old settlements, mountains, and a pyramid. The damage captures remove both neighboring contributions and incoming coverage. The water fixture includes grass/snow, grass/sand and snow/sand joins, a three-family lake and an east–west crossing. The dry-ground pass stops at wet tiles and the adjoining shared vertices affect only the modular bank's ground-family weights. [Objects, damage, water and static fallback](assets/terrain-overflow/objects-and-water.jpg)
+
+On desktop, open **Demonstration** for grass–sand or **Great Divide** for snow–grass and press **F12 → Terrain overflow**. Turn off **Show gameplay grid** for attachment inspection, and use the snow, grass, diagonal and coverage toggles for comparison. The controlled capture script `Tests/Presentation/TerrainOverflowReview.gd` holds the same tile geometry across the different modes. The art awaits owner visual acceptance. [Architecture and controls](VisualArchitecture.md#hierarchical-terrain-overflow) · [Performance comparison](RenderingBenchmarks.md#terrain-overflow-comparisons)
+
 ## Desert terrain
 
 The approved source images are retained externally. `scripts/art/build-desert.py` validates their dimensions and SHA-256 digests, extracts their pixels, and checks the production images and import settings. The desert artwork awaits owner visual acceptance.

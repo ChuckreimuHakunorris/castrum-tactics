@@ -147,7 +147,7 @@ public partial class Main : Control
             inputEvent is not InputEventKey { Keycode: Key.F12, Pressed: true, Echo: false } || _board is null) return;
 
         _debugMenu ??= DebugMenu.Create(this, _board.SetWaterTuning, _board.SetForestTuning, _board.SetCastleTiling,
-            _board.SetSnowTuning, _board.SetSandTuning, _board.SetShorelineTuning, _board.SetBridgeTuning);
+            _board.SetSnowTuning, _board.SetSandTuning, _board.SetShorelineTuning, _board.SetBridgeTuning, _board.SetTerrainOverflow);
         _debugMenu.Show();
         _debugMenu.GrabFocus();
         GetViewport().SetInputAsHandled();

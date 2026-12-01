@@ -53,7 +53,7 @@ Prioritize current battlefield representation and gameplay visibility. Keep the 
 10. Ruins.
 11. Snow-covered mountains · implemented with the snow terrain update.
 
-A separate terrain-overflow milestone will let snow overflow onto grass and sand, and grass overflow onto sand. Sand receives overflow. This work is planned after the desert artwork pass.
+Hierarchical terrain overflow is implemented and awaits owner visual acceptance. Snow extends onto grass and sand, and grass extends onto sand. Sand only receives coverage. The curated battlefield pass can compose these environmental regions through existing terrain descriptors. [Grid-free terrain overflow review](BoardArtVerification.md#hierarchical-terrain-overflow)
 13. Houses.
 14. Towns and villages.
 

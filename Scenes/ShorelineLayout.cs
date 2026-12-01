@@ -80,7 +80,8 @@ internal sealed class ShorelineLayout
     private readonly ShorelineBlend[,] _tiles;
     internal bool HasSand { get; }
 
-    internal ShorelineLayout(WaterLayout water, Func<BoardPosition, TileVisual> at, ShorelineFamily? defaultFamily)
+    internal ShorelineLayout(WaterLayout water, Func<BoardPosition, TileVisual> at, ShorelineFamily? defaultFamily,
+        Func<int, int, ShorelineFamily?>? overflowAtVertex = null)
     {
         int width = water.Width, height = water.Height;
         _tiles = new ShorelineBlend[height, width];
@@ -111,6 +112,11 @@ internal sealed class ShorelineLayout
                 if (authored.Weight is { } selected)
                 {
                     vertices[y, x] = selected;
+                    continue;
+                }
+                if (overflowAtVertex?.Invoke(x, y) is { } overflow)
+                {
+                    vertices[y, x] = PaletteWeight(overflow);
                     continue;
                 }
 

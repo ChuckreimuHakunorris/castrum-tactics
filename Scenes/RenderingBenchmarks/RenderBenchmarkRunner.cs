@@ -123,7 +123,7 @@ internal sealed partial class RenderBenchmarkRunner(Main game, RenderBenchmarkRe
             }
 
             if (elapsed >= _nextAction && ((!_synthetic && Scenario is "turns" or "lifecycle" or "monster" or "extended") ||
-                Scenario is "reflections-updates" or "forest-updates" or "snow-updates" or "bridge-updates"))
+                Scenario is "reflections-updates" or "forest-updates" or "snow-updates" or "bridge-updates" or "overflow-damage"))
             {
                 game.AdvanceBenchmarkMatch(Scenario, _step++);
                 _nextAction = elapsed + (Scenario == "lifecycle" ? 0.25 : 0.35);
@@ -162,6 +162,7 @@ internal sealed partial class RenderBenchmarkRunner(Main game, RenderBenchmarkRe
         _synthetic = RenderBenchmarkFixtures.IsSynthetic(Scenario) || RenderBenchmarkFixtures.ReflectionScenarios.Contains(Scenario) ||
             ForestReviewFixtures.Scenarios.Contains(Scenario) || BridgeReviewFixture.Cases.Contains(Scenario) ||
             ShorelineReviewFixtures.DesertCases.Contains(Scenario) ||
+            TerrainOverflowReviewFixture.Cases.Contains(Scenario) ||
             Scenario is "water-mixed-shoreline" or "water-snow-shoreline";
         int nominalRate = Options.Pacing == "uncapped" ? 360 : 90;
         _capture = new RenderBenchmarkCapture(Math.Min(MaximumSamples, (int)(Options.MeasureSeconds!.Value * nominalRate) + 1));
