@@ -25,6 +25,8 @@ public partial class Main
     private BridgeReviewFixture? _bridgeReview;
     private TerrainOverflowReviewFixture? _overflowReview;
     private readonly Dictionary<string, TerrainOverflowReviewFixture> _overflowFixtures = [];
+    private readonly Dictionary<string, SettlementReviewFixture> _settlementFixtures = [];
+    private SettlementReviewFixture? _settlementReview;
     private bool _benchmarkSynthetic;
     private bool _replaceAfterRestart;
 
@@ -144,6 +146,13 @@ public partial class Main
             return;
         }
 
+        if (SettlementReviewFixture.Cases.Contains(scenario))
+        {
+            _benchmarkSynthetic = true;
+            SetSettlementReview(scenario);
+            return;
+        }
+
         if (TerrainOverflowReviewFixture.Cases.Contains(scenario))
         {
             _benchmarkSynthetic = true;
@@ -214,6 +223,13 @@ public partial class Main
 
     internal void AdvanceBenchmarkMatch(string scenario, int step)
     {
+        if (scenario == "settlement-village" && _settlementReview is { } settlement)
+        {
+            long started = Stopwatch.GetTimestamp();
+            PublishForestFixture(settlement.State((step + 1) % 4));
+            _benchmark?.Mark("board-sync", started);
+            return;
+        }
         if (scenario == "overflow-damage" && _overflowReview is { } overflow)
         {
             long started = Stopwatch.GetTimestamp();
@@ -328,6 +344,44 @@ public partial class Main
     private void LoadOverflowReview(string scenario)
     {
         if (OS.IsDebugBuild()) SetOverflowReview(scenario);
+    }
+
+    private void LoadSettlementReview(string scenario)
+    {
+        if (OS.IsDebugBuild()) SetSettlementReview(scenario);
+    }
+
+    private void SetSettlementReview(string scenario)
+    {
+        long start = _benchmark is null ? 0 : Stopwatch.GetTimestamp();
+        bool reused = _settlementFixtures.TryGetValue(scenario, out var fixture);
+        if (fixture is null)
+        {
+            fixture = SettlementReviewFixture.Create(scenario);
+            _settlementFixtures.Add(scenario, fixture);
+        }
+        _benchmark?.MarkSetup(reused ? "settlement-fixture-reuse" : "settlement-appearance", start);
+        _settlementReview = fixture;
+        _board.SetVisuals(fixture.Visuals);
+        start = _benchmark is null ? 0 : Stopwatch.GetTimestamp();
+        PublishForestFixture(fixture.State(0));
+        _benchmark?.MarkSetup("settlement-board-sync", start);
+        _activeMap.Text = "Settlement review";
+        _phase.Text = "Main";
+    }
+
+    private void SetSettlementReviewDamage(int stage)
+    {
+        if (OS.IsDebugBuild() && _settlementReview is { } fixture) PublishForestFixture(fixture.State(stage));
+    }
+
+    private Control? ShowSettlementReviewPreview()
+    {
+        if (!OS.IsDebugBuild() || _settlementReview is not { } fixture) return null;
+        var preview = new MapPreview { Size = new Vector2(510, 420), ZIndex = 50 };
+        AddChild(preview);
+        preview.ShowMap(fixture.Map, fixture.Visuals);
+        return preview;
     }
 
     private void SetOverflowReview(string scenario)

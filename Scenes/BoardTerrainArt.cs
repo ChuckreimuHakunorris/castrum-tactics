@@ -15,6 +15,7 @@ internal static class BoardTerrainArt
 
     internal static string GetTexturePath(CellState cell, TileVisual visual = default)
     {
+        if (visual.Settlement.Object != SettlementObject.None) return SettlementTerrain.TexturePath(visual.Settlement);
         var (type, variant, damage) = Key(cell, visual);
         return SurfaceFor(type, damage, visual).Texture ?? PathFor(type, variant, damage);
     }
@@ -61,14 +62,21 @@ internal static class BoardTerrainArt
         return texture;
     }
 
-    internal static void Draw(CanvasItem canvas, Rect2 tile, CellState cell, TileVisual visual, Rect2? rockArea = null)
+    internal static void Draw(CanvasItem canvas, Rect2 tile, CellState cell, TileVisual visual, Rect2? interior = null,
+        SettlementSettings? settlements = null)
     {
+        if (visual.Settlement.Object != SettlementObject.None)
+        {
+            DrawForestFloor(canvas, tile, visual);
+            DrawSettlement(canvas, tile, interior ?? tile, (settlements ?? SettlementSettings.Defaults).Apply(visual.Settlement));
+            return;
+        }
         var key = Key(cell, visual);
         var surface = SurfaceFor(key.Type, key.Damage, visual);
         if (key.Type == "rock" && surface.Texture is { } rockPath)
         {
             canvas.DrawTextureRect(GetTexture(TerrainCatalog.PlainGrass), tile, false);
-            Rect2 available = rockArea ?? tile;
+            Rect2 available = interior ?? tile;
             if (!available.HasArea()) return;
             var texture = GetTexture(rockPath);
             canvas.DrawTextureRect(texture, FitRock(texture, available), false);
@@ -105,6 +113,7 @@ internal static class BoardTerrainArt
 
     internal static TerrainAccentPlacement? ResolveAccent(TileVisual visual)
     {
+        if (SettlementTerrain.IsPaved(visual)) return null;
         if (visual.Appearance is { } appearance) return appearance.Accent;
         return visual.Prop is { } prop ? TerrainAccentPlacement.Legacy(prop) : null;
     }
@@ -117,13 +126,29 @@ internal static class BoardTerrainArt
     {
         ("forest", "cluster") => 1,
         ("forest", _) => 0,
-        ("bush", "berries") => 3,
-        ("bush", _) => 2,
-        ("house", _) => 4,
-        ("town", _) => 5,
-        ("ruin", _) => 6,
         _ => -1,
     };
+
+    internal static void DrawSettlement(CanvasItem canvas, Rect2 tile, Rect2 interior, SettlementLook look)
+    {
+        var texture = GetTexture(SettlementTerrain.TexturePath(look));
+        var area = SettlementBounds(texture.GetSize(), tile, interior, look.Object);
+        if (area.HasArea()) canvas.DrawTextureRect(texture, area, false);
+    }
+
+    internal static Rect2 SettlementBounds(Vector2 extent, Rect2 tile, Rect2 interior, SettlementObject type)
+    {
+        bool bush = type is SettlementObject.Bush or SettlementObject.Berries;
+        var room = bush ? new Rect2(tile.Position, tile.Size * .84f) : interior;
+        if (!room.HasArea()) return default;
+        var area = FitSprite(extent, room);
+        float center = bush ? tile.GetCenter().X : room.GetCenter().X;
+        float bottom = bush ? tile.Position.Y + tile.Size.Y * .94f : room.End.Y;
+        return new Rect2(new Vector2(center - area.Size.X * .5f, bottom - area.Size.Y), area.Size);
+    }
+
+    internal static void DrawPaving(CanvasItem canvas, Rect2 tile) =>
+        canvas.DrawTextureRect(GetTexture(SettlementTerrain.PavingTexture), tile, false);
 
     internal static void DrawOverflowObject(CanvasItem canvas, Rect2 tile, int slot) =>
         canvas.DrawTextureRectRegion(GetTexture(TerrainCatalog.AssetDirectory + "terrain-overflow-objects.png"),
@@ -133,9 +158,10 @@ internal static class BoardTerrainArt
         canvas.DrawTextureRect(GetTexture(visual.Terrain == "snow-forest" ? SnowTerrain.PlainTexture :
             visual.Appearance?.Base.Texture ?? TerrainCatalog.PlainGrass), tile, false);
 
-    internal static Rect2 FitRock(Texture2D texture, Rect2 available)
+    internal static Rect2 FitRock(Texture2D texture, Rect2 available) => FitSprite(texture.GetSize(), available);
+
+    private static Rect2 FitSprite(Vector2 extent, Rect2 available)
     {
-        Vector2 extent = texture.GetSize();
         Vector2 size = extent * Mathf.Min(available.Size.X / extent.X, available.Size.Y / extent.Y);
         return new Rect2(available.GetCenter() - size / 2, size);
     }

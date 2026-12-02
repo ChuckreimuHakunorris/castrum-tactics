@@ -1,5 +1,33 @@
 # Board art verification
 
+## Settlement terrain
+
+The nine approved originals are 1254 × 1254 RGBA PNGs. The table gives half-open crop bounds in source pixels and the production dimensions. The berry output shares the bush canvas. [Approved source contact sheet](assets/settlement-terrain/approved-sources.jpg)
+
+| Approved source | Crop bounds | Production size | SHA-256 |
+| --- | --- | ---: | --- |
+| `bush_base_01.png` | `(48, 73, 1201, 1190)` | 128 × 124 | `0c36764cc3a77dd541fa2a4007f47d6d7e642704fbc55233b2800e654200b223` |
+| `ruin_base_01.png` | `(47, 94, 1198, 1153)` | 128 × 118 | `2858a96b0630c4f57a5e6174758f746c4c84e0cdc214ca81fa6308fdbb1a664b` |
+| `ruin_base_02.png` | `(18, 99, 1228, 1162)` | 128 × 112 | `35a5a23b2f9ae4d4f10972519c1ce609141dbb551c6505f88e0fed4c055d1a0a` |
+| `ruin_base_03.png` | `(71, 64, 1183, 1200)` | 125 × 128 | `305eca98126192979c943159b234798af3d79b36b6b9dec6bd9653efa3485be7` |
+| `house_timber_01.png` | `(71, 62, 1219, 1226)` | 126 × 128 | `70ba69c37fea376ab6ac8517f954868462ed7bd291b216ae16888d3c051cd118` |
+| `house_stone_01.png` | `(95, 64, 1189, 1223)` | 121 × 128 | `0d0790e55f5dde225ae2bd8ad01a235cf937d8ae6db8bd0bc473c86ccd48a014` |
+| `house_thatched_01.png` | `(91, 86, 1172, 1218)` | 122 × 128 | `e21c979831e45bba55b02100816413c4c1a8d6502fe232869b43d372d33ab81c` |
+| `accent_berries.png` | `(196, 267, 1043, 870)` | 128 × 124 | `9758f928c66fcf5f5e41b551a18507e9b08b48c332034127cdd10ab421976686` |
+| `accent_cobblestone.png` | `(0, 0, 1254, 1254)` | 128 × 128 | `dbd4647b1450aab3370d3493f9f72ceee3be2d57005d78bed9dbf16ff7bb561d` |
+
+Run `python scripts/art/build-settlements.py <approved-assets> --output <artwork-folder>` to generate the textures and diagnostics. With `--check`, the script verifies source hashes, decoded production bytes and Godot imports. Sprites discard alpha below 10 before cropping and below 4 after Lanczos resizing. The longest dimension is 128 pixels and resizing preserves proportions. Bushes occupy 84% of a tile. Cottages and ruins fill the available tile interior along their limiting dimension, with the bottom aligned to the inside of the grid. The arch opening is checked for genuine transparency. Production imports use lossless compression, linear filtering and disabled mipmaps.
+
+The berry artwork is registered as a 78-pixel-wide pattern centered horizontally and offset 26 pixels from the top of the production bush. The three groups retain their relative positions and proportions. Every visible berry pixel lies over foliage. The registered overlay is baked into the berry variant and both variants draw once. [Bushes, ruins and all cottage appearances in Godot](assets/settlement-terrain/native-palettes-and-objects.jpg)
+
+Timber and stone roof masks use the traced source roof boundaries and chroma to exclude the chimney, wall, timber supports, windows, door and ground. Each mask follows its sprite's crop and scale. The pipeline uses source luminance relative to the median masked roof luminance to preserve tile highlights and shadows. Unmasked RGBA pixels remain byte-for-byte identical. The red timber and blue stone originals are used for their respective palette slots. The palette contains terracotta, slate, green, ochre, brown and purple. The thatched cottage uses its natural roof. Each baked variant has one texture and no runtime recoloring material. [Roof masks, berry registration and arch alpha](assets/settlement-terrain/roof-masks-and-isolation.jpg)
+
+Paving keeps the full 128 × 128 coordinate system. The extractor isolates 42 connected neutral stone faces on a 418 × 418 working image and expands each mask to retain its darker outline. The revised packing removes the nine stones that crossed the earlier tile perimeter. The large stones sit in staggered rows closer to the edges, and placement of the smaller stones accounts for spacing across adjoining copies of the tile. Each of the 33 retained stones fits inside the tile, with a transparent outer texel. The final pass removes excess green from filtered edge pixels. The repeat remains visible over large courtyards. [Original and extracted alpha](assets/settlement-terrain/paving-extraction.jpg) · [Paving on grass and both snow and sand bases](assets/settlement-terrain/paving-on-ground.jpg)
+
+The native fixtures show horizontal and vertical pairs, a 2 × 2 area, a courtyard, connected streets, a turn and an intersection. The village uses entire squares for buildings and playable streets. The paving fixture demonstrates shared damage and restoration. Terrain remains visible through the gaps, including the painted overflow near shores. [Grid-on and grid-free paving](assets/settlement-terrain/native-paving-layouts.jpg) · [Village, damage and schematic preview](assets/settlement-terrain/native-village.jpg) · [Mixed terrain and water](assets/settlement-terrain/native-mixed-environment.jpg)
+
+Open **Demonstration** to review the newly rendered bush and ruin. On desktop choose **F12 → Settlements** to compare variants, and use **F12 → Terrain overflow → Show gameplay grid** for grid-free inspection. For the controlled village, all palettes and paved maps, run `godot --path . --script Tests/Presentation/SettlementReview.gd` with `CASTRUM_SETTLEMENT_SCREENSHOTS` pointing to an existing output folder. The settlement artwork awaits owner visual acceptance. [Native benchmarks](RenderingBenchmarks.md#settlement-terrain-comparisons)
+
 ## Hierarchical terrain overflow
 
 The owner supplied the two visual references and authorized substantial technical editing to produce seamless attachment. The originals are preserved externally.

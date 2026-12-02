@@ -33,6 +33,10 @@ For version 2 desert sidecars, `sand` requires a playable tile and accepts autom
 
 Terrain overflow is derived from existing visual descriptors. The gameplay board displays the transitions, while New Match keeps the authored tile colors and symbols. Map authors can place neighboring families directly without a new field. [Terrain overflow rules](VisualArchitecture.md#hierarchical-terrain-overflow)
 
+Version 2 supports `bush/plain` and `bush/berries`, `ruin/wall`, `ruin/arch`, `ruin/tower`, and `house/timber`, `house/stone`, `house/thatched`. Omitting the variant selects a seeded appearance. The legacy `ruin/plain` and `house/plain` use the matching seeded pool. Legacy `town/plain` now shows one seeded full-sized cottage. These objects require inaccessible terrain.
+
+For version 2 house tiles, set `roof` to `terracotta`, `slate`, `green`, `ochre`, `brown` or `purple`. A generic house with a roof override selects between timber and stone. A roof override on explicitly thatched houses or other terrain is rejected. Author playable paving with `"prop": "cobblestone"` on grass, snow or sand. It occupies the full square and supersedes ordinary ground decorations. Settlement layouts can use individual inaccessible houses beside playable paved streets and courtyards. [Settlement artwork and fixtures](BoardArtVerification.md#settlement-terrain)
+
 ### Deferred initial ground health
 
 The owner approved exploring optional initial ground health in a future map format. Intact playable squares would still default to health 3, and authors could optionally start individual playable squares at health 1 or 2. Inaccessible terrain would stay at health 0. Omitting the field would preserve existing map behavior. The existing format and Milestone 10 gameplay stay as specified above.

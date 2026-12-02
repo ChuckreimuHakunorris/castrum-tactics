@@ -21,7 +21,7 @@
     ],
     "resource": [
       {
-        "files": ["assets/**/*.png", "assets/10b/*.jpg", "assets/10c/*.jpg", "assets/10c0/*.jpg", "assets/10c1g/*.gif", "assets/shoreline-rendering/*.jpg", "assets/wooden-bridges/*.jpg", "assets/bridge-independent-water/*.jpg", "assets/desert/*.jpg", "assets/terrain-overflow/*.jpg", "assets/terrain-overflow-painted/*.jpg"]
+        "files": ["assets/**/*.png", "assets/10b/*.jpg", "assets/10c/*.jpg", "assets/10c0/*.jpg", "assets/10c1g/*.gif", "assets/shoreline-rendering/*.jpg", "assets/wooden-bridges/*.jpg", "assets/bridge-independent-water/*.jpg", "assets/desert/*.jpg", "assets/terrain-overflow/*.jpg", "assets/terrain-overflow-painted/*.jpg", "assets/settlement-terrain/*.jpg"]
       }
     ],
     "output": ".docfx/site",

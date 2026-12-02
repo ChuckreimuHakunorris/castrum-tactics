@@ -80,6 +80,12 @@ The source paint supplies the silhouettes, highlights, shading and translucent t
 
 Ground damage suppresses both incoming and outgoing contributions until the tile returns to normal health. Where overflow reaches a vertex shared with a wet tile, the highest active family supplies that vertex's shoreline ground weight. The existing corner blend transitions it back into the neighboring bank. Authored wet overrides and the Debug Menu ground-family override retain precedence. Matching vertex assignments reuse the lookup. Both water paths use the adjusted family weights, while water geometry, coverage, depth and all water effects use their original inputs. [Native evidence and artwork processing](BoardArtVerification.md#hierarchical-terrain-overflow)
 
+## Settlement terrain
+
+Visual sidecars resolve bushes, ruins and cottages through independent seeded appearance and roof channels. The existing grass, snow, rock and sand choices retain their random channels. Generic ruins and cottages select among three equal-weight designs, and eligible roofs select among six equal-weight palettes. Version 2 supports explicit designs, a roof override on eligible houses, and authored full-square paving on playable grass, snow or sand. Legacy towns resolve to one full-sized cottage.
+
+The renderer draws the ground beneath transparent object art. It draws paved stones over the healthy base, and uses the existing overflow foreground when a transition is active. The paving's alpha reveals both the original ground and any overflow. Settlement objects use the same foreground pass wherever they meet overflow. The cottage and ruin sprites fill the same pixel-adjusted grid interior used for rocks, preserving their aspect ratio and aligning to its bottom edge. The shared damage stages suppress paving. Images and baked palettes use the board texture cache and draw once per tile. The schematic preview uses geometric objects and stone patterns. [Source processing and visual review](BoardArtVerification.md#settlement-terrain)
+
 ## Debug Menu
 
 In **Object reflections**, **Reflection opacity** ranges from 0.00 to 1.00 in steps of 0.01 and defaults to 0.80.
@@ -87,6 +93,8 @@ In **Object reflections**, **Reflection opacity** ranges from 0.00 to 1.00 in st
 Press **F12** on a wet or dry board in a desktop debug build. The menu opens with collapsed sections for Water surface, Object reflections, Shoreline foam, Shoreline, Bridges, Forests, Castles, Snow terrain and Sand terrain. Sections own their controls and default values. Collapse and close preserve the user's values and expansion state. Section reset reapplies that section, and global reset restores all shipped tuning. Settings live for the current match scene across map replacement and restart. Released builds, mobile builds and benchmark sessions keep the menu disabled.
 
 **Terrain overflow** starts collapsed. Overflow, snow, grass, diagonals and the gameplay grid start on. Snow and grass depths default to 20% and range from 0% to 35%. Coverage mode shows violet for snow and green for grass. Source boundaries and coverage mode start hidden. The grid toggle also works on single-family boards.
+
+**Settlements** starts collapsed. Bushes, ruins, cottages and roof palettes default to **Automatic**, which uses the resolved map appearance. Cobblestone visibility defaults to on. The section and global reset restore those defaults.
 
 **Snow terrain** controls both base and accent enablement, unaccented mound chance, overall accent chance, relative accent weights, size, displacement and horizontal mirroring. Changes recompute the current snow appearances from the same samples. **Forests** adjusts both tree families together.
 

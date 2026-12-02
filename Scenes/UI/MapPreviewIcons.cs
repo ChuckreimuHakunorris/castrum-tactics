@@ -75,7 +75,8 @@ internal static class MapPreviewIcons
             ("mountain", _) => MapPreviewIcon.Mountain,
             ("snow-mountain", _) => MapPreviewIcon.SnowMountain,
             ("pyramid", _) => MapPreviewIcon.Pyramid,
-            ("bush", "berries") => MapPreviewIcon.BerryBush,
+            ("bush", _) when visual.Settlement.Object == SettlementObject.Berries || visual.ArtVariant == "berries"
+                => MapPreviewIcon.BerryBush,
             ("bush", _) => MapPreviewIcon.Bush,
             ("ruin", _) => MapPreviewIcon.Ruin,
             ("house", _) => MapPreviewIcon.House,
@@ -95,7 +96,7 @@ internal static class MapPreviewIcons
         _ => BlockedGround,
     };
 
-    internal static void Draw(CanvasItem canvas, Rect2 tile, MapPreviewIcon icon)
+    internal static void Draw(CanvasItem canvas, Rect2 tile, MapPreviewIcon icon, TileVisual visual)
     {
         switch (icon)
         {
@@ -156,12 +157,20 @@ internal static class MapPreviewIcons
                 canvas.DrawRect(new Rect2(.19f, .61f, .35f, .045f), Facet);
                 break;
             case MapPreviewIcon.House:
-                DrawHouse(canvas, tile, new(.19f, .19f), .62f);
-                break;
             case MapPreviewIcon.Town:
-                DrawHouse(canvas, tile, new(.15f, .27f), .40f);
-                DrawHouse(canvas, tile, new(.49f, .40f), .37f);
+                Color roof = visual.Settlement.Object == SettlementObject.Thatched ? new("#D3A551") :
+                    visual.Settlement.Roof == RoofPalette.Automatic ? Roof :
+                    new(SettlementTerrain.RoofColors[(int)visual.Settlement.Roof]);
+                DrawHouse(canvas, tile, new(.19f, .19f), .62f, roof);
                 break;
+        }
+        if (SettlementTerrain.IsPaved(visual))
+        {
+            SetTile(canvas, tile);
+            for (int row = 0; row < 3; row++)
+                for (int column = 0; column < 3; column++)
+                    canvas.DrawRect(new Rect2(.065f + column * .3f + (row % 2) * .055f,
+                        .095f + row * .29f, .22f, .17f), (column + row) % 2 == 0 ? Stone : Facet);
         }
     }
 
@@ -188,11 +197,11 @@ internal static class MapPreviewIcons
         canvas.DrawRect(BridgeArt.RailingBounds(tile, edge.Side, edge.Horizontal
             ? BridgeSettings.Defaults.HorizontalHeight : BridgeSettings.Defaults.VerticalWidth), Rail);
 
-    private static void DrawHouse(CanvasItem canvas, Rect2 tile, Vector2 offset, float scale)
+    private static void DrawHouse(CanvasItem canvas, Rect2 tile, Vector2 offset, float scale, Color roof)
     {
         canvas.DrawSetTransform(tile.Position + offset * tile.Size, 0, scale * tile.Size);
         canvas.DrawRect(new Rect2(.14f, .40f, .72f, .53f), Wall);
-        canvas.DrawColoredPolygon(HouseRoof, Roof);
+        canvas.DrawColoredPolygon(HouseRoof, roof);
         canvas.DrawRect(new Rect2(.42f, .64f, .17f, .29f), Door);
     }
 }

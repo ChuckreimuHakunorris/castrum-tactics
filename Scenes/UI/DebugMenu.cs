@@ -9,7 +9,7 @@ internal static class DebugMenu
     internal static Window Create(Control owner, Action<IReadOnlyDictionary<string, Variant>> applyWater,
         Action<ForestSettings> applyForest, Action<bool> applyCastleTiling, Action<SnowSettings> applySnow,
         Action<SandSettings> applySand, Action<ShorelineSettings> applyShoreline, Action<BridgeSettings> applyBridges,
-        Action<TerrainOverflowSettings> applyOverflow)
+        Action<TerrainOverflowSettings> applyOverflow, Action<SettlementSettings> applySettlements)
     {
         const int width = 375;
         Vector2 viewport = owner.GetViewportRect().Size;
@@ -50,6 +50,7 @@ internal static class DebugMenu
         var snow = new Section(fields, "Snow", "Snow terrain", ApplySnow);
         var sand = new Section(fields, "Sand", "Sand terrain", ApplySand);
         var overflow = new Section(fields, "TerrainOverflow", "Terrain overflow", ApplyOverflow);
+        var settlements = new Section(fields, "Settlements", "Settlements", ApplySettlements);
         AddWaterSections(surface, reflections, foam);
         shoreline.Toggle("shoreline_enabled", "Environment-independent ground", ShorelineSettings.Defaults.Enabled);
         shoreline.Choice("shoreline_family", "Ground family", ["Automatic", "Grass", "Snow", "Sand"]);
@@ -80,12 +81,18 @@ internal static class DebugMenu
         overflow.Toggle("overflow_coverage", "Show coverage masks", overflowDefaults.Coverage);
         overflow.Toggle("overflow_boundaries", "Show source boundaries", overflowDefaults.Boundaries);
         overflow.Toggle("overflow_grid", "Show gameplay grid", overflowDefaults.Grid);
+        settlements.Choice("settlement_bush", "Bushes", ["Automatic", "Plain", "Berries"]);
+        settlements.Choice("settlement_ruin", "Ruins", ["Automatic", "Wall", "Arch", "Tower"]);
+        settlements.Choice("settlement_house", "Cottages", ["Automatic", "Timber", "Stone", "Thatched"]);
+        settlements.Choice("settlement_roof", "Roof palette",
+            ["Automatic", "Terracotta", "Slate", "Green", "Ochre", "Brown", "Purple"]);
+        settlements.Toggle("settlement_paving", "Show cobblestone", SettlementSettings.Defaults.Paving);
 
         var reset = new Button { Name = "Reset", Text = "Reset all to defaults" };
         column.AddChild(reset);
         reset.Pressed += () =>
         {
-            foreach (var section in new[] { surface, reflections, foam, shoreline, bridges, forest, castles, snow, sand, overflow })
+            foreach (var section in new[] { surface, reflections, foam, shoreline, bridges, forest, castles, snow, sand, overflow, settlements })
                 section.Reset(notify: false);
             foreach (var section in new[] { surface, reflections, foam }) MergeWater(section.Values);
             applyWater(waterValues);
@@ -96,6 +103,7 @@ internal static class DebugMenu
             ApplyOverflow(overflow.Values);
             ApplyShoreline(shoreline.Values);
             ApplyBridges(bridges.Values);
+            ApplySettlements(settlements.Values);
         };
         return window;
 
@@ -151,6 +159,10 @@ internal static class DebugMenu
             values["overflow_snow_depth"].AsSingle() / 100, values["overflow_grass_depth"].AsSingle() / 100,
             values["overflow_diagonals"].AsBool(), values["overflow_coverage"].AsBool(),
             values["overflow_boundaries"].AsBool(), values["overflow_grid"].AsBool()));
+
+        void ApplySettlements(IReadOnlyDictionary<string, Variant> values) => applySettlements(new(
+            values["settlement_bush"].AsInt32(), values["settlement_ruin"].AsInt32(), values["settlement_house"].AsInt32(),
+            (RoofPalette)values["settlement_roof"].AsInt32(), values["settlement_paving"].AsBool()));
     }
 
     private static void AddWaterSections(Section surface, Section reflections, Section foam)

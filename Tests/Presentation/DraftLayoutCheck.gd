@@ -144,7 +144,11 @@ func check_visual_sidecar() -> void:
 		if path.get_file().begins_with("snow-"):
 			continue
 		var texture = load(path)
-		expect(texture != null and texture.get_size() == Vector2(128, 128), "Missing terrain texture " + path)
+		var expected := false
+		if texture != null:
+			var size: Vector2 = texture.get_size()
+			expected = maxf(size.x, size.y) == 128.0 if path.get_file().begins_with("settlement-") else size == Vector2(128, 128)
+		expect(expected, "Missing or incorrectly sized terrain texture " + path)
 	for filename in ["snow_base_01.png", "snow_base_02.png", "mountain_snow_01.png"]:
 		var texture := load("res://Assets/Sprites/Board/" + filename) as Texture2D
 		expect(texture != null and texture.get_size() == Vector2(128, 128), "Missing winter surface " + filename)

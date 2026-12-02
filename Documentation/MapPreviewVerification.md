@@ -4,6 +4,8 @@ New Match shows where players can move and start, where obstacles lie, and how c
 
 ## Terrain reference
 
+The settlement preview uses a single house icon for cottages and legacy towns. The roof color reflects the selected palette where applicable. Playable paved squares layer a simple pattern of gray stones over the underlying terrain color. The village comparison shows the geometry alongside the gameplay artwork. [Village and schematic preview](assets/settlement-terrain/native-village.jpg)
+
 ![Every schematic symbol and the gold starting position shield](assets/map-preview/terrain-icons.png)
 
 | Terrain | Canvas drawing |
@@ -17,12 +19,12 @@ New Match shows where players can move and start, where obstacles lie, and how c
 | East-west and north-south bridges | Full wood deck `#B68B53`, plank divisions `#896438` and rails `#795732`. |
 | Snow and sand | Solid `#E0E9ED` and `#DCC18A` squares. |
 | Bush and berry bush | Low shrub made from overlapping circles, with red berries on the berry variant. |
-| House and town | One house or a pair of smaller houses with beige walls, red-brown roofs and dark doors. |
+| House and legacy town | One cottage with beige walls, a dark door and the resolved roof color. |
 | Ruin | Gray broken wall with a stepped top. |
 | Unsupported or absent terrain descriptor | Plain grass for playable ground and a boulder for inaccessible ground. |
 | Starting position | Gold shield with a dark outline and inset diamond, drawn over the terrain at each starting coordinate. |
 
-The darker green `#6E914F` under most land obstacles distinguishes them from playable grass. Water and snowy peaks use their own fill colors and remain recognizable by their family or icon. In the reference sheet, read the first three rows left to right. The first row shows grass, forest, mountain, rock and snowy peak. The second row shows water, north-south bridge, east-west bridge, sand and snow. The third row shows bush, berry bush, house, town and ruin. The gold shield is on the fourth row.
+The darker green `#6E914F` under most land obstacles distinguishes them from playable grass. Water and snowy peaks use their own fill colors and remain recognizable by their family or icon. The historical reference sheet shows grass, forest, mountain, rock and snowy peak in its first row. The second shows water, both bridges, sand and snow. The third shows bush, berry bush, house, the former town symbol and ruin. The gold shield is on the fourth row.
 
 The descriptor loader validates both supported versions. Legacy grass and rock attributes collapse to their mechanical terrain's symbol. Decorative and seeded artwork variants share a family symbol. The schematic preserves berry and bridge variants because they change the visible symbol. A malformed sidecar falls back to the mechanical layout.
 

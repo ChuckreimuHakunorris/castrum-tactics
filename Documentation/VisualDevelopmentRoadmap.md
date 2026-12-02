@@ -49,13 +49,13 @@ Prioritize current battlefield representation and gameplay visibility. Keep the 
 6. Snow, accents and shared damage · implemented, awaiting owner acceptance.
 7. Bridges and damage.
 8. Sand variation, shared damage, sandy shorelines and pyramids · implemented, awaiting owner visual acceptance. [Desert verification](BoardArtVerification.md#desert-terrain)
-9. Bushes and berry bushes.
-10. Ruins.
+9. Bushes and berry bushes · integrated, awaiting owner visual acceptance.
+10. Ruins · integrated, awaiting owner visual acceptance.
 11. Snow-covered mountains · implemented with the snow terrain update.
 
 The painted terrain overflow revision awaits owner visual acceptance. Snow extends onto grass and sand, and grass extends onto sand. Directional artwork retains the painted edges from the supplied references and attaches to the approved bases. The curated battlefield pass can compose these environmental regions through existing terrain descriptors. [Grid-free terrain overflow review](BoardArtVerification.md#hierarchical-terrain-overflow)
-13. Houses.
-14. Towns and villages.
+13. Houses · three approved designs and six roof palettes for timber and stone.
+14. Settlements · individual cottages with playable paved squares. Legacy town descriptors display a single full-size cottage. The final static terrain artwork awaits visual acceptance. Once accepted, 10C.1 closes and 10C.2 follows. [Settlement review](BoardArtVerification.md#settlement-terrain)
 
 Connected forests use one approved tree over existing grass, with primary trees at tile centers and deduplicated connectors offset from shared cardinal edges. Connector corners require both surrounding squares outside the forest pair to be playable or forest. Evaluate canopy overhang and readability with the [Debug Menu](VisualArchitecture.md#debug-menu). For mountains, begin with cardinal connection masks and compatible edges, scale, lighting and perspective. Consider diagonal-sensitive corners during assembly review if the mountain layouts need them. Future follow-up includes default terrain variation and batching efficiency. [Game piece verification](BoardArtVerification.md#10c1a10c1d--approved-game-piece-artwork)
 

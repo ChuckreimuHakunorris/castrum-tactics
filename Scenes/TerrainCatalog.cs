@@ -58,9 +58,9 @@ internal static class TerrainCatalog
             ["pyramid"] = new(false, ["plain"]),
             ["river"] = new(false, ["ew", "ns", "ne", "es", "sw", "wn", "n", "e", "s", "w"]),
             ["lake"] = new(false, ["open", "n", "e", "s", "w", "ne", "es", "sw", "wn"]),
-            ["house"] = new(false, ["plain"]),
+            ["house"] = new(false, ["plain", "timber", "stone", "thatched"]),
             ["town"] = new(false, ["plain"]),
-            ["ruin"] = new(false, ["plain"]),
+            ["ruin"] = new(false, ["plain", "wall", "arch", "tower"]),
         };
 
     internal static string DefaultType(TerrainType terrain) => terrain == TerrainType.Playable ? "grass" : "rock";
@@ -72,6 +72,7 @@ internal static class TerrainCatalog
         "dry-grass" => type is "snow" or "sand",
         "snow-pebbles" or "ice" or "snow-branch" => type == "snow",
         "sandstone-pebbles" or "cacti" or "weathered-bones" => type == "sand",
+        SettlementTerrain.Paving => type is "grass" or "snow" or "sand",
         _ => false,
     };
 

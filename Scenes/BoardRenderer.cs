@@ -40,6 +40,7 @@ public partial class BoardRenderer : Control
     private ForestSettings _forestSettings = ForestSettings.Defaults;
     private SnowSettings _snowSettings = SnowSettings.Defaults;
     private SandSettings _sandSettings = SandSettings.Defaults;
+    private SettlementSettings _settlements = SettlementSettings.Defaults;
     private TerrainOverflowSettings _overflowSettings = TerrainOverflowSettings.Defaults;
     private TerrainOverflowSurface? _overflow;
     private ShorelineSettings _shorelineSettings = ShorelineSettings.Defaults;
@@ -273,6 +274,27 @@ public partial class BoardRenderer : Control
         QueueRedraw();
     }
 
+    internal void SetSettlements(SettlementSettings settings)
+    {
+        _settlements = settings;
+        QueueRedraw();
+        _overflow?.Foreground.QueueRedraw();
+    }
+
+    private string ReadSettlementTexture(int x, int y)
+    {
+        var visual = (_visuals ?? _anonymousVisuals)?.At(new(x, y)) ?? default;
+        var look = _settlements.Apply(visual.Settlement);
+        return look.Object == SettlementObject.None ? "" : SettlementTerrain.TexturePath(look);
+    }
+
+    private bool ReadPavingVisible(int x, int y)
+    {
+        var position = new BoardPosition(x, y);
+        return _board is { } board && SettlementTerrain.ShowsPaving(board.GetCell(position),
+            (_visuals ?? _anonymousVisuals)?.At(position) ?? default, _settlements);
+    }
+
     private void UpdateTerrainOverflow(BoardState board, bool floorChanged = false)
     {
         if (_visuals?.Overflow is not { } layout || layout.Width != board.Width || layout.Height != board.Height)
@@ -487,7 +509,7 @@ public partial class BoardRenderer : Control
         _forestSurface?.Fit(geometry.Bounds);
         _overflow?.Fit(geometry.Bounds);
         _forestPieceOverlay?.Fit(geometry.Bounds, new Vector2(board.Width, board.Height));
-        var insets = RockInsets(geometry);
+        var insets = GridInsets(geometry);
         for (int y = 0; y < board.Height; y++)
         {
             for (int x = 0; x < board.Width; x++)
@@ -502,19 +524,22 @@ public partial class BoardRenderer : Control
                     BoardTerrainArt.DrawForestFloor(this, tile, visual);
                     continue;
                 }
-                Rect2? rockArea = null;
+                Rect2? interior = null;
                 bool rock = cell.Terrain == TerrainType.Inaccessible && visual.Terrain is null or "rock";
                 if (_overflow is { Active: true, State.Layout: var overflowLayout } &&
-                    overflowLayout.Participates(y * board.Width + x) && (rock || BoardTerrainArt.OverflowObjectSlot(visual) >= 0))
+                    overflowLayout.Participates(y * board.Width + x) &&
+                    (rock || visual.Settlement.Object != SettlementObject.None || BoardTerrainArt.OverflowObjectSlot(visual) >= 0))
                 {
                     BoardTerrainArt.DrawForestFloor(this, tile, visual.Terrain == "forest" ? visual : default);
                     continue;
                 }
-                if (rock)
+                if (rock || visual.Settlement.Object >= SettlementObject.Wall)
                 {
-                    rockArea = RockArea(board, position, tile, insets);
+                    interior = TileInterior(board, position, tile, insets);
                 }
-                BoardTerrainArt.Draw(this, tile, cell, visual, rockArea);
+                BoardTerrainArt.Draw(this, tile, cell, visual, interior, _settlements);
+                if (_overflow?.Active != true && SettlementTerrain.ShowsPaving(cell, visual, _settlements))
+                    BoardTerrainArt.DrawPaving(this, tile);
                 if (!DrawsTrees && _overflow?.Active != true) DrawTerritory(tile, position);
             }
         }
@@ -525,20 +550,26 @@ public partial class BoardRenderer : Control
         if (_board is not { } board || _visuals is not { } visuals || _overflow?.State is not { } state) return;
         var geometry = GetGeometry(board);
         if (geometry.CellPitch <= 0) return;
-        var insets = RockInsets(geometry);
+        var insets = GridInsets(geometry);
         for (int i = 0; i < board.Width * board.Height; i++)
         {
             var position = state.Layout.Position(i);
             if (visuals.Water?.At(position) is not null) continue;
             var tile = geometry.GetCellRect(position);
+            var cell = board.GetCell(position);
+            var visual = visuals.At(position);
+            if (SettlementTerrain.ShowsPaving(cell, visual, _settlements)) BoardTerrainArt.DrawPaving(canvas, tile);
             if (state.Layout.Participates(i))
             {
-                var cell = board.GetCell(position);
-                var visual = visuals.At(position);
                 if (BoardTerrainArt.RockForeground(cell, visual) is { } rock)
                 {
-                    Rect2 room = RockArea(board, position, tile, insets);
+                    Rect2 room = TileInterior(board, position, tile, insets);
                     if (room.HasArea()) canvas.DrawTextureRect(rock, BoardTerrainArt.FitRock(rock, room), false);
+                }
+                else if (visual.Settlement.Object != SettlementObject.None)
+                {
+                    BoardTerrainArt.DrawSettlement(canvas, tile, TileInterior(board, position, tile, insets),
+                        _settlements.Apply(visual.Settlement));
                 }
                 else if (BoardTerrainArt.OverflowObjectSlot(visual) is int slot && slot >= 0 &&
                     !(DrawsTrees && visual.Terrain == "forest"))
@@ -567,7 +598,7 @@ public partial class BoardRenderer : Control
             }
     }
 
-    private (Vector2 Inner, Vector2 Outer) RockInsets(BoardGeometry geometry)
+    private (Vector2 Inner, Vector2 Outer) GridInsets(BoardGeometry geometry)
     {
         var transform = GetViewportTransform() * GetGlobalTransform();
         Vector2 pixel = Vector2.One / new Vector2(transform.X.Length(), transform.Y.Length());
@@ -576,7 +607,7 @@ public partial class BoardRenderer : Control
         return (pixel * (halfLinePixels + 0.5f), pixel * (Mathf.Max(1, halfLinePixels) + 0.5f));
     }
 
-    private static Rect2 RockArea(BoardState board, BoardPosition p, Rect2 tile, (Vector2 Inner, Vector2 Outer) inset) =>
+    private static Rect2 TileInterior(BoardState board, BoardPosition p, Rect2 tile, (Vector2 Inner, Vector2 Outer) inset) =>
         tile.GrowIndividual(p.X == 0 ? -inset.Outer.X : -inset.Inner.X, p.Y == 0 ? -inset.Outer.Y : -inset.Inner.Y,
             p.X == board.Width - 1 ? -inset.Outer.X : -inset.Inner.X, p.Y == board.Height - 1 ? -inset.Outer.Y : -inset.Inner.Y);
 
@@ -653,9 +684,11 @@ public partial class BoardRenderer : Control
     }
 
     private string[] ReadTerrainCatalogPaths() => TerrainCatalog.Types
+        .Where(pair => !SettlementTerrain.IsObject(pair.Key))
         .SelectMany(pair => pair.Value.Variants.SelectMany(variant =>
             Enumerable.Range(0, pair.Value.Playable ? TerrainCatalog.FullHealth + 1 : 1)
                 .Select(damage => BoardTerrainArt.PathFor(pair.Key, variant, damage))))
+        .Concat(SettlementTerrain.ArtworkPaths())
         .ToArray();
 
     private int ReadLegalTargetKind(int x, int y)
@@ -883,7 +916,7 @@ public partial class BoardRenderer : Control
             _reflectedSources.Add(new(target, new(sprite.Texture, mask, faction), new(origin, size)));
         }
 
-        var insets = RockInsets(geometry);
+        var insets = GridInsets(geometry);
         for (int y = 0; y < board.Height - 1; y++)
         {
             for (int x = 0; x < board.Width; x++)
@@ -892,7 +925,7 @@ public partial class BoardRenderer : Control
                 if (WaterReflections.Target(layout, source) is not { } target ||
                     BoardTerrainArt.RockForeground(board.GetCell(source), visuals.At(source)) is not { } rock) continue;
                 var tile = geometry.GetCellRect(source);
-                var fit = BoardTerrainArt.FitRock(rock, RockArea(board, source, tile, insets));
+                var fit = BoardTerrainArt.FitRock(rock, TileInterior(board, source, tile, insets));
                 if (!fit.HasArea()) continue;
                 Vector2 size = fit.Size / tile.Size;
                 Vector2 origin = new((fit.Position.X - tile.Position.X) / tile.Size.X, (tile.End.Y - fit.End.Y) / tile.Size.Y);
