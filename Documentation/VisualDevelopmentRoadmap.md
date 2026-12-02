@@ -59,9 +59,11 @@ The painted terrain overflow revision awaits owner visual acceptance. Snow exten
 
 Connected forests use one approved tree over existing grass, with primary trees at tile centers and deduplicated connectors offset from shared cardinal edges. Connector corners require both surrounding squares outside the forest pair to be playable or forest. Evaluate canopy overhang and readability with the [Debug Menu](VisualArchitecture.md#debug-menu). For mountains, begin with cardinal connection masks and compatible edges, scale, lighting and perspective. Consider diagonal-sensitive corners during assembly review if the mountain layouts need them. Future follow-up includes default terrain variation and batching efficiency. [Game piece verification](BoardArtVerification.md#10c1a10c1d--approved-game-piece-artwork)
 
-## 10C.2 · Evidence-driven rendering optimization
+## 10C.2 · Foundational rendering optimization
 
-Repeat the [native baseline](NativeRenderingBaseline.md) after 10C.1. Include uncapped throughput and isolated visual-effect comparisons where practical. Use the reachable damage replay for ordinary play and the extreme fixture for stress comparison. Confirm the actual framebuffer and render-target dimensions before estimating pixel workload.
+Native Windows and Xperia comparisons are complete. Incremental piece synchronization reduced turn publication costs on the Xperia. Windows paced frame times were broadly stable. Foliage overlap and reflection preparation remain candidates for investigation under later visual workloads. [10C.2 results](FoundationalRenderingOptimization.md)
+
+Benchmark the complete 10C.1 artwork and address measured synchronization, invalidation and resource costs before camera movement and effects. Compare against the [historical native baseline](NativeRenderingBaseline.md) for context. Include uncapped throughput and isolated visual-effect comparisons where practical. Use the reachable damage replay for ordinary play and the extreme fixture for stress comparison. Confirm the actual framebuffer and render-target dimensions before estimating pixel workload.
 
 | Investigation | Priority |
 | --- | --- |
@@ -89,8 +91,9 @@ Use these engineering targets for future regression comparisons on the tested i5
 | Normal gameplay P95 | ≤18 ms | ≤22 ms |
 | Normal gameplay P99 | ≤22 ms | ≤30 ms |
 | Frame intervals exceeding 33.33 ms | <0.1% | <0.5% |
-| Turn-resolution sprite synchronization P95 | ≤2 ms | ≤3 ms |
+| Board synchronization P95 | ≤2 ms | ≤3 ms |
 | Sustained frame-rate degradation | <5% | <5% |
+| Stationary managed allocations | Minimal | Minimal |
 | Persistent unexplained memory growth | None | None |
 
 ## 10D · Android zoom and play comfort
@@ -110,6 +113,16 @@ Highlight the opponent's latest resolved action. Decide perspective in local two
 Depends on the art bank, overlays, zoom and feedback. Compose coherent landscapes reminiscent of classic JRPG overworlds. Use purposeful rivers, lakes, bridges, mountains, vegetation clusters, settlements, sparse ruins, biome transitions and restrained variants. Prefer authored geography or reviewed deterministic tools. Preserve existing layouts and start order by default through visual metadata. Develop a curated set of candidate maps. The owner decides the number and any production additions or retirements.
 
 Decorations preserve visibility of indicators, starts, territory, damage and pieces. A bridge's image does not confer traversal. Verify structural validity, previews, multiple board sizes and both orientations, and provide representative images for review. Validate gameplay and balance for any proposed new layouts. Competitive eligibility remains a separate decision, and historical fixtures stay intact.
+
+## 10G · Final visual performance optimization
+
+Evaluate the combined workload after Android camera controls, animations, effects and curated battlefields are in use. Measure both native platforms with the actual mix of static and dynamic scenes. Test sustained Android sessions across representative devices with controlled brightness, refresh, thermal and charging conditions.
+
+- Measure shader work, transparency, overdraw and the interaction of zoom level with 2D pixel cost before choosing GPU changes.
+- Revisit foliage overlap and reflection source updates under final workloads. In 10C.2's optimized Xperia forest fixture, foliage overlap remained the largest measured nested update cost. [10C.2 measurements](FoundationalRenderingOptimization.md#xperia-portrait-before-and-after)
+- Set budgets for simultaneous animations and particles. Evaluate temporary-effect reuse when measurements identify allocation or lifecycle costs.
+- Compare texture memory, filtering, compression and optional quality settings against approved visual quality. Measure the actual memory costs of curated maps and their artwork.
+- Establish final PC and Android performance targets after the combined workload is measurable. Keep device energy estimates separate from application timing.
 
 ## Shared constraints
 

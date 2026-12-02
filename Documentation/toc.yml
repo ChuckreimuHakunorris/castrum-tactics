@@ -83,3 +83,5 @@ items:
         href: RenderingBenchmarks.md
       - name: 10C.0 native rendering baseline
         href: NativeRenderingBaseline.md
+      - name: 10C.2 foundational rendering optimization
+        href: FoundationalRenderingOptimization.md
