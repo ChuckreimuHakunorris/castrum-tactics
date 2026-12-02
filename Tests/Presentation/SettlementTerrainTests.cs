@@ -1,11 +1,32 @@
 using CastrumTactics.Domain;
 using CastrumTactics.RenderingBenchmarks;
+using Godot;
 using Xunit;
 
 namespace CastrumTactics.Presentation.Tests;
 
 public sealed class SettlementTerrainTests
 {
+    [Theory]
+    [InlineData(128, 112, false)]
+    [InlineData(121, 128, true)]
+    public void LargeSettlementSpritesFillTheAvailableGridInterior(int width, int height, bool cottage)
+    {
+        var tile = new Rect2(11, 15, 60, 60);
+        var interior = new Rect2(13, 16, 56, 57);
+        var extent = new Vector2(width, height);
+        var style = cottage ? SettlementObject.Stone : SettlementObject.Arch;
+        var area = BoardTerrainArt.SettlementBounds(extent, tile, interior, style);
+
+        Assert.Equal(interior.GetCenter().X, area.GetCenter().X, 4);
+        Assert.Equal(interior.End.Y, area.End.Y, 4);
+        Assert.Equal((float)width / height, area.Size.X / area.Size.Y, 4);
+        Assert.InRange(area.Position.X, interior.Position.X - .0001f, interior.End.X);
+        Assert.InRange(area.Position.Y, interior.Position.Y - .0001f, interior.End.Y);
+        Assert.InRange(area.End.X, interior.Position.X, interior.End.X + .0001f);
+        Assert.Equal(1, Math.Max(area.Size.X / interior.Size.X, area.Size.Y / interior.Size.Y), 4);
+    }
+
     [Fact]
     public void SeededStyleAndRoofAreStableAndIndependent()
     {

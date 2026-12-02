@@ -1,4 +1,4 @@
-"""Reproduce the approved settlement sprites, roof palettes and periodic paving."""
+"""Reproduce the approved settlement sprites, roof palettes and whole-stone paving."""
 
 import argparse
 import hashlib
@@ -27,6 +27,8 @@ PALETTES = {
 }
 LANCZOS = Image.Resampling.LANCZOS
 SIZE = 128
+# These opacity-ranked stones had visible pixels across a tile edge in the original paving layout.
+CUT_STONES = frozenset({0, 1, 2, 3, 4, 14, 19, 23, 39})
 
 
 def byte(values):
@@ -137,69 +139,95 @@ def stones(source):
 
 
 def paving(source):
-    selected = stones(source)
-    period = SIZE * 3
-    tile = Image.new("RGBA", (period, period))
-    occupancy = np.zeros((period, period), dtype=bool)
+    extracted = stones(source)
+    if len(extracted) != 42:
+        raise ValueError("The paving extraction changed since the cut stones were identified")
+    large = [stone for i, stone in enumerate(extracted[:25]) if i not in CUT_STONES]
+    small = [stone for i, stone in enumerate(extracted[25:], start=25) if i not in CUT_STONES]
+    extent = SIZE * 3
+    margin = 3
+    tile = Image.new("RGBA", (extent, extent))
+    occupancy = np.zeros((extent, extent), dtype=bool)
     rng = random.Random(67501)
-    crosses = [False, False]
 
-    def place(stone, x, y, extent):
-        patch = fit(stone, *extent)
+    def place(patch, core, blocked, x, y):
         left, top = x - patch.width // 2, y - patch.height // 2
-        columns = np.arange(left, left + patch.width) % period
-        rows = np.arange(top, top + patch.height) % period
-        core = np.asarray(patch)[..., 3] > 115
-        view = np.ix_(rows, columns)
-        if np.count_nonzero(occupancy[view] & core) > core.sum() * .02:
+        right, bottom = left + patch.width, top + patch.height
+        if min(left, top) < margin or max(right, bottom) > extent - margin:
+            return False
+        view = np.s_[top:bottom, left:right]
+        if np.any(blocked[view] & core):
             return False
         occupancy[view] |= core
-        for dy in (-period, 0, period):
-            for dx in (-period, 0, period):
-                tile.alpha_composite(patch, (left + dx, top + dy))
-        crosses[0] |= left < 0 or left + patch.width > period
-        crosses[1] |= top < 0 or top + patch.height > period
+        tile.alpha_composite(patch, (left, top))
         return True
 
-    for i, stone in enumerate(selected[:25]):
-        row, column = divmod(i, 5)
-        x = (column * 77 + row * 33 + rng.randint(-7, 7)) % period
-        y = (row * 77 + rng.randint(-7, 7)) % period
-        if not place(stone, x, y, (rng.randint(69, 78), rng.randint(66, 75))):
-            if not place(stone, x, y, (63, 61)):
-                raise ValueError("Primary paving stones overlap")
-    for stone in selected[25:]:
-        for attempt in range(600):
-            span = max(17, 40 - attempt // 20)
-            if place(stone, rng.randrange(period), rng.randrange(period), (span, span)):
+    # Offset the rows and keep the edge stones close enough to break up straight gaps across repeated tiles.
+    centers = [
+        (35, 0), (111, 0), (184, 0), (252, 0), (343, 0),
+        (50, 155), (148, 106), (245, 149), (347, 103),
+        (39, 221), (139, 207), (224, 240), (341, 227),
+        (46, extent), (144, extent), (230, extent), (332, extent),
+    ]
+    north_insets = (0, 5, 3, 0, 2)
+    south_insets = (1, 3, 4, 2)
+    for i, (stone, (x, y)) in enumerate(zip(large, centers, strict=True)):
+        width = 64 if i < 5 else rng.randrange(79, 91)
+        height = rng.randrange(75, 87)
+        for reduction in (0, 5, 10):
+            patch = fit(stone, width - reduction, height - reduction)
+            center_x = min(max(x, margin + patch.width // 2), extent - margin - (patch.width + 1) // 2)
+            center_y = min(max(y, margin + patch.height // 2), extent - margin - (patch.height + 1) // 2)
+            if y == 0:
+                center_y += north_insets[i]
+            elif y == extent:
+                center_y -= south_insets[i - len(centers)]
+            if place(patch, np.asarray(patch)[..., 3] > 64, occupancy, center_x, center_y):
                 break
         else:
-            raise ValueError("A usable paving stone could not be placed")
-    if not all(crosses):
-        raise ValueError("Paving does not wrap across both edges")
-    # Resample with wrapped neighbors so edges receive the same filter as the middle of the repeat.
-    repeated = Image.new("RGBA", (period * 3, period * 3))
-    for y in range(3):
-        for x in range(3):
-            repeated.paste(tile, (x * period, y * period))
-    scaled = repeated.resize((SIZE * 3, SIZE * 3), LANCZOS)
-    center = scaled.crop((SIZE, SIZE, 2 * SIZE, 2 * SIZE))
-    for near, wrapped in (
-        ((SIZE, SIZE, SIZE + 4, 2 * SIZE), (2 * SIZE, SIZE, 2 * SIZE + 4, 2 * SIZE)),
-        ((SIZE, SIZE, 2 * SIZE, SIZE + 4), (SIZE, 2 * SIZE, 2 * SIZE, 2 * SIZE + 4)),
-    ):
-        if scaled.crop(near).tobytes() != scaled.crop(wrapped).tobytes():
-            raise ValueError("Paving wrap was altered by resampling")
-    pixels = np.array(center)
+            raise ValueError(f"Large paving stone {i + 1} could not be placed inside the tile")
+
+    coordinates = np.arange(margin, extent - margin, 4)
+    halves = coordinates // (extent // 2)
+    blur_radius = 24
+    padding = 3 * blur_radius
+    density_samples = np.ix_(coordinates + padding, coordinates + padding)
+    for stone in small:
+        mask = Image.fromarray(byte(occupancy * 255))
+        blocked = np.asarray(mask.filter(ImageFilter.MaxFilter(5))) > 0
+        # Score open space across repeated tile joins while keeping each stone itself inside the tile.
+        repeated_mask = Image.fromarray(np.pad(np.asarray(mask), padding, mode="wrap"))
+        density = np.asarray(repeated_mask.filter(ImageFilter.GaussianBlur(blur_radius)))[density_samples]
+        quadrants = occupancy.reshape(2, extent // 2, 2, extent // 2).mean(axis=(1, 3))
+        balanced = density + 2.2 * 255 * quadrants[np.ix_(halves, halves)]
+        candidates = np.argsort(balanced.ravel(), kind="stable")
+        for span in (rng.randrange(36, 48), 32, 27):
+            patch = fit(stone, span, span)
+            core = np.asarray(patch)[..., 3] > 64
+            if any(place(patch, core, blocked, int(coordinates[i % len(coordinates)]),
+                         int(coordinates[i // len(coordinates)])) for i in candidates):
+                break
+        else:
+            raise ValueError("A remaining paving stone could not be placed inside the tile")
+
+    pixels = np.array(tile.resize((SIZE, SIZE), LANCZOS))
+    pixels[..., 3][pixels[..., 3] < 4] = 0
+    alpha = pixels[..., 3]
+    footprint = np.asarray(tile.getchannel("A").resize((SIZE, SIZE), Image.Resampling.BOX))
+    if footprint[[0, -1]].any() or footprint[:, [0, -1]].any():
+        raise ValueError("Paving has visible pixels at the tile boundary")
+    # Lanczos can leave a faint ring outside a stone's footprint at the final sampling scale.
+    alpha[[0, -1]] = 0
+    alpha[:, [0, -1]] = 0
     if not .13 < np.mean(pixels[..., 3] < 20) < .67:
         raise ValueError("Paving lost its genuine gaps or stone density")
-    core = pixels[..., 3] > 170
-    if not (np.any(core[0] & core[-1]) and np.any(core[:, 0] & core[:, -1])):
-        raise ValueError("Paving seams have no shared stone faces")
+    coverage = (alpha > 127).reshape(2, SIZE // 2, 2, SIZE // 2).mean(axis=(1, 3))
+    if np.ptp(coverage) > .10:
+        raise ValueError("Paving coverage is uneven across the tile")
     # Remove excess green at filtered outlines without changing the neutral gray or warm beige faces.
     rgb = pixels[..., :3].astype(int)
     pixels[..., 1] = np.minimum(rgb[..., 1], np.maximum(rgb[..., 0], rgb[..., 2]) + 3)
-    return Image.fromarray(pixels), len(selected)
+    return Image.fromarray(pixels), len(large) + len(small)
 
 
 def produce(directory):

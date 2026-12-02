@@ -153,6 +153,8 @@ The palette generator bakes the two sets of six roof textures, plus natural that
 
 ### Native Windows settlement results
 
+These runs predate removing the cut paving stones and fitting cottages and ruins to the grid interior. That revision still uses the same shared paving texture size and object draw path.
+
 The comparison used Windows x64 debug exports of the painted overflow build from `7616d10b4a9f763b4abefe6fad1f8d2ba47f5aa9` and the settlement build based on `dc6f5bada3ed4c9d7b4fa6d8824ff760ff699afc`. Both ran on Windows 10 build 19045 with a Core i5-7500, GTX 1060 3 GB, Godot 4.7.2 .NET and native OpenGL Compatibility. Scenario version 2 ran twice per case and condition with seed 42, one second of warm-up and 2.5 seconds of sampling at 900 × 650. V-Sync operated at 59.973 Hz. Uncapped used zero engine cap with V-Sync disabled. Detailed GPU timing and CPU search diagnostics were disabled. The 553 × 400 logical viewport reported a 1465 × 1057 render texture. Physical framebuffer size remains unverified.
 
 All 36 repetitions completed. Matching controls and repeated pacing conditions had identical starting board digests. None of the 2,685 paced or 47,035 uncapped intervals exceeded 33.33 ms. The two grass rows compare the same unchanged workload before and after the integration. The remaining rows characterize the new fixtures across both pacing modes.
