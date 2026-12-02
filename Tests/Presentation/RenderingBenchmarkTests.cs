@@ -18,7 +18,10 @@ public sealed class RenderingBenchmarkTests
         Assert.Equal(repeats, options.Repetitions);
         Assert.Equal(cases, options.Cases!.Length);
         Assert.False(options.ViewportTiming);
+        Assert.False(options.VerifyRenderTarget);
+        Assert.False(options.BoardTimings);
         Assert.False(options.CpuDiagnostics);
+        Assert.Null(options.CastleTiling);
         Assert.Equal(2, RenderBenchmarkOptions.ScenarioVersion);
         if (profile == "standard") Assert.Contains("damage", options.Cases);
     }
@@ -58,8 +61,10 @@ public sealed class RenderingBenchmarkTests
         Assert.Equal(39.7, summary.P99Ms, 6);
         Assert.Equal(Math.Sqrt(125), summary.StandardDeviationMs, 6);
         Assert.Equal(75, summary.PercentOver16_67Ms);
+        Assert.Equal(50, summary.PercentOver22Ms);
         Assert.Equal(25, summary.PercentOver33_33Ms);
         Assert.Equal(3, summary.Over16_67Ms);
+        Assert.Equal(2, summary.Over22Ms);
         Assert.Equal(1, summary.Over33_33Ms);
     }
 
@@ -87,6 +92,15 @@ public sealed class RenderingBenchmarkTests
     [Fact]
     public void DetailedCpuDiagnosticsCanBeEnabledExplicitly() =>
         Assert.True(RenderBenchmarkOptions.Parse("""{"cpuDiagnostics":true}""").CpuDiagnostics);
+
+    [Fact]
+    public void RenderTargetReadbackAndConnectedCastlesAreOptIn()
+    {
+        var options = RenderBenchmarkOptions.Parse("""{"verifyRenderTarget":true,"boardTimings":true,"castleTiling":true,"cases":["castles"]}""");
+        Assert.True(options.VerifyRenderTarget);
+        Assert.True(options.BoardTimings);
+        Assert.True(options.CastleTiling);
+    }
 
     [Fact]
     public void HeavyDamageReplayPreservesLiveGroundAndShowsDamageAcrossFactions()

@@ -163,6 +163,7 @@ internal sealed partial class RenderBenchmarkRunner(Main game, RenderBenchmarkRe
             ForestReviewFixtures.Scenarios.Contains(Scenario) || BridgeReviewFixture.Cases.Contains(Scenario) ||
             ShorelineReviewFixtures.DesertCases.Contains(Scenario) ||
             TerrainOverflowReviewFixture.Cases.Contains(Scenario) ||
+            SettlementReviewFixture.Cases.Contains(Scenario) || SnowReviewFixtures.SyntheticCases.Contains(Scenario) ||
             Scenario is "water-mixed-shoreline" or "water-snow-shoreline";
         int nominalRate = Options.Pacing == "uncapped" ? 360 : 90;
         _capture = new RenderBenchmarkCapture(Math.Min(MaximumSamples, (int)(Options.MeasureSeconds!.Value * nominalRate) + 1));
@@ -247,15 +248,36 @@ internal sealed partial class RenderBenchmarkRunner(Main game, RenderBenchmarkRe
 
     private object DisplayMetadata()
     {
-        Vector2 visible = GetViewport().GetVisibleRect().Size;
+        var root = GetTree().Root;
+        Vector2 visible = root.GetVisibleRect().Size;
         Vector2I client = DisplayServer.WindowGetSize();
-        Vector2 render = GetViewport().GetTexture().GetSize();
+        var texture = root.GetTexture();
+        Vector2 render = texture.GetSize();
+        Vector2I? readback = null;
+        // A readback may stall the GPU. Use a separate diagnostic run and keep it outside sampling.
+        if (Options.VerifyRenderTarget)
+        {
+            using var image = texture.GetImage();
+            if (image is not null && !image.IsEmpty()) readback = image.GetSize();
+        }
         float refresh = DisplayServer.ScreenGetRefreshRate();
+        int screen = DisplayServer.WindowGetCurrentScreen();
+        Vector2I display = DisplayServer.ScreenGetSize(screen);
+        Vector2 scale = root.GetStretchTransform().Scale;
         return new
         {
             logicalSize = new[] { visible.X, visible.Y },
+            // Keep the historic field for consumers of schema 1. The accessor includes the stretch transform.
             renderSize = new[] { render.X, render.Y },
             windowPixels = new[] { client.X, client.Y },
+            rootWindowPixels = new[] { root.Size.X, root.Size.Y },
+            screenPixels = new[] { display.X, display.Y },
+            renderTargetReadbackPixels = readback is { } pixels ? new[] { pixels.X, pixels.Y } : null,
+            contentScaleSize = new[] { root.ContentScaleSize.X, root.ContentScaleSize.Y },
+            contentScaleMode = root.ContentScaleMode.ToString(),
+            contentScaleAspect = root.ContentScaleAspect.ToString(),
+            root.ContentScaleFactor,
+            stretchScale = new[] { scale.X, scale.Y },
             orientation = client.X >= client.Y ? "landscape" : "portrait",
             refreshHz = refresh > 0 ? (float?)refresh : null,
             engineMaxFps = Engine.MaxFps,

@@ -47,6 +47,8 @@ public partial class Main
         if (request is null) return false;
         _benchmark = new RenderBenchmarkRunner(this, request);
         _board.BenchmarkSpriteSync = started => _benchmark.Mark("sprite-sync", started);
+        if (request.Options.BoardTimings)
+            _board.BenchmarkBoardTiming = (name, started, changed) => _benchmark.Mark(name, started, changed?.ToString());
         _board.BenchmarkWaterSetup = started => _benchmark.MarkSetup("water-mesh-depth-lookup", started);
         _board.BenchmarkOverflowSync = (started, building) =>
         {
@@ -59,6 +61,7 @@ public partial class Main
 
     internal void PrepareBenchmarkCase(string scenario, RenderBenchmarkOptions options, RenderBenchmarkCapture capture)
     {
+        _board.SetCastleTiling(options.CastleTiling ?? BoardRenderer.DefaultCastleTiling);
         bool cpu = scenario is "monster" or "extended";
         _benchmarkSeed = options.Seed;
         _benchmarkCpu = cpu ? capture.CpuSource(options.CpuDiagnostics) : null;
