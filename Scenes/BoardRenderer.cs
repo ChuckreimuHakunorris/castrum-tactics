@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using CastrumTactics.Domain;
 using Godot;
@@ -55,6 +56,7 @@ public partial class BoardRenderer : Control
     private TerritoryAnalysis? _territory;
     private HashSet<BoardPosition> _eligiblePositions = [];
     private readonly List<(BoardPosition Position, Sprite2D Sprite, float Footprint)> _pieceSprites = [];
+    private RenderedPiece?[,]? _piecesByCell;
     private HashSet<BoardPosition> _opposingPositions = [];
     private PlayerId _activePlayer = PlayerId.PlayerOne;
     private PresentationPreferences _preferences = new();
@@ -75,6 +77,7 @@ public partial class BoardRenderer : Control
     private StyleBoxFlat _frameStyle = null!;
     private TerritoryScoreBanner? _scoreBanner;
     internal Action<long>? BenchmarkSpriteSync { get; set; }
+    internal Action<string, long, int?>? BenchmarkBoardTiming { get; set; }
 
     /// <summary>Gets the provisional selection for the current view, if any.</summary>
     public BoardPosition? SelectedPosition { get; private set; }
@@ -150,6 +153,7 @@ public partial class BoardRenderer : Control
     {
         ArgumentNullException.ThrowIfNull(board);
 
+        long boardStarted = StartBoardTiming();
         _opposingPositions = new HashSet<BoardPosition>(opposing);
         _eligiblePositions = eligiblePositions is null ? [] : new HashSet<BoardPosition>(eligiblePositions);
         _activePlayer = activePlayer;
@@ -179,6 +183,7 @@ public partial class BoardRenderer : Control
         _waterForeground?.QueueRedraw();
         _forestSurface?.Canvas.QueueRedraw();
         ClearSelection();
+        BenchmarkBoardTiming?.Invoke("renderer-board-sync", boardStarted, null);
     }
 
     internal void ApplyPreferences(PresentationPreferences preferences)
@@ -223,6 +228,7 @@ public partial class BoardRenderer : Control
     private void UpdateBridgeRailingOverlay(BoardState board)
     {
         var layout = _visuals?.Bridges;
+        long started = StartBoardTiming();
         if (_bridgeRailings is null)
         {
             if (!_bridgeSettings.Railings || layout?.Railings.Any(edge => edge.Side == BridgeSide.South) != true) return;
@@ -231,6 +237,7 @@ public partial class BoardRenderer : Control
             if (geometry.CellPitch > 0) _bridgeRailings.Fit(geometry.Bounds.Position, geometry.CellPitch);
         }
         _bridgeRailings.Update(layout, _bridgeSettings, _pieceSprites);
+        BenchmarkBoardTiming?.Invoke("bridge-overlay-sync", started, null);
     }
 
     internal void SetWaterTuning(IReadOnlyDictionary<string, Variant> values)
@@ -347,9 +354,14 @@ public partial class BoardRenderer : Control
     private void UpdateForestPieceOverlay()
     {
         if (_forestSurface is not { } forest) return;
+        long started = StartBoardTiming();
         if (forest.Trees.Count > 0 && _forestPieceOverlay is null)
             _forestPieceOverlay = new ForestPieceOverlay(this, ForestPieceLayer, ForestArtwork.Atlas);
-        _forestPieceOverlay?.Update(forest.Trees, _pieceSprites);
+        if (_forestPieceOverlay is { } overlay)
+        {
+            overlay.Update(forest.Trees, _pieceSprites);
+            BenchmarkBoardTiming?.Invoke("forest-overlay-sync", started, null);
+        }
     }
 
     private bool DrawsTrees => _forestSettings.Enabled && _visuals?.Forest is not null;
@@ -780,52 +792,93 @@ public partial class BoardRenderer : Control
 
     private void UpdatePieceSprites(BoardState board)
     {
+        long started = StartBoardTiming();
+        bool bridgeLayoutChanged = _bridgePiecesDirty;
         _bridgePiecesDirty = false;
-        foreach (var (_, sprite, _) in _pieceSprites)
+        int changed = 0;
+        var pieces = _piecesByCell;
+        if (pieces is null || pieces.GetLength(0) != board.Height || pieces.GetLength(1) != board.Width)
         {
-            RemoveChild(sprite);
-            sprite.QueueFree();
+            changed = _pieceSprites.Count;
+            foreach (var (_, sprite, _) in _pieceSprites) RemovePieceSprite(sprite);
+            _pieceSprites.Clear();
+            pieces = _piecesByCell = new RenderedPiece?[board.Height, board.Width];
         }
 
-        _pieceSprites.Clear();
-        Func<BoardPosition, CellState> cellAt = board.GetCell;
+        var geometry = GetGeometry(board);
+        Func<BoardPosition, CellState>? castleCell = _castleTiling ? board.GetCell : null;
         for (int y = 0; y < board.Height; y++)
         {
             for (int x = 0; x < board.Width; x++)
             {
                 var position = new BoardPosition(x, y);
-                CellState cell = cellAt(position);
-                if (cell.Piece == PieceType.Grave && BridgeArt.HideGrave(cell, _visuals?.At(position) ?? default)) continue;
-                int artworkMask = _castleTiling && cell is { Piece: PieceType.Castle, Owner: { } owner }
-                    ? CastleTopology.ArtworkMask(position, owner, board.Width, board.Height, cellAt) : 0;
-                if (CreatePieceSprite(cell, artworkMask) is { } piece)
+                var cell = board.GetCell(position);
+                var previous = pieces[y, x];
+                if (cell.Piece == PieceType.None ||
+                    (cell.Piece == PieceType.Grave && BridgeArt.HideGrave(cell, _visuals?.At(position) ?? default)))
                 {
-                    piece.Sprite.ZIndex = PieceLayer;
-                    AddChild(piece.Sprite);
-                    _pieceSprites.Add((position, piece.Sprite, piece.Footprint));
+                    if (previous is not { } removed) continue;
+                    RemovePieceSprite(removed.Sprite);
+                    pieces[y, x] = null;
+                    changed++;
+                    continue;
                 }
+
+                // A castle's artwork depends on the final board, including the state of its connected neighbors.
+                int castleMask = castleCell is not null && cell is { Piece: PieceType.Castle, Owner: { } owner }
+                    ? GetWallArtworkMasks(CastleTopology.ArtworkMask(position, owner, board.Width, board.Height, castleCell)).Base
+                    : 0;
+                var appearance = new PieceAppearance(cell.Piece, cell.Owner, castleMask);
+                if (previous is { } kept && kept.Appearance == appearance) continue;
+                if (previous is { } replaced) RemovePieceSprite(replaced.Sprite);
+
+                var piece = CreatePieceSprite(appearance);
+                piece.Sprite.ZIndex = PieceLayer;
+                AddChild(piece.Sprite);
+                FactionPieceArt.Place(piece.Sprite, geometry.GetCellRect(position), piece.Footprint);
+                pieces[y, x] = piece;
+                changed++;
             }
         }
 
-        LayoutPieceSprites(board);
-        UpdateBridgeRailingOverlay(board);
-        UpdateForestPieceOverlay();
+        if (changed > 0)
+        {
+            // Keep dependent draw inputs in board order regardless of when a piece was created.
+            _pieceSprites.Clear();
+            for (int y = 0; y < board.Height; y++)
+                for (int x = 0; x < board.Width; x++)
+                    if (pieces[y, x] is { } piece)
+                        _pieceSprites.Add((new BoardPosition(x, y), piece.Sprite, piece.Footprint));
+        }
+        BenchmarkBoardTiming?.Invoke("piece-projection", started, changed);
+        if (changed > 0 || bridgeLayoutChanged) UpdateBridgeRailingOverlay(board);
+        if (changed > 0) UpdateForestPieceOverlay();
     }
 
-    private (Sprite2D Sprite, float Footprint)? CreatePieceSprite(CellState cell, int castleMask)
+    private long StartBoardTiming() => BenchmarkBoardTiming is null ? 0 : Stopwatch.GetTimestamp();
+
+    private void RemovePieceSprite(Sprite2D sprite)
     {
-        if (cell.Piece == PieceType.Grave)
+        RemoveChild(sprite);
+        sprite.QueueFree();
+    }
+
+    private RenderedPiece CreatePieceSprite(PieceAppearance appearance)
+    {
+        if (appearance.Type == PieceType.Grave)
         {
             _graveTexture ??= BoardTerrainArt.GetTexture(TerrainCatalog.AssetDirectory + "grave.png");
-            return (new Sprite2D { Texture = _graveTexture }, GraveFootprint);
+            return new(appearance, new Sprite2D { Texture = _graveTexture }, GraveFootprint);
         }
 
-        return cell.Owner is { } owner && (castleMask == 0 ? GetPieceArt(cell.Piece) : GetWallArt(castleMask)) is { } art
-            ? (art.CreateSprite(owner), art.CellFootprint)
-            : null;
+        var art = appearance.CastleMask == 0 ? GetPieceArt(appearance.Type) : GetWallArt(appearance.CastleMask);
+        return new(appearance, art.CreateSprite(appearance.Owner!.Value), art.CellFootprint);
     }
 
-    private FactionPieceArt? GetPieceArt(PieceType piece) => piece switch
+    private readonly record struct PieceAppearance(PieceType Type, PlayerId? Owner, int CastleMask);
+    private readonly record struct RenderedPiece(PieceAppearance Appearance, Sprite2D Sprite, float Footprint);
+
+    private FactionPieceArt GetPieceArt(PieceType piece) => piece switch
     {
         PieceType.Knight => _knightArt ??= new FactionPieceArt(
             BoardTerrainArt.GetTexture(TerrainCatalog.AssetDirectory + "knight_base.png"),
@@ -835,7 +888,7 @@ public partial class BoardRenderer : Control
             BoardTerrainArt.GetTexture(TerrainCatalog.AssetDirectory + "castle_base.png"),
             BoardTerrainArt.GetTexture(TerrainCatalog.AssetDirectory + "castle_mask.png"),
             0.98f, linear: true),
-        _ => null,
+        _ => throw new ArgumentOutOfRangeException(nameof(piece)),
     };
 
     private FactionPieceArt GetWallArt(int mask)
@@ -891,6 +944,7 @@ public partial class BoardRenderer : Control
     {
         _reflectionsDirty = false;
         if (!_reflectionRendering || _visuals is not { Water: { } layout } visuals || _waterSurface is not { } surface) return;
+        long started = StartBoardTiming();
         var geometry = GetGeometry(board);
         if (geometry.CellPitch <= 0 || layout.Width != board.Width || layout.Height != board.Height) return;
 
@@ -945,6 +999,7 @@ public partial class BoardRenderer : Control
                     new Rect2(mirroredOrigin, footprint.Size), tree.Mirror));
             }
         surface.SetReflections(layout, _reflectedSources);
+        BenchmarkBoardTiming?.Invoke("reflection-sync", started, null);
     }
 
     private float BannerReserve => _scoreBanner is null ? 0 : TerritoryScoreBanner.ReservedHeight(Size.Y);
