@@ -45,11 +45,21 @@ func run() -> void:
 	await capture("pinch-pan")
 	fit.pressed.emit()
 	expect(zoom() == 1 and fit.disabled, "The fit control did not restore the fitted board.")
+	var emulated := InputEventMouseButton.new()
+	emulated.button_index = MOUSE_BUTTON_LEFT
+	emulated.device = InputEvent.DEVICE_ID_EMULATION
+	emulated.position = point(FIRST)
+	emulated.pressed = true
+	root.push_input(emulated, true)
+	emulated.pressed = false
+	root.push_input(emulated, true)
+	expect(submit.disabled, "A touch-emulated mouse event selected a square.")
 	await reveal(FIRST, OPPOSITE, true)
 	game.queue_free()
 	await settle()
 	root.size = Vector2i(720, 880)
 	await start_game(true)
+	await verify_water_pixels()
 	await reveal(FIRST, NEARBY, false)
 	var retained: Node2D = board.get_node("BattlefieldClip/BattlefieldContent")
 	root.size = Vector2i(900, 650)
@@ -72,6 +82,24 @@ func start_game(camera_enabled: bool) -> void:
 	board = game.get_node("%BoardRenderer")
 	submit = game.get_node("%Submit")
 	fit = game.find_child("FitBattlefield", true, false)
+
+func verify_water_pixels() -> void:
+	const CELL := Vector2i(5, 9)
+	board.call("SetWaterReviewMode", 1)
+	var fitted := await pixel_at(CELL)
+	board.call("FocusCameraForReview", 2.5, CELL.x, CELL.y)
+	await settle()
+	var zoomed := await pixel_at(CELL)
+	expect(fitted.r < 0.6 and fitted.b > fitted.r and
+		Vector3(fitted.r, fitted.g, fitted.b).distance_to(Vector3(zoomed.r, zoomed.g, zoomed.b)) < 0.15,
+		"At the same visible square the cached water mesh disappeared after a zoom and pan. %s %s" % [fitted, zoomed])
+	fit.pressed.emit()
+
+func pixel_at(cell: Vector2i) -> Color:
+	await RenderingServer.frame_post_draw
+	var frame := root.get_texture().get_image()
+	var pixels := point(cell) * Vector2(frame.get_size()) / root.get_visible_rect().size
+	return frame.get_pixelv(Vector2i(pixels))
 
 func reveal(first: Vector2i, second: Vector2i, needs_zoom_out: bool) -> void:
 	var scores := score_text()
@@ -112,6 +140,7 @@ func reveal(first: Vector2i, second: Vector2i, needs_zoom_out: bool) -> void:
 		"The reveal used the wrong adjustment for the event bounds.")
 	expect(board.call("ReadPieceSpriteVisible", first.x, first.y) and board.call("ReadPieceSpriteVisible", second.x, second.y),
 		"The resolved board was not published.")
+	expect(game.get_node("%Phase").text == "Draft · Round 2", "The resolved draft did not advance.")
 	await capture("zoom-out-after" if needs_zoom_out else "pan-after")
 
 func score_text() -> String:

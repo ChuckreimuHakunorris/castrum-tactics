@@ -150,10 +150,12 @@ internal sealed class WaterSurface
         return true;
     }
 
-    internal void Fit(Rect2 bounds)
+    internal void Fit(Rect2 bounds, bool cameraClipping)
     {
         if (_bounds == bounds) return;
         _bounds = bounds;
+        // The cached mesh uses tile units. Give canvas culling the fitted bounds of the draw command.
+        if (cameraClipping) RenderingServer.CanvasItemSetCustomRect(_canvas.GetCanvasItem(), true, bounds);
         _canvas.QueueRedraw();
     }
 

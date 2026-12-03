@@ -528,10 +528,10 @@ public partial class BoardRenderer : Control
         var geometry = GetGeometry(board);
         if (geometry.CellPitch <= 0 || _frameStyle is null) return;
         BattlefieldContent.DrawStyleBox(_frameStyle, geometry.Bounds.Grow(2));
-        _waterSurface?.Fit(geometry.Bounds);
+        _waterSurface?.Fit(geometry.Bounds, CameraEnabled);
         _bridgeRailings?.Fit(geometry.Bounds.Position, geometry.CellPitch);
-        _forestSurface?.Fit(geometry.Bounds);
-        _overflow?.Fit(geometry.Bounds);
+        _forestSurface?.Fit(geometry.Bounds, CameraEnabled);
+        _overflow?.Fit(geometry.Bounds, CameraEnabled);
         _forestPieceOverlay?.Fit(geometry.Bounds, new Vector2(board.Width, board.Height));
         var insets = GridInsets(geometry);
         for (int y = 0; y < board.Height; y++)

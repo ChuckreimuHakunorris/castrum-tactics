@@ -45,10 +45,11 @@ internal sealed class ForestSurface
         Canvas.QueueRedraw();
     }
 
-    internal void Fit(Rect2 bounds)
+    internal void Fit(Rect2 bounds, bool cameraClipping)
     {
         if (bounds == _bounds) return;
         _bounds = bounds;
+        if (cameraClipping) RenderingServer.CanvasItemSetCustomRect(Canvas.GetCanvasItem(), true, bounds);
         Canvas.QueueRedraw();
     }
 
