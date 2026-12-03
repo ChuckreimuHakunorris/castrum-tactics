@@ -36,10 +36,11 @@ Desert terrain adds two seeded bases, four small accents, shared damage, sandy s
 
 Hierarchical terrain overflow extends healthy snow onto grass and sand, and healthy grass onto sand. Hybrid riverbanks reuse the existing shoreline family weights. The revision uses directional paint from the approved artwork and awaits owner visual acceptance. [Visual review](BoardArtVerification.md#hierarchical-terrain-overflow)
 
-Settlement artwork integration provides bushes, ruins, full-sized cottages and playable paving. It awaits owner visual acceptance to close 10C.1. The next development milestone is 10C.2 rendering performance and optimization. [Settlement review](BoardArtVerification.md#settlement-terrain)
+The integrated 10C.1 artwork includes bushes, ruins, full-sized cottages and playable paving. Milestone 10C.2 implements incremental piece synchronization and has completed native Windows and Xperia comparisons against the finished static artwork. The change awaits owner review. [Settlement review](BoardArtVerification.md#settlement-terrain) · [10C.2 results](FoundationalRenderingOptimization.md)
 
 ## Planned
 
+- 10D adds Android camera controls, pinch zoom and panning. 10E adds gameplay animations and effects. 10F composes curated JRPG-style battlefields. 10G measures and optimizes the finished visual workload. [Visual roadmap](VisualDevelopmentRoadmap.md)
 - A basic map editor and online multiplayer remain planned. The map data format for user-created maps, backend and hosting, remote authority and restart policy, competitive eligibility, accounts and ranked features are decisions still to be made. [Open design decisions](GameDesign.md#12-open-decisions-and-questions)
 
 ## Deferred research

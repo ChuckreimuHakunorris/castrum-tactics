@@ -41,7 +41,10 @@ internal sealed record RenderBenchmarkOptions
     public bool? TubeMotion { get; init; }
     public bool DetailedCounters { get; init; } = true;
     public bool ViewportTiming { get; init; }
+    public bool VerifyRenderTarget { get; init; }
+    public bool BoardTimings { get; init; }
     public bool CpuDiagnostics { get; init; }
+    public bool? CastleTiling { get; init; }
     public string? WaterEffects { get; init; }
     public bool? Reflections { get; init; }
     public bool? ShoreFoam { get; init; }
@@ -91,7 +94,8 @@ internal sealed record RenderBenchmarkOptions
 }
 
 internal sealed record FrameSummary(int Samples, double AverageFps, double MinMs, double MedianMs, double P95Ms, double P99Ms,
-    double MaxMs, double StandardDeviationMs, int Over16_67Ms, double PercentOver16_67Ms, int Over33_33Ms, double PercentOver33_33Ms)
+    double MaxMs, double StandardDeviationMs, int Over16_67Ms, double PercentOver16_67Ms, int Over22Ms, double PercentOver22Ms,
+    int Over33_33Ms, double PercentOver33_33Ms)
 {
     internal static FrameSummary? Calculate(List<RenderFrame> frames)
     {
@@ -100,7 +104,7 @@ internal sealed record FrameSummary(int Samples, double AverageFps, double MinMs
         var intervals = new double[frames.Count];
         double mean = 0;
         double deviationSum = 0;
-        int over16 = 0, over33 = 0;
+        int over16 = 0, over22 = 0, over33 = 0;
         for (int i = 0; i < frames.Count; i++)
         {
             double interval = intervals[i] = frames[i].IntervalMs;
@@ -109,13 +113,15 @@ internal sealed record FrameSummary(int Samples, double AverageFps, double MinMs
             mean += difference / (i + 1);
             deviationSum += difference * (interval - mean);
             if (interval > 16.67) over16++;
+            if (interval > 22) over22++;
             if (interval > 33.33) over33++;
         }
 
         Array.Sort(intervals);
         return new FrameSummary(intervals.Length, 1000 / mean, intervals[0], Quantile(0.5), Quantile(0.95), Quantile(0.99),
             intervals[^1], Math.Sqrt(Math.Max(0, deviationSum / intervals.Length)),
-            over16, 100d * over16 / intervals.Length, over33, 100d * over33 / intervals.Length);
+            over16, 100d * over16 / intervals.Length, over22, 100d * over22 / intervals.Length,
+            over33, 100d * over33 / intervals.Length);
 
         double Quantile(double fraction)
         {

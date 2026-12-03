@@ -2,7 +2,7 @@
 
 On 27 November 2026, all seven requested native runs at revision `f6add32346e3f6b3c81b67ea76692015ba979962` completed, yielding 115 accepted repetitions with scenario version 2 and JSON schema version 1. Three Windows attempts stopped after losing focus. Their partial results are retained as evidence and excluded from the baseline. The completed retries covered both requested window sizes. [Benchmark procedure and scenario definitions](RenderingBenchmarks.md)
 
-The current renderer performs satisfactorily on the tested Windows PC and Xperia. Artwork refinement can proceed. Android turn-resolution efficiency is the principal opportunity for 10C.2, with incremental piece sprite synchronization the first candidate to investigate. [Visual development roadmap](VisualDevelopmentRoadmap.md#10c2--evidence-driven-rendering-optimization)
+The 10C.0 renderer performed satisfactorily on the tested Windows PC and Xperia. The review identified Android turn-resolution efficiency as the principal opportunity for 10C.2, with incremental piece sprite synchronization the first candidate to investigate. [Visual development roadmap](VisualDevelopmentRoadmap.md#10c2--foundational-rendering-optimization)
 
 ## Configuration
 
@@ -85,7 +85,7 @@ The charge-counter decrease is **188.658 mAh**. Multiplying it by the mean endpo
 - V-Sync at approximately 60 Hz governs the primary baseline. The results leave throughput above 60 FPS unmeasured. Detailed GPU execution timing was disabled. Frame intervals include pacing and scheduling.
 - The Xperia 1 V is a capable device. Lower-end Android devices may behave differently. Thermal and battery results apply to the recorded unplugged session. Room temperature was unavailable.
 - The sustained scripted workload advances matches more quickly than typical human-paced play. Dynamic cases can reach different board states and action counts at different execution speeds.
-- Benchmark instrumentation contributes measurement and allocation overhead. The reported render texture dimensions need independent framebuffer validation.
+- Benchmark instrumentation contributes measurement and allocation overhead. The original run did not validate the framebuffer dimensions. The [10C.2 investigation](FoundationalRenderingOptimization.md#root-viewport-dimensions) traces the reported dimensions to the root `ViewportTexture` accessor.
 
 For comparisons after artwork refinement, use the same device and driver, build type, scenarios, seed, layouts, frame pacing and presentation settings. Verify window and render metadata, compare repetitions and slow-frame rates above the same threshold, and check event counts and board digests before interpreting dynamic results. Keep uncapped throughput, isolated visual-effect comparisons and opt-in viewport timing in separate runs. Match display settings and unplugged conditions for sustained phone comparisons, and record before-and-after thermal and battery data. [Provisional regression targets](VisualDevelopmentRoadmap.md#provisional-performance-targets)
 

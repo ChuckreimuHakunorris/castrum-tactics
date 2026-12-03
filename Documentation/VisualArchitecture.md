@@ -151,6 +151,12 @@ BoardGeometry defines shared square cells, bounds, margins, sprite fitting and t
 
 Assets stay in their existing `Assets/Sprites` and `Shaders` paths. Keep sidecar IDs independent of filenames. Introduce cached resources for new art by role (terrain, edges, props, pieces, chrome, effects) and preserve their Godot UIDs. Faction textures and alpha masks remain paired. The terrain cache loads on demand, with shared linear sampling for the new terrain and aligned base/mask pairs. [Art direction and provenance](ArtDirection.md)
 
+## Piece synchronization
+
+On board publication the renderer compares the visible piece at each position with its last presentation. The key is piece type, owner and resolved texture variant. A destroyed bridge grave has no visible entry. The scan uses the whole final board for castle artwork because a change to an adjacent castle or the roof behind it can change an otherwise identical piece. Board resizing repositions the existing sprites. A dimension change clears the old table and reconstructs it from the supplied board. A same-size replacement is also projected from the full supplied board and can retain visually identical entries.
+
+A visible change updates the ordered sprite list used by foliage overlap, lower bridge railing masks and reflections. A bridge layout change also refreshes railing eligibility. Forest settings or layout changes rebuild their own overlay. The water surface keeps its existing cache and compares complete reflection sources, including rocks and trees. Terrain, territory, indicators and ground damage continue to use authoritative snapshots through their existing draw paths. The table contains presentation state only. It gives an unchanged piece a stable node during ordinary updates and leaves resolved-turn records responsible for gameplay event identity. [10C.2 measurements](FoundationalRenderingOptimization.md)
+
 ## Schematic map preview
 
 New Match uses the same square-cell fit calculation in a separate preview rectangle. `BoardVisuals.LoadPreview` validates embedded sidecar metadata through the normal descriptor reader and supplies the terrain families and bridge directions. The map definition supplies accessibility and starting positions. The preview uses geometric drawing commands on a single Control. Gameplay separately resolves artwork, forest topology and water effects when composing a match.

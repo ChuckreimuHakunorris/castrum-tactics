@@ -118,6 +118,27 @@ The request is a single JSON object. `schemaVersion` defaults to 1. A request ca
 
 The three motion overrides are optional and take precedence over `reduceMotion` independently. Opposing targets default to on. The knobs affect the benchmark only. Normal pacing keeps current engine settings. Uncapped pacing requests a zero FPS cap and disabled V-Sync, and the results include the operating values as reported by Godot. A compositor, driver or Android surface may still pace presentation. Match window size, viewport, refresh and recorded engine settings before interpreting an uncapped result.
 
+Use `castleTiling: true` for a dedicated connected-castle run. The default retains the approved singleton appearance and the historical scenario configuration. `verifyRenderTarget: true` requests one root viewport image readback before each repetition begins sampling. This is a separate diagnostic because a readback can cause a GPU synchronization. The run preserves the legacy `renderSize` output and also records screen, window, content scaling, and optional readback dimensions. Frame summaries include the count and share of intervals over 22 ms alongside the historical 16.67 and 33.33 ms thresholds.
+
+`boardTimings: true` records `renderer-board-sync` around snapshot presentation, along with nested `piece-projection`, foliage overlap, lower bridge railing and reflection timings when those paths execute. The piece projection detail counts changed presentation entries. A replacement at a position counts once. Rebuilding the table after a dimension change counts old removals and new placements separately. The historical `sprite-sync` event includes piece and reflection work, and the fixture-specific `board-sync` event also includes fixture preparation. Compare identical event definitions and keep these independent of GPU execution time. Leave the extra timings off for paired primary runs.
+
+## Completed-artwork baseline and foundational optimization
+
+Use the [10C.2 measurement record](FoundationalRenderingOptimization.md) when comparing against the complete static-artwork renderer. The comparisons below remain tied to their original revisions and fixture settings.
+
+Replay the named profiles using the request files in the evidence archives. Launch matching native debug exports with the same window dimensions or physical orientation. Keep seed 42, normal artwork settings and detailed counters on. Keep CPU search diagnostics and viewport timing disabled in the primary runs. The diagnostics profile enables connected castles, nested board timings and the optional root-image readback.
+
+| Profile | Warm-up / measured duration | Repetitions per case |
+| --- | ---: | ---: |
+| Windows principal paced and uncapped | 5 / 15 seconds | 5 |
+| Windows artwork coverage and portrait | 4 / 10 seconds | 2 |
+| Windows sustained Monster | 20 / 300 seconds | 1 |
+| Xperia portrait and landscape comparison | 5 / 15 seconds | 3 in portrait and 2 in landscape |
+| Xperia sustained Monster | 30 / 1,200 seconds | 1 |
+| Windows and Xperia optimized diagnostics | 5 / 12 seconds | 2 |
+
+Keep the game foregrounded. Repeat interrupted profiles and use `run.json` to identify accepted results. Compare raw frame intervals and events with the same definitions, and check both board digests before treating a dynamic pair as state-matched. The sustained workloads advance with elapsed time, so include measured CPU decision and restart counts when comparing them.
+
 ## Wooden bridge comparisons
 
 Use `water-dry` as the bridge-free control and `water-river` for Great Divide. `bridge-ew` and `bridge-ns` show consecutive east–west and north–south decks. `bridge-wide` shows a five-by-four crossing with mixed ground and internal damage. `bridge-irregular` exercises both railing perspectives and perpendicular segments. `bridge-damage` shows every health stage, and `bridge-updates` alternates bridge health while reusing the same water and railing layouts. `bridgeRailings` defaults to `true`. Set it to `false` for a matched comparison of the same decks, pieces, damage, and water with the exterior overlay hidden. Run both variants with `normal` and `uncapped` pacing. [Bridge review](BoardArtVerification.md#wooden-bridges)
@@ -632,4 +653,4 @@ Matched Compatibility runs compared the original PR head `62d6840` to the visibi
 
 Frame interval columns show the range of per-repetition statistics. The median and percentile ranges overlap, so the cloud runs establish a draw-call reduction and leave the frame-time benefit inconclusive. The undamaged castle control helps show software-host variation. The reachable damage replay rendered 10 visible marks and 237 median draw calls in a short smoke run. The remaining damage workload still warrants a 10C.2 investigation, with the reachable fixture as the first comparison and the synthetic extreme as an upper bound. Default Monster samples recorded worker time and allocations with null search counts. Opting in added resolved pair counts. [Before and after](assets/10c0/damage-visibility.jpg)
 
-The original 1,443-draw-call damage result remains above as historical evidence. The native review retains both damage fixtures and puts Android turn-resolution work first on the 10C.2 investigation list. [Native baseline](NativeRenderingBaseline.md) · [Visual roadmap](VisualDevelopmentRoadmap.md#10c2--evidence-driven-rendering-optimization)
+The original 1,443-draw-call damage result remains above as historical evidence. The native review retains both damage fixtures and puts Android turn-resolution work first on the 10C.2 investigation list. [Native baseline](NativeRenderingBaseline.md) · [Visual roadmap](VisualDevelopmentRoadmap.md#10c2--foundational-rendering-optimization)

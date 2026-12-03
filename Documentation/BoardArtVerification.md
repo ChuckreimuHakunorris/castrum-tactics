@@ -1,5 +1,7 @@
 # Board art verification
 
+The foundational renderer review compares approved artwork on ten matched native Windows fixtures, including water, bridges, forests, terrain overflow and settlements. [10C.2 visual equivalence](FoundationalRenderingOptimization.md#native-visual-and-gameplay-verification)
+
 ## Settlement terrain
 
 The nine approved originals are 1254 × 1254 RGBA PNGs. The table gives half-open crop bounds in source pixels and the production dimensions. The berry output shares the bush canvas. [Approved source contact sheet](assets/settlement-terrain/approved-sources.jpg)
