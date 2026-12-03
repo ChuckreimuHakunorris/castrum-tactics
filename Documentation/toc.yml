@@ -38,6 +38,8 @@ items:
         href: ArchitectureRefactoring.md
       - name: Visual architecture
         href: VisualArchitecture.md
+      - name: Battlefield camera and turn presentation
+        href: BattlefieldCamera.md
       - name: Schematic map preview
         href: MapPreviewVerification.md
       - name: Decision log

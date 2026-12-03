@@ -37,7 +37,7 @@ The renderer handles physical left-button and touch presses after GUI input, con
 
 The sections below preserve the chronological milestone decisions. See the [decision log](DecisionLog.md) for an index.
 
-See [visual architecture](VisualArchitecture.md) for the 10A sidecar, layer, geometry and live-resolution boundaries.
+See [visual architecture](VisualArchitecture.md) for the sidecar, layer, geometry and live-resolution boundaries. The [battlefield camera and turn presentation](BattlefieldCamera.md) contract describes the Android transform and shared visual transition between authoritative snapshots.
 
 ## Milestone 4 decisions
 

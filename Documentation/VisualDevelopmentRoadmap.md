@@ -96,15 +96,15 @@ Use these engineering targets for future regression comparisons on the tested i5
 | Stationary managed allocations | Minimal | Minimal |
 | Persistent unexplained memory growth | None | None |
 
-## 10D · Android zoom and play comfort
+## 10D · Android battlefield camera and cross-platform turn presentation
 
-Depends on the shared geometry from 10A and the readable controls and indicators from 10C, with the art refinement stage before device zoom. Add pinch-to-zoom and pan on Android only. Keep the minimum at fit, select a useful maximum in playtests, keep cells square and clamp pan so all cells remain reachable. Apply one transform to board content, effects and input mapping. Keep chrome and controls usable and unzoomed.
+Implemented and awaiting owner usability and visual acceptance. Android has pinch zoom from fit to 3×, pan, a fit control and interruption-safe touch selection. An automatic reveal brings important off-screen resolved actions into view before the new pieces and scores appear. Desktop retains its fitted board and mouse input.
 
-A pinch or drag must never select or submit. Verify emulated events, multitouch, cancellation, deliberate tap and tap-to-confirm, button submission and rotation. Reset on New Match, retaining relative focus on rotation and providing a return-to-fit action are proposals. Check small and large boards, portrait and landscape, and desktop input regressions. Record physical Android and simulated input evidence separately.
+Both platforms use the same post-resolution coordinator for effect ordering, input gating, authoritative outcome publication and recovery. The Android camera supplies its first animated effect. [Camera and presentation contract](BattlefieldCamera.md) · [Device walkthrough](PlatformVerification.md#android-battlefield-camera-checks)
 
 ## 10E · Animation and feedback
 
-Depends on the 10A turn record, 10B art, 10C indicators and 10D board transform. Add subtle knight idle motion and feedback for placements, captures, upgrades, collisions, graves and support eliminations. Present the authoritative simultaneous result. Keep the final board and scores correct when effects are skipped, interrupted, reduced or overlap with rapid turns. Gameplay continues independently of decorative effects.
+Build on the 10A turn record, 10B art, 10C indicators and the 10D transform and effect coordinator. Focus on the individual visuals for knight idle motion, placements, captures, upgrades, collisions, graves and support eliminations. Group scheduling, authoritative publication, input gating, cancellation and reduced-motion coordination are available from 10D.
 
 Highlight the opponent's latest resolved action. Decide perspective in local two-human play and how to show upgraded, eliminated, collided or automatically selected squares without implying a surviving piece. Use a restrained reveal and retain the useful marker until superseded or dismissed. Identify events by session and round, and cancel obsolete effects on replacement and restart. Respect the independent turn-resolution animation preference. Use restrained feedback when reduced motion is on and show the authoritative result immediately when resolution animations are off. Check timing and large-board performance on both platforms.
 

@@ -1,5 +1,13 @@
 # Native rendering benchmarks
 
+## Android camera runs
+
+10D adds opt-in `cameraZoom` and `cameraMotion` request fields. `cameraZoom` accepts 1–3, including 1 for a measured fitted control. Leave `cameraMotion` absent to set the pose at the start of measurement. A static fixture holds that pose. Resolved turns in dynamic workloads can still trigger automatic framing. Use `pan` for repeated translation and `pinch` for simultaneous translation and zoom changes. These paths drive the actual render transform deterministically and complement the separate injected-input and physical touch checks.
+
+Use `auto-pan` and `auto-zoom` with the `turns` case. These cases move the camera away before submitting real session actions on Great Divide. Capture `camera-reveal-plan` records to confirm whether each turn remained visible, panned, or zoomed out. The benchmark records the result of the framing plan because later legal sets can produce a different outcome for the same requested workload. Use `turns` with zoom 1 as the matched fitted control. All camera cases require Android or an explicit debug harness.
+
+Record frame interval P95/P99, 22 ms and 33.33 ms exceedance counts, draw calls, scene nodes, texture memory, allocations and sprite synchronization. `camera-transform` measures applying the pose, `turn-effect-step` measures active frame work, and `turn-effect-complete` includes final outcome publication. The 350 ms transition is elapsed time, separate from these costs. Use a short isolated `verifyRenderTarget` diagnostic to record pixel readback at fit and zoom. This diagnostic can stall the renderer. Compare the readback and root window rather than interpreting the legacy viewport texture accessor as the framebuffer size.
+
 Milestone 10C.0 started from integrated 10C `3e0fbb66378101bbb7c95a7c5639df932a99e1e6` (PR #29). PR #30 integrated the benchmark runner. All seven native baseline runs are complete. This guide describes how to repeat them and preserves the earlier software-rendered evidence. [Native baseline and review](NativeRenderingBaseline.md) · [10B art verification](BoardArtVerification.md) · [10C interaction verification](InteractionVerification.md)
 
 ## Start here
