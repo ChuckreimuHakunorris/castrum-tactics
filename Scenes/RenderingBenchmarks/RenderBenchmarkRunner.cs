@@ -18,7 +18,7 @@ internal sealed partial class RenderBenchmarkRunner(Main game, RenderBenchmarkRe
     private readonly List<string> _completed = [];
     private readonly StringBuilder _summary = new("Castrum Tactics rendering benchmark\n");
     private readonly DateTimeOffset _startedUtc = DateTimeOffset.UtcNow;
-    private RenderBenchmarkOptions Options => request.Options;
+    internal RenderBenchmarkOptions Options => request.Options;
     private string Scenario => Options.Cases![_scenarioIndex];
 
     private int _scenarioIndex;
@@ -92,8 +92,12 @@ internal sealed partial class RenderBenchmarkRunner(Main game, RenderBenchmarkRe
             if (_needsCase) BeginCase();
             var capture = _capture!;
             double elapsed = Stopwatch.GetElapsedTime(_caseStarted).TotalSeconds;
+            if (Options.CameraMotion is "pan" or "pinch" && (capture.Start != 0 || elapsed > 0.1))
+                game.AdvanceCameraBenchmark(Options.CameraMotion, elapsed, Options.CameraZoom ?? 2);
             if (capture.Start == 0 && elapsed >= Options.WarmupSeconds!.Value)
             {
+                if (Options.CameraMotion is null && Options.CameraZoom is { } zoom)
+                    game.SetBenchmarkCameraZoom(zoom);
                 _startBoard = game.BenchmarkBoardDigest();
                 _size = DisplayServer.WindowGetSize();
                 _display = DisplayMetadata();
@@ -278,6 +282,7 @@ internal sealed partial class RenderBenchmarkRunner(Main game, RenderBenchmarkRe
             contentScaleAspect = root.ContentScaleAspect.ToString(),
             root.ContentScaleFactor,
             stretchScale = new[] { scale.X, scale.Y },
+            cameraZoom = game.BenchmarkCameraZoom,
             orientation = client.X >= client.Y ? "landscape" : "portrait",
             refreshHz = refresh > 0 ? (float?)refresh : null,
             engineMaxFps = Engine.MaxFps,
@@ -295,7 +300,7 @@ internal sealed partial class RenderBenchmarkRunner(Main game, RenderBenchmarkRe
             error,
             startedUtc = _startedUtc,
             configuration = Options,
-            presentation = new { Options.ShowOpponent, Options.AnimateAmbient, Options.AnimateLegal, Options.AnimateTube },
+            presentation = new { Options.ShowOpponent, Options.ReduceMotion, Options.AnimateAmbient, Options.AnimateLegal, Options.AnimateTube },
             build = typeof(Main).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
             buildType = OS.IsDebugBuild() ? "debug" : "release",
             godot = Engine.GetVersionInfo()["string"].AsString(),

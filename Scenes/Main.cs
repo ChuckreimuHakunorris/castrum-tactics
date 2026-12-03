@@ -17,6 +17,7 @@ public partial class Main : Control
     private const string CastleDraftRetryInstruction = "No starting castles were placed.";
     private const string CpuWaiting = "Waiting for CPU. You can revise.";
     private const string CpuFailure = "CPU could not move. Start a New Match.";
+    private const string PresentingTurn = "Showing the resolved turn…";
     private const string InstructionStyle = "MatchInstruction";
     private const string RejectionStyle = "MatchRejection";
     private const float DesktopButtonHeight = 34f;
@@ -40,6 +41,9 @@ public partial class Main : Control
     private string? _startupMap;
     private PredefinedMap? _mapChoice;
     private MatchPresentation? _presentation;
+    private TurnPresentation _turns = null!;
+    private Button? _fitBattlefield;
+    private readonly PresentationPreferences _defaultPresentation = new();
     private readonly Dictionary<string, string> _visualOverrides = new(StringComparer.Ordinal);
     private bool _initialized;
     private GameSessionSnapshot _displayed = null!;
@@ -137,6 +141,49 @@ public partial class Main : Control
 
     private Window? _debugMenu;
 
+    // Test scenes opt in before entering the tree. Ordinary desktop matches keep the fitted renderer.
+    private void EnableCameraReview()
+    {
+        if (!_initialized && OS.IsDebugBuild()) GetNode<BoardRenderer>("%BoardRenderer").EnableCameraReview();
+    }
+
+    private bool IsPresentingTurn() => _turns.Active;
+
+    private void RefreshTurnProcessing() => SetProcess(_match.Cpu is not null || _turns.NeedsProcess);
+
+    /// <summary>Completes visual presentation and clears interrupted touches when the app loses focus or pauses.</summary>
+    /// <param name="what">The Godot notification identifier.</param>
+    public override void _Notification(int what)
+    {
+        if ((long)what is not (NotificationApplicationFocusOut or NotificationApplicationPaused)) return;
+        _board?.ResetGesture();
+        _turns?.CompleteImmediately();
+    }
+
+    private static Button CreateFitButton()
+    {
+        using var image = Image.CreateEmpty(20, 20, false, Image.Format.Rgba8);
+        for (int y = 2; y <= 17; y++)
+            for (int x = 2; x <= 17; x++)
+                if ((x < 4 || x > 15) && (y < 7 || y > 12) || (y < 4 || y > 15) && (x < 7 || x > 12))
+                    image.SetPixel(x, y, Colors.White);
+        return new Button
+        {
+            Name = "FitBattlefield",
+            Icon = ImageTexture.CreateFromImage(image),
+            TooltipText = "Fit battlefield",
+            AccessibilityName = "Fit battlefield",
+            SizeFlagsVertical = SizeFlags.ShrinkCenter,
+        };
+    }
+
+    private void UpdateFitControl()
+    {
+        if (_fitBattlefield is not { } fit) return;
+        bool disabled = _turns.Active || _board.CameraPosition.Zoom == 1;
+        if (fit.Disabled != disabled) fit.Disabled = disabled;
+    }
+
     internal static bool DebugMenuAvailable(bool debug, bool mobile, bool benchmark) => debug && !mobile && !benchmark;
 
     /// <summary>Opens the presentation Debug Menu in a desktop debug build.</summary>
@@ -158,6 +205,13 @@ public partial class Main : Control
     /// <param name="delta">Elapsed time since the previous frame.</param>
     public override void _Process(double delta)
     {
+        if (_turns?.NeedsProcess == true)
+        {
+            long effectStarted = _benchmark?.Options.UsesCamera == true ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+            _turns.Advance(delta);
+            if (effectStarted != 0) _benchmark?.Mark(_turns.Active ? "turn-effect-step" : "turn-effect-complete", effectStarted);
+            RefreshTurnProcessing();
+        }
         if (_match.Session is not { } session || _match.Cpu is not { } cpu) return;
         Exception? previousFailure = cpu.Failure;
         long pumpStart = _benchmark is not null && cpu.PendingWork?.IsCompleted == true
@@ -174,6 +228,7 @@ public partial class Main : Control
     /// <summary>Detaches the session and invalidates worker requests before the scene exits.</summary>
     public override void _ExitTree()
     {
+        _turns?.Discard();
         if (_presentationSettings is { } preferences) preferences.Changed -= ApplyPresentationPreferences;
         if (_match.Session is null) return;
         _match.Detach(DisplayState);
@@ -188,6 +243,16 @@ public partial class Main : Control
         _layout = GetNode<BoxContainer>("Frame/Layout");
         _controls = GetNode<PanelContainer>("Frame/Layout/Controls");
         _board = GetNode<BoardRenderer>("%BoardRenderer");
+        _turns = new TurnPresentation(message => GD.PushWarning(message), new CameraTurnEffect(_board));
+        if (_board.CameraEnabled)
+        {
+            _fitBattlefield = CreateFitButton();
+            GetNode<Control>("Frame/Header").AddChild(_fitBattlefield);
+            _fitBattlefield.Pressed += () => { if (!_turns.Active) _board.ReturnToFit(); };
+            _board.CameraChanged += UpdateFitControl;
+            _board.CameraReflowed += _turns.CompleteImmediately;
+            UpdateFitControl();
+        }
         _background = GetNode<AnimatedBackground>("AnimatedBackground");
         _ambientMotionAvailable = _background.MotionEnabled;
         _banner = GetNode<TerritoryScoreBanner>("Frame/Layout/BoardRenderer/TerritoryScoreBanner");
@@ -198,7 +263,7 @@ public partial class Main : Control
         _detail = GetNode<Label>("%Detail");
         _instruction = new StableInstructionLayout(_status, _detail,
             [SelectionInstruction, DraftRetryInstruction, CastleDraftRetryInstruction,
-                WaitingFor(PlayerId.PlayerOne), WaitingFor(PlayerId.PlayerTwo), CpuWaiting],
+                WaitingFor(PlayerId.PlayerOne), WaitingFor(PlayerId.PlayerTwo), CpuWaiting, PresentingTurn],
             InstructionStyle, [.. Rejections.Select(rejection => rejection.Text), UnknownRejection, CpuFailure], RejectionStyle);
         _players = GetNode<BoxContainer>("%Players");
         _playerOne = GetNode<Button>("%PlayerOne");
@@ -210,6 +275,7 @@ public partial class Main : Control
         _newMatchDialog = GetNode<NewMatchDialog>("ConfirmNewMatch");
         bool versusCpu = _configuration.CpuPlayer.HasValue;
         _newMatchDialog.Initialize(versusCpu, LoadPreviewVisuals);
+        _newMatchDialog.VisibilityChanged += () => _board.SetNavigationSuspended(_newMatchDialog.Visible);
 
         var panel = (StyleBoxFlat)_controls.GetThemeStylebox("panel").Duplicate();
         foreach (Side side in new[] { Side.Left, Side.Top, Side.Right, Side.Bottom })
@@ -228,8 +294,11 @@ public partial class Main : Control
         _board.SelectionConfirmed += SubmitSelection;
         _submit.Pressed += SubmitSelection;
         _restart.Pressed += RestartMatch;
-        _newMatch.Pressed += () => _newMatchDialog.Open(_mapChoice, _configuration.Difficulty,
-            MatchConfiguration.IsPlayable(_displayed.Phase));
+        _newMatch.Pressed += () =>
+        {
+            _turns.CompleteImmediately();
+            _newMatchDialog.Open(_mapChoice, _configuration.Difficulty, MatchConfiguration.IsPlayable(_displayed.Phase));
+        };
         _newMatchDialog.Confirmed += StartNewMatch;
 
         Resized += UpdateLayout;
@@ -239,6 +308,11 @@ public partial class Main : Control
     private void StartMatch(MatchConfiguration configuration)
     {
         PredefinedMap map = _mapChoice ?? PredefinedMapCatalog.BuiltIn.SelectRandom();
+        _turns.Discard();
+        _board.ResetGesture();
+        _board.SetPresentationBlocked(false);
+        _board.SetResolvedFeedback(null);
+        _board.ReturnToFit();
         _match.Detach(DisplayState);
         _presentation = null;
         _configuration = configuration;
@@ -282,6 +356,7 @@ public partial class Main : Control
 
     private void ApplyPresentationPreferences(PresentationPreferences preferences)
     {
+        _turns.CompleteImmediately();
         _board.ApplyPreferences(preferences);
         _banner.SetReducedMotion(preferences.ReduceMotion);
         _background.MotionEnabled = _ambientMotionAvailable && !preferences.ReduceMotion;
@@ -328,6 +403,7 @@ public partial class Main : Control
         _submit.CustomMinimumSize = submitMinimum;
         _restart.CustomMinimumSize = _restartButtonMinimum.Max(actionMinimum);
         _newMatch.CustomMinimumSize = actionMinimum;
+        if (_fitBattlefield is { } fit) fit.CustomMinimumSize = new Vector2(34, 34).Max(tapTarget);
         Rect2 content = MatchLayout.GetContentRect(viewport, safeArea);
         _newMatchDialog.Fit(content, actionMinimum);
         _frame.OffsetLeft = content.Position.X;
@@ -366,7 +442,7 @@ public partial class Main : Control
 
     private void SwitchPlayer(PlayerId player)
     {
-        if (!_configuration.AllowsHumanInput(player)) return;
+        if (_turns.Active || !_configuration.AllowsHumanInput(player)) return;
         if (_activePlayer != player)
         {
             _activePlayer = player;
@@ -377,7 +453,7 @@ public partial class Main : Control
 
     private void SubmitSelection()
     {
-        if (_match.Session is not { } session || _match.Cpu?.Failure is not null ||
+        if (_turns.Active || _match.Session is not { } session || _match.Cpu?.Failure is not null ||
             !_configuration.AllowsHumanInput(_activePlayer) || _board.SelectedPosition is not { } position)
         {
             return;
@@ -394,7 +470,15 @@ public partial class Main : Control
 
     private void RestartMatch()
     {
-        if (_match.Session is { } session) ShowRejection(session.RestartDraft(_displayed.RoundId));
+        if (_match.Session is not { } session) return;
+        if (session.Current.Phase is MatchPhase.OpeningRestartRequired or MatchPhase.Finished)
+        {
+            _turns.Discard();
+            _board.SetPresentationBlocked(false);
+            _board.SetResolvedFeedback(null);
+            _board.ReturnToFit();
+        }
+        ShowRejection(session.RestartDraft(session.Current.RoundId));
     }
 
     private void StartNewMatch()
@@ -415,6 +499,45 @@ public partial class Main : Control
 
     private void DisplayState(GameSessionSnapshot snapshot)
     {
+        if (_match.Session is not { } session || !ReferenceEquals(snapshot, session.Current)) return;
+        _match.Cpu?.Observe(snapshot);
+        var known = _presentation?.Latest;
+        _presentation?.Observe(snapshot);
+        if (_turns.Current is { } active)
+        {
+            if (active.Turn.After.RoundId == snapshot.RoundId) return;
+            // A newer authoritative publication supersedes work already in progress.
+            _turns.Discard();
+        }
+        if (_presentation?.Latest is { } turn && !ReferenceEquals(known, turn))
+        {
+            var preferences = _benchmark?.Options is { } options
+                ? new PresentationPreferences(options.ShowOpponent, options.ReduceMotion)
+                : _presentationSettings?.Current ?? _defaultPresentation;
+            var context = new TurnPresentationContext(session, turn, preferences,
+                _configuration.HumanPlayer, !_configuration.CpuPlayer.HasValue);
+            long effectStarted = _benchmark?.Options is { } benchmark && (benchmark.UsesCamera || benchmark.BoardTimings)
+                ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+            _turns.Present(context, FinishPresentation);
+            if (effectStarted != 0 && _turns.Active) _benchmark?.Mark("turn-effect-start", effectStarted);
+            if (_turns.Active)
+            {
+                _board.SetPresentationBlocked(true);
+                UpdateControls();
+            }
+        }
+        else PublishMatchState(snapshot);
+        RefreshTurnProcessing();
+    }
+
+    private void FinishPresentation(TurnPresentationContext context)
+    {
+        if (!ReferenceEquals(_match.Session, context.Session) || context.Session.Current.RoundId != context.Turn.After.RoundId) return;
+        PublishMatchState(context.Session.Current, context);
+    }
+
+    private void PublishMatchState(GameSessionSnapshot snapshot, TurnPresentationContext? context = null)
+    {
         bool versusCpu = _configuration.CpuPlayer.HasValue;
         bool changedRound = _displayed is null || _displayed.RoundId != snapshot.RoundId || _displayed.Phase != snapshot.Phase;
         long published = _benchmark is not null && changedRound && _displayed is { } previous &&
@@ -427,14 +550,14 @@ public partial class Main : Control
         }
 
         _displayed = snapshot;
-        _presentation?.Observe(snapshot);
-        _match.Cpu?.Observe(snapshot);
         // A submission flag can change without changing either target set or the provisional highlight.
         if (changedRound)
         {
             UpdateBoardView();
             _banner.ShowTerritory(snapshot.Board, snapshot.Territory);
+            _board.SetResolvedFeedback(context);
         }
+        _board.SetPresentationBlocked(false);
         UpdateControls();
         if (published != 0) _benchmark?.Mark("resolved-publication", published, snapshot.RoundId.ToString());
     }
@@ -456,7 +579,8 @@ public partial class Main : Control
         UpdatePlayerButton(_playerTwo, PlayerId.PlayerTwo, snapshot, playable, cpuFailed);
         _players.Visible = playable || _configuration.CpuPlayer.HasValue;
         _submit.Visible = playable;
-        _submit.Disabled = !playable || cpuFailed || _board.SelectedPosition is null;
+        _submit.Disabled = _turns.Active || !playable || cpuFailed || _board.SelectedPosition is null;
+        if (!_configuration.CpuPlayer.HasValue) _playerOne.Disabled = _playerTwo.Disabled = _turns.Active;
         _submit.Text = hasSubmitted ? ReviseCaption : SubmitCaption;
         _restart.Visible = !playable;
         _restart.Text = snapshot.Phase == MatchPhase.Finished ? RestartMatchCaption : RestartDraftCaption;
@@ -470,8 +594,13 @@ public partial class Main : Control
             _ => "Draft ended"
         };
         _ruleSetBadge.Text = RuleSetName(snapshot.RuleSet);
+        UpdateFitControl();
 
-        if (snapshot.FinalResult is { } result)
+        if (_turns.Active)
+        {
+            _detail.Text = PresentingTurn;
+        }
+        else if (snapshot.FinalResult is { } result)
         {
             _status.Text = ResultCaption(result.Winner);
         }
