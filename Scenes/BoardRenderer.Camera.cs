@@ -50,7 +50,9 @@ public partial class BoardRenderer
     private void RefreshBattlefieldCamera()
     {
         if (_battlefieldClip is not { } clip || _board is not { } board) return;
-        var view = new Rect2(0, BannerReserve, Size.X, Mathf.Max(0, Size.Y - BannerReserve));
+        // The fitted banner follows the centered grid, especially on tall phones.
+        float top = _scoreBanner is { } banner ? banner.Position.Y + banner.Size.Y : 0;
+        var view = new Rect2(0, top, Size.X, Mathf.Max(0, Size.Y - top));
         var next = new BattlefieldCamera(GetGeometry(board).Bounds, view);
         if (next == _camera) return;
         _gesture?.Suppress();

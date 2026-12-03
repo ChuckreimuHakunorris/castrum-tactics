@@ -59,6 +59,10 @@ func run() -> void:
 	await settle()
 	root.size = Vector2i(720, 880)
 	await start_game(true)
+	var tall_score: Control = board.get_node("TerritoryScoreBanner")
+	var score_bottom := tall_score.get_global_transform_with_canvas() * Vector2(0, tall_score.size.y)
+	expect(view().position.y >= score_bottom.y - 0.01,
+		"The tall battlefield clipping region can cover the stationary score banner.")
 	await verify_water_pixels()
 	await reveal(FIRST, NEARBY, false)
 	var retained: Node2D = board.get_node("BattlefieldClip/BattlefieldContent")

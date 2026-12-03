@@ -164,13 +164,13 @@ public partial class BoardRenderer : Control
             _anonymousVisuals = BoardVisuals.Anonymous(board);
         _board = board;
         _territory = territory;
-        if (dimensionsChanged) RefreshBattlefieldCamera();
         UpdateTerrainOverflow(board);
         ApplyLegalMaterial();
 
         if (piecesMayHaveChanged)
         {
             LayoutBanner(board);
+            if (dimensionsChanged) RefreshBattlefieldCamera();
             long syncStart = BenchmarkSpriteSync is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             UpdatePieceSprites(board);
             UpdateWaterReflections(board);
