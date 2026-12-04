@@ -10,6 +10,8 @@ Record frame interval P95/P99, 22 ms and 33.33 ms exceedance counts, draw calls,
 
 Milestone 10C.0 started from integrated 10C `3e0fbb66378101bbb7c95a7c5639df932a99e1e6` (PR #29). PR #30 integrated the benchmark runner. All seven native baseline runs are complete. This guide describes how to repeat them and preserves the earlier software-rendered evidence. [Native baseline and review](NativeRenderingBaseline.md) · [10B art verification](BoardArtVerification.md) · [10C interaction verification](InteractionVerification.md)
 
+The benchmark runner keeps knights static during the Stage 1 idle animation experiment to preserve the established workloads. The owner-approved feature comparison will be added to the relevant native workloads in final verification. [Stage 1 scope](KnightIdleAnimation.md#stage-1-verification)
+
 ## Start here
 
 Use the integrated code for new runs and record the exact revision.

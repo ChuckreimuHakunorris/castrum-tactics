@@ -5,7 +5,7 @@
 
 - Add meaningful XML documentation to new or changed public C# APIs. Include parameters, return values, exceptions, and behavioral constraints where applicable.
 - Update the affected documentation with any change to a public API or documented behavior. Record milestone status in the [roadmap](Documentation/DevelopmentRoadmap.md) and accepted choices in the [decision log](Documentation/DecisionLog.md). Keep historical study results and their tested revisions intact.
-- Run the [engineering checks](Documentation/EngineeringVerification.md#local-commands-and-ci) before review. Keep frozen sources and recorded evidence out of formatting changes and review [archive manifest changes](Documentation/EngineeringVerification.md#archive-integrity) explicitly.
+- Use the [engineering checks](Documentation/EngineeringVerification.md#local-commands-and-ci) appropriate to the current stage below. Keep frozen sources and recorded evidence out of formatting changes and review [archive manifest changes](Documentation/EngineeringVerification.md#archive-integrity) explicitly.
 - Follow the [visual development roadmap](Documentation/VisualDevelopmentRoadmap.md) and keep board visuals separate from authoritative match state.
 - Add useful development and playtesting adjusters to the [F12 Debug Menu](Documentation/VisualArchitecture.md#debug-menu). Give each feature a section with explicit defaults. Keep tuning session-local and keep the menu unavailable in release builds, on mobile and during benchmarks.
 - Follow the [documentation contributor guide](Documentation/contributing.md) when changing the site. Keep generated DocFX output out of version control.
@@ -26,3 +26,12 @@
 - Follow [CPU opening strategy](Documentation/CpuOpeningStrategy.md) for draft changes. Use authoritative previews and compare draft policies with the same frozen Main policy on held-out maps.
 
 - Keep the 8D.4 CPU baseline in its separate development assembly. Use the [8E calibration](Documentation/CpuDifficultyCalibration.md) and [battlefield audit](Documentation/BattlefieldBalance.md) when extending the ladder or map research. Keep generated maps and instrumentation out of ordinary gameplay builds.
+
+
+## Feature development workflow
+
+1. **Implementation.** Implement the feature. Add and run appropriate automated correctness tests, necessary functional checks and targeted regressions. Produce playable builds on the relevant platforms and open or update the feature pull request. Defer comprehensive performance benchmarks and final verification.
+2. **Owner playtesting and refinement.** Give the project owner the builds and playtest instructions. Make requested adjustments and repeat the relevant targeted correctness and regression checks after each change. Continue until the owner explicitly approves the feature.
+3. **Final verification.** Begin only after explicit owner approval. Run the comprehensive regression suite and relevant native performance benchmarks. Compare with the appropriate accepted baseline. Complete final platform export and installation verification, finalize documentation and evidence, and prepare the pull request for final review and merging.
+
+Performance-focused tasks and targeted investigations of suspected performance problems may require benchmarks during implementation. Every stage still requires the correctness checks needed for its changes and investigation of obvious performance problems.

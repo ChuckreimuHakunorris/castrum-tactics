@@ -104,6 +104,8 @@ Both platforms use the same post-resolution coordinator for effect ordering, inp
 
 ## 10E · Animation and feedback
 
+10E.1 tests procedural breathing, plume sway and an exposed cape hem on the existing knight sprite. Owner playtesting precedes a full benchmark campaign. [Knight idle experiment](KnightIdleAnimation.md)
+
 Build on the 10A turn record, 10B art, 10C indicators and the 10D transform and effect coordinator. Focus on the individual visuals for knight idle motion, placements, captures, upgrades, collisions, graves and support eliminations. Group scheduling, authoritative publication, input gating, cancellation and reduced-motion coordination are available from 10D.
 
 Build richer reveal effects around the existing perspective-aware opponent pulse. Identify events by session and round, and cancel obsolete effects on replacement and restart. Respect the independent turn-resolution animation preference. Use restrained feedback when reduced motion is on and show the authoritative result immediately when resolution animations are off. Check timing and large-board performance on both platforms.

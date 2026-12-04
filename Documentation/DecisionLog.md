@@ -4,6 +4,7 @@ The linked records carry the original rationale and evidence. Add durable decisi
 
 | Status | Context and decision | Rationale and consequence |
 | --- | --- | --- |
+| Implemented for Stage 1 | Test procedural deformation of the approved knight texture with independently weighted breathing, plume and cape motion. | Keep the original static material for reduced motion and side-by-side tuning. Owner playtesting precedes final benchmarks. [Knight idle experiment](KnightIdleAnimation.md) |
 | Implemented, awaiting visual acceptance | Use schematic terrain in New Match with one shared pixel-aligned grid. | Mechanical layouts supply accessibility and starts. Sidecars supply terrain and bridge orientation. The preview uses geometric symbols and the match resolves production artwork independently. [Schematic preview and grid verification](MapPreviewVerification.md) |
 | Accepted | Extend the F12 reflection opacity range to 1.00 and set the default to 0.80. | The shader and Debug Menu use the same default. [Debug Menu](VisualArchitecture.md#debug-menu) |
 | Accepted | Use Godot .NET with C# and the Compatibility renderer for Windows and Android. | C# keeps domain rules shareable and testable independently of Godot. Desktop and Android require separate export verification. [Technology stack](GameDesign.md#22-intended-platforms-and-technology-direction) |

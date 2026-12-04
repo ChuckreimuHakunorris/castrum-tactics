@@ -9,7 +9,9 @@ internal sealed class FactionPieceArt(Texture2D texture, Texture2D mask, float c
 
     internal float CellFootprint { get; } = cellFootprint;
 
-    internal Sprite2D CreateSprite(PlayerId owner)
+    internal Texture2D RecolorMask => mask;
+
+    internal ShaderMaterial MaterialFor(PlayerId owner)
     {
         if (!_materials.TryGetValue(owner, out ShaderMaterial material))
         {
@@ -21,14 +23,16 @@ internal sealed class FactionPieceArt(Texture2D texture, Texture2D mask, float c
             _materials.Add(owner, material);
         }
 
-        return new Sprite2D
-        {
-            Texture = texture,
-            Material = material,
-            TextureFilter = linear ? CanvasItem.TextureFilterEnum.Linear : CanvasItem.TextureFilterEnum.Nearest,
-            Centered = true,
-        };
+        return material;
     }
+
+    internal Sprite2D CreateSprite(PlayerId owner) => new()
+    {
+        Texture = texture,
+        Material = MaterialFor(owner),
+        TextureFilter = linear ? CanvasItem.TextureFilterEnum.Linear : CanvasItem.TextureFilterEnum.Nearest,
+        Centered = true,
+    };
 
     internal static void Place(Sprite2D sprite, Rect2 tile, float cellFootprint)
     {

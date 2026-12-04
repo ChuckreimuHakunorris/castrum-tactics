@@ -52,6 +52,7 @@ public partial class Main
             return true;
         }
         _benchmark = new RenderBenchmarkRunner(this, request);
+        _board.SetKnightIdleTuning(KnightIdleSettings.Defaults with { Enabled = false });
         if (request.Options.UsesCamera)
         {
             _board.BenchmarkCameraUpdate = started => _benchmark.Mark("camera-transform", started);
