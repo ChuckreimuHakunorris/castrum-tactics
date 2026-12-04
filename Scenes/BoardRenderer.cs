@@ -89,8 +89,8 @@ public partial class BoardRenderer : Control
     /// <remarks>The renderer leaves the highlight in place for the caller to submit or clear.</remarks>
     public event Action? SelectionConfirmed;
 
-    /// <summary>Gets the actual square-cell grid bounds in the renderer's local coordinates.</summary>
-    /// <returns>The rendered grid rectangle, or an empty rectangle before a board is assigned.</returns>
+    /// <summary>Gets the fitted square-cell grid bounds in the renderer's local coordinates.</summary>
+    /// <returns>The grid rectangle at fit, or an empty rectangle before a board is assigned.</returns>
     public Rect2 GetRenderedGridBounds() => _board is { } board ? GetGeometry(board).Bounds : default;
 
     /// <summary>Displays the supplied board, updates its pieces, and clears the provisional selection.</summary>
@@ -169,8 +169,8 @@ public partial class BoardRenderer : Control
 
         if (piecesMayHaveChanged)
         {
-            LayoutBanner(board);
-            if (dimensionsChanged) RefreshBattlefieldCamera();
+            if (!CameraEnabled) LayoutBanner(board);
+            else if (dimensionsChanged) RefreshBattlefieldCamera();
             long syncStart = BenchmarkSpriteSync is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             UpdatePieceSprites(board);
             UpdateWaterReflections(board);
@@ -180,6 +180,7 @@ public partial class BoardRenderer : Control
         }
         else if (_reflectionsDirty) UpdateWaterReflections(board);
 
+        UpdateLastMovePulse();
         RedrawTerrain();
         _waterForeground?.QueueRedraw();
         _forestSurface?.Canvas.QueueRedraw();
@@ -191,7 +192,10 @@ public partial class BoardRenderer : Control
     {
         bool changed = _preferences.ShowOpponentLegalTargets != preferences.ShowOpponentLegalTargets ||
             _preferences.ReduceMotion != preferences.ReduceMotion;
+        bool pulseMotionChanged = _preferences.ReduceMotion != preferences.ReduceMotion ||
+            _preferences.PlayTurnResolutionAnimations != preferences.PlayTurnResolutionAnimations;
         _preferences = preferences;
+        if (pulseMotionChanged) ApplyLastMoveMotion();
         if (!changed) return;
         ApplyLegalMaterial();
         _waterSurface?.SetEffects(_waterMode, !_preferences.ReduceMotion);
@@ -333,6 +337,7 @@ public partial class BoardRenderer : Control
         _castleTiling = enabled;
         if (_board is not { } board) return;
         UpdatePieceSprites(board);
+        UpdateLastMovePulse();
         UpdateWaterReflections(board);
     }
 
@@ -512,22 +517,26 @@ public partial class BoardRenderer : Control
         SelectionChanged?.Invoke();
     }
 
-    /// <summary>Draws the frame, terrain and secured territory beneath pieces and indicators.</summary>
+    /// <summary>Draws the visible board frame and, on desktop, the battlefield beneath pieces and indicators.</summary>
     public override void _Draw()
     {
-        if (!CameraEnabled) DrawBattlefield();
+        if (_board is not { } board || _frameStyle is null) return;
+        var geometry = GetGeometry(board);
+        if (geometry.CellPitch <= 0) return;
+        var frame = CameraEnabled ? _cameraWindow : geometry.Bounds;
+        if (frame.HasArea()) DrawStyleBox(_frameStyle, frame.Grow(2));
+        if (!CameraEnabled) DrawBattlefield(board, geometry);
     }
 
-    private void DrawBattlefield()
+    private void DrawZoomedBattlefield()
     {
-        if (_board is not { } board || Size.X <= 0 || Size.Y <= 0)
-        {
-            return;
-        }
-
+        if (_board is not { } board) return;
         var geometry = GetGeometry(board);
-        if (geometry.CellPitch <= 0 || _frameStyle is null) return;
-        BattlefieldContent.DrawStyleBox(_frameStyle, geometry.Bounds.Grow(2));
+        if (geometry.CellPitch > 0) DrawBattlefield(board, geometry);
+    }
+
+    private void DrawBattlefield(BoardState board, BoardGeometry geometry)
+    {
         _waterSurface?.Fit(geometry.Bounds, CameraEnabled);
         _bridgeRailings?.Fit(geometry.Bounds.Position, geometry.CellPitch);
         _forestSurface?.Fit(geometry.Bounds, CameraEnabled);
@@ -868,6 +877,11 @@ public partial class BoardRenderer : Control
 
     private void RemovePieceSprite(Sprite2D sprite)
     {
+        if (_lastMovePulse is { } pulse && pulse.GetParent() == sprite)
+        {
+            pulse.Hide();
+            pulse.Reparent(BattlefieldContent, keepGlobalTransform: false);
+        }
         BattlefieldContent.RemoveChild(sprite);
         sprite.QueueFree();
     }
@@ -928,7 +942,7 @@ public partial class BoardRenderer : Control
     {
         if (_board is { } board)
         {
-            LayoutBanner(board);
+            if (!CameraEnabled) LayoutBanner(board);
             LayoutPieceSprites(board);
             UpdateWaterReflections(board);
         }

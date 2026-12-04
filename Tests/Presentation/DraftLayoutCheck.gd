@@ -56,7 +56,7 @@ func run() -> void:
 		await check_interaction_indicators()
 	if not failed:
 		print("Verified the Classic walkthrough, Knight Support eliminations and scores, draft revision, restarts, map selection and previews.")
-		quit()
+	quit(1 if failed else 0)
 
 func check_interaction_indicators() -> void:
 	var game := MATCH_SCENE.instantiate()
@@ -181,6 +181,7 @@ func check_connected_castles() -> void:
 	var submit: Button = game.get_node("%Submit")
 	var dimensions := Vector2(6, 5)
 	await play(board, one, submit, Vector2.ZERO, dimensions)
+	expect(board.find_child("OpponentLastMovePulse", true, false) == null, "A pending draft action was indicated.")
 	await play(board, two, submit, Vector2(2, 2), dimensions)
 	await play(board, one, submit, Vector2(1, 0), dimensions)
 	await play(board, two, submit, Vector2(2, 1), dimensions)
@@ -242,6 +243,7 @@ func check_knight_support_local() -> void:
 	var game := MATCH_SCENE.instantiate()
 	game.set("Mode", 1)
 	game.set("MapIdOverride", "open-meadow")
+	game.call("SetTemporaryPresentation", true, false, true)
 	root.add_child(game)
 	await settle()
 	var board: Control = game.get_node("%BoardRenderer")
@@ -259,14 +261,23 @@ func check_knight_support_local() -> void:
 	expect(phase.text == "Main · Turn 1", "Knight Support did not enter Main after the draft.")
 	expect(piece_art_at(board, Vector2.ZERO, dimensions) == "castle_base.png" and
 		piece_art_at(board, Vector2(2, 2), dimensions) == "castle_base.png", "Starting castles were not rendered.")
+	check_opponent_pulse(board, Vector2.ZERO, dimensions, Color("#f06c68"))
+	one.pressed.emit()
+	check_opponent_pulse(board, Vector2(2, 2), dimensions, Color("#69a4ff"))
 	check_banner(board, dimensions, ["1", "1"])
 	await play(board, one, submit, Vector2(1, 0), dimensions)
 	await play(board, two, submit, Vector2(2, 1), dimensions)
 	expect(piece_art_at(board, Vector2(1, 0), dimensions) == "knight_base.png", "First-turn castle support failed.")
+	check_opponent_pulse(board, Vector2(1, 0), dimensions, Color("#f06c68"))
 	await play(board, one, submit, Vector2(2, 0), dimensions)
 	expect(piece_art_at(board, Vector2(2, 0), dimensions).is_empty(), "Pending placement was rendered.")
 	await play(board, two, submit, Vector2(1, 0), dimensions)
 	expect(piece_art_at(board, Vector2(2, 0), dimensions) == "grave.png", "Unsupported placement did not render a grave.")
+	check_opponent_pulse(board, Vector2(2, 0), dimensions, Color("#f06c68"))
+	game.call("SetTemporaryPresentation", true, true, true)
+	var pulse: Node2D = board.find_child("OpponentLastMovePulse", true, false)
+	if pulse != null:
+		expect(not pulse.material.get_shader_parameter("animated"), "Reduced motion kept the grave pulse animated.")
 	expect(board.call("ReadGroundDamage", 2, 0) == 1 and board.call("ReadGroundDamage", 1, 2) == 0,
 		"Ground damage was not independent of piece status.")
 	expect(board.call("ReadDamageMarkerCount", 2, 0) == 0, "A Knight Support grave drew damage markers.")
@@ -281,6 +292,7 @@ func check_knight_support_local() -> void:
 	for collision: Vector2 in [Vector2(1, 1), Vector2(0, 1), Vector2(1, 0)]:
 		await play(board, one, submit, collision, dimensions)
 		await play(board, two, submit, collision, dimensions)
+		check_opponent_pulse(board, collision, dimensions, Color("#f06c68"))
 	expect(phase.text == "Match complete" and game.get_node("%Status").text == "Player Two wins",
 		"Knight Support showed the wrong final outcome.")
 	check_banner(board, dimensions, ["1", "24"])
@@ -290,16 +302,32 @@ func check_knight_support_local() -> void:
 	expect(board.call("ReadTerrainVariation", 2, 0) == grass, "Restart or resize changed the grass selection.")
 	expect(board.call("ReadTerrainTexture", 2, 0) == healthy_texture, "Restart did not restore the healthy ground texture.")
 	check_banner(board, dimensions, ["0", "0"])
+	expect(pulse == null or not pulse.is_visible_in_tree(), "Restart kept the pulse from the previous match.")
+	await play(board, one, submit, Vector2.ZERO, dimensions)
+	await play(board, two, submit, Vector2.ZERO, dimensions)
+	expect(piece_art_at(board, Vector2.ZERO, dimensions) == "grave.png", "The shared draft start did not make a grave.")
+	check_opponent_pulse(board, Vector2.ZERO, dimensions, Color("#f06c68"))
 	game.queue_free()
 	await process_frame
 
 func piece_art_at(board: Control, coordinate: Vector2, dimensions: Vector2) -> String:
+	var sprite := piece_sprite_at(board, coordinate, dimensions)
+	return sprite.texture.resource_path.get_file() if sprite != null else ""
+
+func piece_sprite_at(board: Control, coordinate: Vector2, dimensions: Vector2) -> Sprite2D:
 	var grid: Rect2 = board.call("GetRenderedGridBounds")
 	var center := grid.position + (coordinate + Vector2(0.5, 0.5)) * grid.size / dimensions
 	for child in board.get_children():
 		if child is Sprite2D and child.position.is_equal_approx(center):
-			return child.texture.resource_path.get_file()
-	return ""
+			return child
+	return null
+
+func check_opponent_pulse(board: Control, coordinate: Vector2, dimensions: Vector2, expected_color: Color) -> void:
+	var pulse: Node2D = board.find_child("OpponentLastMovePulse", true, false)
+	var piece := piece_sprite_at(board, coordinate, dimensions)
+	expect(piece != null and pulse != null and pulse.is_visible_in_tree() and pulse.get_parent() == piece and
+		pulse.material.get_shader_parameter("opponent_color").is_equal_approx(expected_color),
+		"The last move pulse did not use only the opponent piece and faction color.")
 
 func check_map_selection() -> void:
 	var game := MATCH_SCENE.instantiate()
@@ -631,6 +659,10 @@ func check_complete_match(game: Control) -> void:
 				"The authoritative area did not shrink when a collision created a grave.")
 			expect(board.call("ReadGroundDamage", 2, 2) > 0 and board.call("ReadDamageMarkerCount", 2, 2) == 0,
 				"A Classic grave lost its terrain wear or drew damage markers.")
+			check_opponent_pulse(board, turn[0], Vector2(7, 5), Color("#f06c68"))
+			one.pressed.emit()
+			check_opponent_pulse(board, turn[0], Vector2(7, 5), Color("#69a4ff"))
+			two.pressed.emit()
 			await capture("10c-after-grave")
 	var heading: Label = game.get_node("%Status")
 	expect(phase.text == "Match complete" and heading.text == "Player Two wins", "Missing final outcome.")

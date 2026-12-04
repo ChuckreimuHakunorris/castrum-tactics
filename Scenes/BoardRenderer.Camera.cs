@@ -9,11 +9,10 @@ public partial class BoardRenderer
     private const float TapSlop = 10;
     private Control? _battlefieldClip;
     private Node2D? _battlefieldContent;
-    private Node2D? _resolvedActionOverlay;
     private BattlefieldGesture? _gesture;
     private BattlefieldCamera _camera;
+    private Rect2 _cameraWindow;
     private CameraPose _cameraPose = CameraPose.Fit;
-    private TurnPresentationContext? _feedback;
     private bool _cameraReview;
     private bool _navigationSuspended;
     private bool _emulatedMouseCaptured;
@@ -36,12 +35,9 @@ public partial class BoardRenderer
         _gesture = new BattlefieldGesture();
         _battlefieldClip = new Control { Name = "BattlefieldClip", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
         _battlefieldContent = new Node2D { Name = "BattlefieldContent" };
-        _battlefieldContent.Draw += DrawBattlefield;
+        _battlefieldContent.Draw += DrawZoomedBattlefield;
         AddChild(_battlefieldClip);
         _battlefieldClip.AddChild(_battlefieldContent);
-        _resolvedActionOverlay = new Node2D { Name = "ResolvedActions", ZIndex = SelectionLayer };
-        _resolvedActionOverlay.Draw += DrawResolvedActions;
-        BattlefieldContent.AddChild(_resolvedActionOverlay);
         SetProcessInput(true);
     }
 
@@ -49,19 +45,16 @@ public partial class BoardRenderer
 
     private void RefreshBattlefieldCamera()
     {
-        if (_battlefieldClip is not { } clip || _board is not { } board) return;
-        // The fitted banner follows the centered grid, especially on tall phones.
-        float top = _scoreBanner is { } banner ? banner.Position.Y + banner.Size.Y : 0;
-        var view = new Rect2(0, top, Size.X, Mathf.Max(0, Size.Y - top));
-        var next = new BattlefieldCamera(GetGeometry(board).Bounds, view);
+        if (!CameraEnabled || _board is not { } board) return;
+        // The board control is inside the safe area. Reserve space for the frame and banner.
+        var limits = new Rect2(new Vector2(FrameReserve, BannerReserve + FrameReserve),
+            (Size - new Vector2(2 * FrameReserve, BannerReserve + 2 * FrameReserve)).Max(Vector2.Zero));
+        var next = new BattlefieldCamera(GetGeometry(board).Bounds, limits);
         if (next == _camera) return;
         _gesture?.Suppress();
         var pose = next.Reflow(_camera, _cameraPose);
         _camera = next;
-        clip.Position = view.Position;
-        clip.Size = view.Size;
         ApplyCamera(pose, force: true);
-        _resolvedActionOverlay?.QueueRedraw();
         CameraReflowed?.Invoke();
     }
 
@@ -90,40 +83,7 @@ public partial class BoardRenderer
         _gesture?.Suppress();
         if (_legalOverlay is { } legal) legal.Visible = !blocked;
         if (_selectionOverlay is { } selection) selection.Visible = !blocked;
-        if (_resolvedActionOverlay is { } resolved) resolved.Visible = !blocked;
-    }
-
-    internal void SetResolvedFeedback(TurnPresentationContext? feedback)
-    {
-        if (!CameraEnabled) return;
-        _feedback = feedback;
-        _resolvedActionOverlay?.QueueRedraw();
-    }
-
-    private void DrawResolvedActions()
-    {
-        if (_feedback is not { } context || _board is not { } board || _resolvedActionOverlay is not { } overlay) return;
-        var geometry = GetGeometry(board);
-        if (geometry.CellPitch <= 0) return;
-        bool collision = context.Turn.PlayerOne == context.Turn.PlayerTwo;
-        if (collision) DrawMark(context.Turn.PlayerOne, new Color("#ffe19e"));
-        else
-        {
-            if (context.SharedDevice || context.Perspective != PlayerId.PlayerOne)
-                DrawMark(context.Turn.PlayerOne, FactionPalette.GetColor(PlayerId.PlayerOne));
-            if (context.SharedDevice || context.Perspective != PlayerId.PlayerTwo)
-                DrawMark(context.Turn.PlayerTwo, FactionPalette.GetColor(PlayerId.PlayerTwo));
-        }
-        if (context.Turn.AutomaticDraftCollision is { } forced) DrawMark(forced, new Color("#ffe19e"));
-
-        void DrawMark(BoardPosition position, Color color)
-        {
-            var tile = geometry.GetCellRect(position);
-            var center = tile.Position + new Vector2(tile.Size.X * 0.5f, tile.Size.Y * 0.17f);
-            var half = new Vector2(tile.Size.X * 0.15f, tile.Size.Y * 0.04f);
-            overlay.DrawRect(new Rect2(center - half, 2 * half).Grow(geometry.CellPitch * 0.025f), new Color("#152238"));
-            overlay.DrawRect(new Rect2(center - half, 2 * half), color);
-        }
+        UpdateLastMovePulse();
     }
 
     internal CameraPose CameraTarget(TurnPresentationContext context)
@@ -137,12 +97,21 @@ public partial class BoardRenderer
 
     internal void ApplyCamera(CameraPose pose, bool force = false)
     {
-        if (_battlefieldContent is not { } content) return;
+        if (_battlefieldContent is not { } content || _battlefieldClip is not { } clip) return;
         long start = BenchmarkCameraUpdate is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         pose = _camera.Clamp(pose);
         if (!force && pose == _cameraPose) return;
         _cameraPose = pose;
-        content.Transform = new Transform2D(0, Vector2.One * pose.Zoom, 0, pose.Offset - _camera.View.Position);
+        var window = _camera.WindowAt(pose.Zoom);
+        if (force || window != _cameraWindow)
+        {
+            _cameraWindow = window;
+            clip.Position = window.Position;
+            clip.Size = window.Size;
+            _scoreBanner?.AlignWith(window, BannerReserve);
+            QueueRedraw();
+        }
+        content.Transform = new Transform2D(0, Vector2.One * pose.Zoom, 0, pose.Offset - window.Position);
         CameraChanged?.Invoke();
         BenchmarkCameraUpdate?.Invoke(start);
     }
@@ -157,7 +126,7 @@ public partial class BoardRenderer
             if (mouse is InputEventMouseButton { ButtonIndex: MouseButton.Left } button)
             {
                 if (button.Pressed) _emulatedMouseCaptured = gesture.Captured ||
-                    _camera.View.HasPoint(MakeCanvasPositionLocal(button.Position));
+                    _cameraWindow.HasPoint(MakeCanvasPositionLocal(button.Position));
                 if (_emulatedMouseCaptured) GetViewport().SetInputAsHandled();
                 if (!button.Pressed) _emulatedMouseCaptured = false;
             }
@@ -171,13 +140,13 @@ public partial class BoardRenderer
             Vector2 point = MakeCanvasPositionLocal(touch.Position);
             if (touch.Pressed && !touch.Canceled)
             {
-                if (gesture.Press(touch.Index, point, _camera.View.HasPoint(point), PresentationBlocked))
+                if (gesture.Press(touch.Index, point, _cameraWindow.HasPoint(point), PresentationBlocked))
                     GetViewport().SetInputAsHandled();
                 return;
             }
             if (gesture.Captured) GetViewport().SetInputAsHandled();
             if (gesture.Release(touch.Index, point, touch.Canceled, TapSlop) is { } tap &&
-                _camera.View.HasPoint(tap) && _board is { } board)
+                _cameraWindow.HasPoint(tap) && _board is { } board)
                 SelectAt(board, _cameraPose.Unproject(tap));
             return;
         }
@@ -193,14 +162,14 @@ public partial class BoardRenderer
     private Vector2 GetCameraReviewPoint(int x, int y) => _board is { } board
         ? GetGlobalTransformWithCanvas() * _cameraPose.Project(GetGeometry(board).GetCellRect(new(x, y)).GetCenter()) : Vector2.Zero;
     private float GetCameraReviewZoom() => _cameraPose.Zoom;
-    private Rect2 GetCameraReviewView() => GetGlobalTransformWithCanvas() * _camera.View;
+    private Rect2 GetCameraReviewView() => GetGlobalTransformWithCanvas() * _cameraWindow;
     private void FocusCameraForReview(float zoom, int x, int y)
     {
         if (_cameraReview && _board is { } board) FocusCamera(zoom, GetGeometry(board).GetCellRect(new(x, y)).GetCenter());
     }
 
     internal void FocusCamera(float zoom, Vector2 fittedPoint) =>
-        ApplyCamera(new(zoom, _camera.View.GetCenter() - fittedPoint * zoom));
+        ApplyCamera(new(zoom, _camera.WindowAt(zoom).GetCenter() - fittedPoint * zoom));
 
     internal void DriveCameraBenchmark(string motion, double elapsed, float zoom)
     {

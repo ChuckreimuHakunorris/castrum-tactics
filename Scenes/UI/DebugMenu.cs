@@ -9,7 +9,8 @@ internal static class DebugMenu
     internal static Window Create(Control owner, Action<IReadOnlyDictionary<string, Variant>> applyWater,
         Action<ForestSettings> applyForest, Action<bool> applyCastleTiling, Action<SnowSettings> applySnow,
         Action<SandSettings> applySand, Action<ShorelineSettings> applyShoreline, Action<BridgeSettings> applyBridges,
-        Action<TerrainOverflowSettings> applyOverflow, Action<SettlementSettings> applySettlements)
+        Action<TerrainOverflowSettings> applyOverflow, Action<SettlementSettings> applySettlements,
+        Action<float, float> applyLastMove)
     {
         const int width = 375;
         Vector2 viewport = owner.GetViewportRect().Size;
@@ -51,6 +52,7 @@ internal static class DebugMenu
         var sand = new Section(fields, "Sand", "Sand terrain", ApplySand);
         var overflow = new Section(fields, "TerrainOverflow", "Terrain overflow", ApplyOverflow);
         var settlements = new Section(fields, "Settlements", "Settlements", ApplySettlements);
+        var lastMove = new Section(fields, "OpponentLastMove", "Opponent last move", ApplyLastMove);
         AddWaterSections(surface, reflections, foam);
         shoreline.Toggle("shoreline_enabled", "Environment-independent ground", ShorelineSettings.Defaults.Enabled);
         shoreline.Choice("shoreline_family", "Ground family", ["Automatic", "Grass", "Snow", "Sand"]);
@@ -87,12 +89,14 @@ internal static class DebugMenu
         settlements.Choice("settlement_roof", "Roof palette",
             ["Automatic", "Terracotta", "Slate", "Green", "Ochre", "Brown", "Purple"]);
         settlements.Toggle("settlement_paving", "Show cobblestone", SettlementSettings.Defaults.Paving);
+        lastMove.Number("last_move_opacity", "Peak opacity (%)", BoardRenderer.DefaultLastMoveOpacity * 100, 0, 100, 1);
+        lastMove.Number("last_move_period", "Pulse period (s)", BoardRenderer.DefaultLastMovePeriod, 0.75, 4, 0.05);
 
         var reset = new Button { Name = "Reset", Text = "Reset all to defaults" };
         column.AddChild(reset);
         reset.Pressed += () =>
         {
-            foreach (var section in new[] { surface, reflections, foam, shoreline, bridges, forest, castles, snow, sand, overflow, settlements })
+            foreach (var section in new[] { surface, reflections, foam, shoreline, bridges, forest, castles, snow, sand, overflow, settlements, lastMove })
                 section.Reset(notify: false);
             foreach (var section in new[] { surface, reflections, foam }) MergeWater(section.Values);
             applyWater(waterValues);
@@ -104,6 +108,7 @@ internal static class DebugMenu
             ApplyShoreline(shoreline.Values);
             ApplyBridges(bridges.Values);
             ApplySettlements(settlements.Values);
+            ApplyLastMove(lastMove.Values);
         };
         return window;
 
@@ -125,6 +130,9 @@ internal static class DebugMenu
             values["forest_mirror"].AsBool(), values["forest_markers"].AsBool(), values["forest_boundaries"].AsBool()));
 
         void ApplyCastles(IReadOnlyDictionary<string, Variant> values) => applyCastleTiling(values["castle_tiling"].AsBool());
+
+        void ApplyLastMove(IReadOnlyDictionary<string, Variant> values) =>
+            applyLastMove(values["last_move_opacity"].AsSingle() / 100, values["last_move_period"].AsSingle());
 
         void ApplyBridges(IReadOnlyDictionary<string, Variant> values) => applyBridges(new(
             values["bridge_railings"].AsBool(), values["bridge_horizontal_height"].AsSingle() / 100,

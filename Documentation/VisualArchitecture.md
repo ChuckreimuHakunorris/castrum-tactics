@@ -96,6 +96,8 @@ Press **F12** on a wet or dry board in a desktop debug build. The menu opens wit
 
 **Settlements** starts collapsed. Bushes, ruins, cottages and roof palettes default to **Automatic**, which uses the resolved map appearance. Cobblestone visibility defaults to on. The section and global reset restore those defaults.
 
+**Opponent last move** starts collapsed. Peak opacity defaults to 60% and the pulse period defaults to 1.25 seconds. The reduced-motion treatment uses a steady tint at 60% of the selected peak.
+
 **Snow terrain** controls both base and accent enablement, unaccented mound chance, overall accent chance, relative accent weights, size, displacement and horizontal mirroring. Changes recompute the current snow appearances from the same samples. **Forests** adjusts both tree families together.
 
 Castles use standalone artwork by default. **Castles → Connected castle artwork** enables the retained tiling rules and refreshes the current sprites, water reflections and foreground forest overlap from the same board snapshot.
@@ -138,16 +140,16 @@ The water foreground canvas draws full-square decks, north, west and east rails,
 
 | Order | Owner |
 | --- | --- |
-| Backing and chrome | The scene background, pale-blue battlefield frame and fit-space score banner. The board reserves space outside its logical cells for the frame and shadow. |
+| Backing and chrome | The scene background, pale-blue battlefield frame and score banner. The board reserves space for the frame, shadow and banner outside the clipped content. |
 | Base, transition, prop, then territory tint | BoardRenderer's tile pass and BoardTerrainArt's cached terrain lookups. Optional decorations stay within the tile. Territory and damage remain visible. |
 | Grid and pieces | Existing TileGrid overlay and piece sprites. FactionPieceArt caches materials by owner and fits artwork into the shared cell geometry. |
 | Damage cues | A shared layer above pieces and tint and below legal indicators. Authoritative health selects terrain wear beneath every occupant. The damage layer shows corner marks only on damaged empty playable cells and knight cells. |
 | Legal and provisional overlays | LegalTargets draws shared gold shield art in Draft and faction-colored frames in Main. ProvisionalSelection draws a static pale cyan frame above both. |
-| Resolved effects | The Android camera displays a compact resolved-action marker in the battlefield subtree. The shared coordinator supplies the outcome and effect lifecycle. |
+| Resolved effects | The latest opponent piece carries a faction-colored overlay after outcome publication. The pulse follows that sprite beneath foreground railings and foliage on both platforms. |
 
 BoardGeometry defines shared square cells, bounds, margins, sprite fitting and the right/bottom shared-edge convention. Input converts a viewport point through Godot's inverse canvas transform before testing these cells.
 
-Android applies one transform to the clipped battlefield and its inverse to input. The score and controls stay in fit space. [Camera architecture](BattlefieldCamera.md#what-the-camera-moves)
+Android applies one transform to the battlefield content and its inverse to input. The camera window grows within the safe layout and clips the content. The border and score banner follow the window geometry at their regular drawing scale. [Camera architecture](BattlefieldCamera.md#what-the-camera-moves)
 
 CastleTopology derives N/E/S/W bits 0–3 from orthogonally adjacent same-owner castles on the final board. Mask zero uses the padded singleton. Nonzero masks occupy the full square, with one of four façade bases or one of eight pavement bases selected by the presentation lookup. A façade terminates wherever it lacks a friendly horizontal connection. A pavement tile also selects a side rampart where it meets a friendly façade. Façades have matching tint masks and all pavement bases share the centered crystal tint. Offline composition keeps each occupied cell at one sprite using the existing faction shader. [Assembly mapping](BoardArtVerification.md#connected-castle-assembly)
 

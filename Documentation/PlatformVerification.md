@@ -38,7 +38,7 @@ The Android build is configured for automatic rotation between portrait and land
 
 Use the signed debug package on an unlocked physical device with auto-rotate enabled. Start on **Great Divide** for the automatic framing checks. Repeat navigation on a small map and on boards with mixed shorelines, forest, wide bridges and settlement artwork.
 
-1. Pinch in and out using both stationary and moving midpoints. Pan with one finger, reach all four edges and use **Fit battlefield**. Check smooth movement, square cells and a stationary score banner and controls.
+1. Pinch in and out using both stationary and moving midpoints. Check that the board window uses the available space and that its border and Secured Territory banner stay visible together. Pan with one finger, reach all four edges, and use **Fit battlefield** to restore the original size. The controls should stay still throughout.
 2. Select an enlarged square with a tap, pan away and back, and confirm the same square with a second tap. Repeat with **Submit selection**. Check that dragging, lifting one finger from a pinch and interrupted touches do not select or submit.
 3. Use local two-human mode. Choose one draft target, switch players, select a distant target and pan until the first is off screen. Submit the second choice. Check that both cells come into view before the pieces and score change. Repeat with two nearby targets hidden at the same edge to check pan-only movement. Repeat in Versus CPU for an off-screen opposing action.
 4. Open New Match, restart when available, rotate while zoomed, and briefly suspend and resume. Check fit on replacement, stable relative focus after rotation and clean input after interruption. Repeat in landscape.

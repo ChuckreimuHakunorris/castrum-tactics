@@ -195,7 +195,7 @@ public partial class Main : Control
 
         _debugMenu ??= DebugMenu.Create(this, _board.SetWaterTuning, _board.SetForestTuning, _board.SetCastleTiling,
             _board.SetSnowTuning, _board.SetSandTuning, _board.SetShorelineTuning, _board.SetBridgeTuning,
-            _board.SetTerrainOverflow, _board.SetSettlements);
+            _board.SetTerrainOverflow, _board.SetSettlements, _board.SetLastMoveTuning);
         _debugMenu.Show();
         _debugMenu.GrabFocus();
         GetViewport().SetInputAsHandled();

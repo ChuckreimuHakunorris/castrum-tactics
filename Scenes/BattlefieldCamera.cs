@@ -8,12 +8,20 @@ internal readonly record struct CameraPose(float Zoom, Vector2 Offset)
     internal Rect2 Project(Rect2 area) => new(Project(area.Position), area.Size * Zoom);
 }
 
-internal readonly record struct BattlefieldCamera(Rect2 Board, Rect2 View)
+internal readonly record struct BattlefieldCamera(Rect2 Board, Rect2 Limits)
 {
     internal const float MaximumZoom = 3;
-    private const float EdgeRoom = 5;
     private const float EventMargin = 6;
-    internal bool Ready => Board.HasArea() && View.HasArea();
+    internal bool Ready => Board.HasArea() && Limits.HasArea();
+
+    internal Rect2 WindowAt(float zoom)
+    {
+        if (!Ready || zoom == 1) return Board;
+        Vector2 size = (Board.Size * zoom).Min(Limits.Size);
+        Vector2 position = (Board.GetCenter() - size / 2)
+            .Clamp(Limits.Position, (Limits.End - size).Max(Limits.Position));
+        return new Rect2(position, size);
+    }
 
     internal CameraPose Move(CameraPose pose, Vector2 previous, Vector2 current, float ratio = 1)
     {
@@ -32,25 +40,28 @@ internal readonly record struct BattlefieldCamera(Rect2 Board, Rect2 View)
     internal CameraPose Reflow(BattlefieldCamera previous, CameraPose pose)
     {
         if (!previous.Ready || !Ready || pose.Zoom == 1) return CameraPose.Fit;
-        Vector2 focus = (pose.Unproject(previous.View.GetCenter()) - previous.Board.Position) / previous.Board.Size;
-        return Clamp(new(pose.Zoom, View.GetCenter() - (Board.Position + Board.Size * focus) * pose.Zoom));
+        Vector2 focus = (pose.Unproject(previous.WindowAt(pose.Zoom).GetCenter()) - previous.Board.Position) / previous.Board.Size;
+        return Clamp(new(pose.Zoom, WindowAt(pose.Zoom).GetCenter() - (Board.Position + Board.Size * focus) * pose.Zoom));
     }
 
     internal CameraPose Reveal(CameraPose current, Rect2 events)
     {
         if (!Ready || current.Zoom == 1 || !events.HasArea()) return current;
-        var preferred = View.Grow(-EventMargin);
+        var view = WindowAt(current.Zoom);
+        var preferred = view.Grow(-EventMargin);
         if (preferred.HasArea() && Contains(preferred, current.Project(events))) return current;
         if (events.Encloses(Board)) return CameraPose.Fit;
         if (TryReveal(current, events, preferred, out var target) ||
-            TryReveal(current, events, View, out target)) return target;
+            TryReveal(current, events, view, out target)) return target;
 
         // Find the closest zoom that can contain the padded region, then clamp the desired translation.
-        Vector2 fit = (preferred.HasArea() ? preferred.Size : View.Size) / events.Size;
+        Vector2 fit = (preferred.HasArea() ? preferred.Size : view.Size) / events.Size;
         float zoom = Mathf.Min(current.Zoom, Mathf.Min(fit.X, fit.Y));
         if (zoom <= 1) return CameraPose.Fit;
-        var centered = Move(current, View.GetCenter(), View.GetCenter(), zoom / current.Zoom);
-        return TryReveal(centered, events, preferred, out target) || TryReveal(centered, events, View, out target)
+        var smallerView = WindowAt(zoom);
+        var centered = new CameraPose(zoom, smallerView.GetCenter() - current.Unproject(view.GetCenter()) * zoom);
+        return TryReveal(centered, events, smallerView.Grow(-EventMargin), out target) ||
+            TryReveal(centered, events, smallerView, out target)
             ? target : CameraPose.Fit;
     }
 
@@ -70,10 +81,10 @@ internal readonly record struct BattlefieldCamera(Rect2 Board, Rect2 View)
 
     private (Vector2 Min, Vector2 Max) OffsetBounds(float zoom)
     {
-        // The extra room keeps outer grid edges and the frame reachable at the panning limits.
-        var outer = Board.Grow(EdgeRoom);
-        Vector2 center = View.GetCenter() - Board.GetCenter() * zoom;
-        return ((View.End - outer.End * zoom).Min(center), (View.Position - outer.Position * zoom).Max(center));
+        // Stop at the board edges so panning keeps the full opening covered.
+        var view = WindowAt(zoom);
+        Vector2 center = view.GetCenter() - Board.GetCenter() * zoom;
+        return ((view.End - Board.End * zoom).Min(center), (view.Position - Board.Position * zoom).Max(center));
     }
 
     private static bool Contains(Rect2 view, Rect2 events) => view.Encloses(events);

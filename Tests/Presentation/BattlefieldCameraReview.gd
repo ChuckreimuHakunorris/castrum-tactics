@@ -24,7 +24,7 @@ func run() -> void:
 	var clip: Control = board.get_node("BattlefieldClip")
 	var content: Node2D = clip.get_node("BattlefieldContent")
 	var score: Control = board.get_node("TerritoryScoreBanner")
-	var banner_rect := score.get_global_rect()
+	await verify_expanding_frame(score)
 	var water: int = board.call("ReadWaterAtlasIndex", 5, 5)
 	var center := view().get_center()
 	touch(0, center - Vector2(30, 0), true)
@@ -34,13 +34,14 @@ func run() -> void:
 	touch(0, center - Vector2(30, 0), false)
 	expect(is_equal_approx(zoom(), 2.0) and submit.disabled and not fit.disabled,
 		"Pinching did not zoom or produced a provisional selection.")
+	var zoomed_banner := score.get_global_rect()
 	var moved_from := point(FIRST)
 	touch(0, center, true)
 	drag(0, center + Vector2(32, 29))
 	touch(0, center + Vector2(32, 29), false)
 	expect(point(FIRST) != moved_from and submit.disabled, "Panning selected a square or did not translate.")
-	expect(clip.clip_contents and content.get_child_count() > 5 and score.get_global_rect() == banner_rect,
-		"The battlefield layers were not clipped together or a gesture moved the score banner.")
+	expect(clip.clip_contents and content.get_child_count() > 5 and score.get_global_rect() == zoomed_banner,
+		"The battlefield layers were not clipped together or panning moved the score banner.")
 	expect(board.call("ReadWaterAtlasIndex", 5, 5) == water, "A gesture reconfigured the water atlas.")
 	await capture("pinch-pan")
 	fit.pressed.emit()
@@ -57,12 +58,10 @@ func run() -> void:
 	await reveal(FIRST, OPPOSITE, true)
 	game.queue_free()
 	await settle()
-	root.size = Vector2i(720, 880)
+	root.size = Vector2i(480, 1000)
 	await start_game(true)
 	var tall_score: Control = board.get_node("TerritoryScoreBanner")
-	var score_bottom := tall_score.get_global_transform_with_canvas() * Vector2(0, tall_score.size.y)
-	expect(view().position.y >= score_bottom.y - 0.01,
-		"The tall battlefield clipping region can cover the stationary score banner.")
+	await verify_expanding_frame(tall_score)
 	await verify_water_pixels()
 	await reveal(FIRST, NEARBY, false)
 	var retained: Node2D = board.get_node("BattlefieldClip/BattlefieldContent")
@@ -87,6 +86,46 @@ func start_game(camera_enabled: bool) -> void:
 	submit = game.get_node("%Submit")
 	fit = game.find_child("FitBattlefield", true, false)
 
+func verify_expanding_frame(score: Control) -> void:
+	var grid: Rect2 = board.call("GetRenderedGridBounds")
+	var canvas := board.get_global_transform_with_canvas()
+	var fitted := view()
+	var fitted_score := score.get_global_rect()
+	expect(fitted.is_equal_approx(canvas * grid), "The fitted frame did not match the grid.")
+	board.call("FocusCameraForReview", 3.0, 0, 0)
+	var expanded := view()
+	var available := canvas * Rect2(Vector2.ZERO, board.size)
+	var score_rect := score.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, score.size)
+	expect(expanded.get_area() > fitted.get_area() and available.encloses(expanded.grow(2)),
+		"Maximum zoom did not expand the battlefield within the available area.")
+	expect(score.get_global_rect() != fitted_score and available.encloses(score_rect) and
+		is_equal_approx(score_rect.position.x, expanded.position.x) and
+		is_equal_approx(score_rect.size.x, expanded.size.x) and score_rect.end.y < expanded.position.y,
+		"The enlarged frame and territory banner did not move together.")
+	var points := frame_sample_points(score, expanded)
+	var zoomed := await sample_pixels(points)
+	for i in range(zoomed.size()):
+		var color := zoomed[i]
+		expect(color.r > 0.7 and color.b > 0.9, "Frame or banner sample %d was hidden: %s" % [i, color])
+	expect(expanded.has_point(point(Vector2i.ZERO)), "The top-left square became unreachable.")
+	board.call("FocusCameraForReview", 3.0, 11, 11)
+	expect(view() == expanded and expanded.has_point(point(Vector2i(11, 11))),
+		"Panning moved the expanded window or made the bottom-right square unreachable.")
+	expect(await sample_pixels(points) == zoomed, "Panning changed the board frame or territory banner.")
+	await capture("expanded-frame-landscape" if root.size.x > root.size.y else "expanded-frame-portrait")
+	fit.pressed.emit()
+	expect(view().is_equal_approx(fitted) and score.get_global_rect().is_equal_approx(fitted_score),
+		"Returning to fit left the frame or territory banner enlarged.")
+
+func frame_sample_points(score: Control, rect: Rect2) -> Array[Vector2]:
+	return [
+		Vector2(rect.position.x - 1, rect.get_center().y),
+		Vector2(rect.end.x + 1, rect.get_center().y),
+		Vector2(rect.get_center().x, rect.position.y - 1),
+		Vector2(rect.get_center().x, rect.end.y + 1),
+		score.get_global_transform_with_canvas() * (score.size * Vector2(0.5, 0.16)),
+	]
+
 func verify_water_pixels() -> void:
 	const CELL := Vector2i(5, 9)
 	board.call("SetWaterReviewMode", 1)
@@ -100,10 +139,17 @@ func verify_water_pixels() -> void:
 	fit.pressed.emit()
 
 func pixel_at(cell: Vector2i) -> Color:
+	var colors := await sample_pixels([point(cell)])
+	return colors[0]
+
+func sample_pixels(points: Array[Vector2]) -> PackedColorArray:
 	await RenderingServer.frame_post_draw
 	var frame := root.get_texture().get_image()
-	var pixels := point(cell) * Vector2(frame.get_size()) / root.get_visible_rect().size
-	return frame.get_pixelv(Vector2i(pixels))
+	var scale := Vector2(frame.get_size()) / root.get_visible_rect().size
+	var colors := PackedColorArray()
+	for sample in points:
+		colors.append(frame.get_pixelv(Vector2i(sample * scale)))
+	return colors
 
 func reveal(first: Vector2i, second: Vector2i, needs_zoom_out: bool) -> void:
 	var scores := score_text()
@@ -145,6 +191,19 @@ func reveal(first: Vector2i, second: Vector2i, needs_zoom_out: bool) -> void:
 	expect(board.call("ReadPieceSpriteVisible", first.x, first.y) and board.call("ReadPieceSpriteVisible", second.x, second.y),
 		"The resolved board was not published.")
 	expect(game.get_node("%Phase").text == "Draft · Round 2", "The resolved draft did not advance.")
+	var pulse: Node2D = board.find_child("OpponentLastMovePulse", true, false)
+	if expect(pulse != null and pulse.is_visible_in_tree() and
+			pulse.get_global_transform_with_canvas().origin.is_equal_approx(point(first)),
+			"The zoomed draft did not highlight only the opponent's resolved piece."):
+		var base := await pixel_at(first)
+		var changed := false
+		for i in range(4):
+			await create_timer(0.16).timeout
+			var sample := await pixel_at(first)
+			if absf(sample.r - base.r) + absf(sample.g - base.g) + absf(sample.b - base.b) > 0.06:
+				changed = true
+				break
+		expect(changed, "The opponent's overlay did not pulse on the rendered sprite.")
 	await capture("zoom-out-after" if needs_zoom_out else "pan-after")
 
 func score_text() -> String:
@@ -184,7 +243,8 @@ func settle() -> void:
 	for frame in range(6):
 		await process_frame
 
-func expect(condition: bool, message: String) -> void:
+func expect(condition: bool, message: String) -> bool:
 	if not condition:
 		failed = true
 		push_error(message)
+	return condition

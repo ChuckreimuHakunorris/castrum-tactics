@@ -98,7 +98,7 @@ Use these engineering targets for future regression comparisons on the tested i5
 
 ## 10D · Android battlefield camera and cross-platform turn presentation
 
-Implemented and awaiting owner usability and visual acceptance. Android has pinch zoom from fit to 3×, pan, a fit control and interruption-safe touch selection. An automatic reveal brings important off-screen resolved actions into view before the new pieces and scores appear. Desktop retains its fitted board and mouse input.
+Implemented with owner acceptance of Android zoom. Android has pinch zoom from fit to 3×, pan, a fit control and interruption-safe touch selection. An automatic reveal brings important off-screen resolved actions into view before the new pieces and scores appear. Desktop retains its fitted board and mouse input. The opponent-only last-move pulse awaits visual review.
 
 Both platforms use the same post-resolution coordinator for effect ordering, input gating, authoritative outcome publication and recovery. The Android camera supplies its first animated effect. [Camera and presentation contract](BattlefieldCamera.md) · [Device walkthrough](PlatformVerification.md#android-battlefield-camera-checks)
 
@@ -106,7 +106,7 @@ Both platforms use the same post-resolution coordinator for effect ordering, inp
 
 Build on the 10A turn record, 10B art, 10C indicators and the 10D transform and effect coordinator. Focus on the individual visuals for knight idle motion, placements, captures, upgrades, collisions, graves and support eliminations. Group scheduling, authoritative publication, input gating, cancellation and reduced-motion coordination are available from 10D.
 
-Highlight the opponent's latest resolved action. Decide perspective in local two-human play and how to show upgraded, eliminated, collided or automatically selected squares without implying a surviving piece. Use a restrained reveal and retain the useful marker until superseded or dismissed. Identify events by session and round, and cancel obsolete effects on replacement and restart. Respect the independent turn-resolution animation preference. Use restrained feedback when reduced motion is on and show the authoritative result immediately when resolution animations are off. Check timing and large-board performance on both platforms.
+Build richer reveal effects around the existing perspective-aware opponent pulse. Identify events by session and round, and cancel obsolete effects on replacement and restart. Respect the independent turn-resolution animation preference. Use restrained feedback when reduced motion is on and show the authoritative result immediately when resolution animations are off. Check timing and large-board performance on both platforms.
 
 ## 10F · Curated battlefield beautification
 

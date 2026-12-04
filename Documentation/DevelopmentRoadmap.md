@@ -39,7 +39,7 @@ Hierarchical terrain overflow extends healthy snow onto grass and sand, and heal
 
 The integrated 10C.1 artwork includes bushes, ruins, full-sized cottages and playable paving. [Settlement review](BoardArtVerification.md#settlement-terrain)
 
-**10D** implements Android camera navigation and automatic turn framing, with shared effect coordination on both platforms. It awaits owner usability and visual acceptance. [Camera and presentation contract](BattlefieldCamera.md)
+**10D** implements Android camera navigation and automatic turn framing, with shared effect coordination on both platforms. The owner accepted the Android zoom. The opponent-only last-move pulse awaits visual review. [Camera and presentation contract](BattlefieldCamera.md)
 
 ## Planned
 
