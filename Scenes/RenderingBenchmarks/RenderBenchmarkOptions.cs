@@ -52,10 +52,13 @@ internal sealed record RenderBenchmarkOptions
     public bool? BridgeRailings { get; init; }
     public string? ForestRendering { get; init; }
     public bool? TerrainOverflow { get; init; }
+    public float? CameraZoom { get; init; }
+    public string? CameraMotion { get; init; }
 
     internal bool AnimateAmbient => AmbientMotion ?? !ReduceMotion;
     internal bool AnimateLegal => LegalMotion ?? !ReduceMotion;
     internal bool AnimateTube => TubeMotion ?? !ReduceMotion;
+    internal bool UsesCamera => CameraZoom is not null || CameraMotion is not null;
 
     internal static RenderBenchmarkOptions Parse(string json)
     {
@@ -82,6 +85,11 @@ internal sealed record RenderBenchmarkOptions
             throw new InvalidDataException("Unknown water effects preset.");
         if (options.ForestRendering is not (null or "legacy" or "primary" or "connected"))
             throw new InvalidDataException("Unknown forest rendering preset.");
+        if ((options.CameraZoom is { } zoom && (!float.IsFinite(zoom) || zoom is < 1 or > BattlefieldCamera.MaximumZoom)) ||
+            options.CameraMotion is not (null or "pan" or "pinch" or "auto-pan" or "auto-zoom"))
+            throw new InvalidDataException("Provide a supported camera zoom and motion.");
+        if (options.CameraMotion is "auto-pan" or "auto-zoom" && Array.Exists(cases, scenario => scenario != "turns"))
+            throw new InvalidDataException("Automatic reveal comparisons use the scripted turns fixture.");
         if (cases.Length < 1 || cases.Distinct().Count() != cases.Length ||
             Array.Exists(cases, scenario => !Scenarios.Contains(scenario) && !WaterScenarios.Contains(scenario) &&
                 !RenderBenchmarkFixtures.ReflectionScenarios.Contains(scenario) && !ForestReviewFixtures.Scenarios.Contains(scenario) &&

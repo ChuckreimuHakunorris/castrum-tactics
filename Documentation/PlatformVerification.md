@@ -34,6 +34,18 @@ The Android build is configured for automatic rotation between portrait and land
 5. Finish the walkthrough and verify Player Two's 18–8 win and both visible scores. Tap **Restart Match** in portrait and confirm a fresh draft on the same map.
 6. Enable the device's rotation lock and rotate the phone. Verify that the app follows the locked orientation where Android applies the preference.
 
+## Android battlefield camera checks
+
+Use the signed debug package on an unlocked physical device with auto-rotate enabled. Start on **Great Divide** for the automatic framing checks. Repeat navigation on a small map and on boards with mixed shorelines, forest, wide bridges and settlement artwork.
+
+1. Pinch in and out using both stationary and moving midpoints. Check that the board window uses the available space and that its border and Secured Territory banner stay visible together. Pan with one finger, reach all four edges, and use **Fit battlefield** to restore the original size. The controls should stay still throughout.
+2. Select an enlarged square with a tap, pan away and back, and confirm the same square with a second tap. Repeat with **Submit selection**. Check that dragging, lifting one finger from a pinch and interrupted touches do not select or submit.
+3. Use local two-human mode. Choose one draft target, switch players, select a distant target and pan until the first is off screen. Submit the second choice. Check that both cells come into view before the pieces and score change. Repeat with two nearby targets hidden at the same edge to check pan-only movement. Repeat in Versus CPU for an off-screen opposing action.
+4. Open New Match, restart when available, rotate while zoomed, and briefly suspend and resume. Check fit on replacement, stable relative focus after rotation and clean input after interruption. Repeat in landscape.
+5. In reduced motion or with turn-resolution animations disabled, check that framing and outcome appear immediately. Check water, reflection, foliage, bridge damage and selection alignment at intermediate and maximum zoom. Compare with the [diagnostic harness](BattlefieldCamera.md#verification) for reproducible gesture sequences.
+
+Record device, orientation, real finger input and any interrupted runs independently of package validation and injected touch tests. On this Windows checkout the Android export root is `D:\Game Projects\Godot\CastrumTactics\Exports\Android`.
+
 ## Android export
 
 1. Install the Godot 4.7.2 .NET export templates, JDK 17, Android SDK Platform 36, and Build Tools 36.1.0. Install Android SDK Platform-Tools for device deployment and configure the Java and Android SDK paths in Godot's editor settings. The checked-in template uses compile and target API 36 and minimum API 24. Gradle can install missing SDK packages when their licenses have already been accepted. [Gradle SDK downloads](https://developer.android.com/studio/intro/update#download-with-gradle)

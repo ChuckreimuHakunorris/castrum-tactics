@@ -21,12 +21,13 @@
 | 10B | Integrated board art, terrain registry, damage cues and cardinal fortifications through PR #28. The owner accepted the architecture and requested a separate artwork refinement pass. [Board art verification](BoardArtVerification.md) |
 | 10C | Integrated interaction indicators, territory and presentation preferences through PR #29. [Interaction verification](InteractionVerification.md) |
 | 10C.0 | Integrated the native rendering benchmark through PR #30 and collected all seven Windows and Android baseline runs. Rendering is satisfactory on tested hardware. Android turn-resolution efficiency is the main optimization opportunity. [Native baseline](NativeRenderingBaseline.md) |
+| 10C.2 | Integrated incremental piece synchronization and verified the finished static artwork on Windows and Xperia. [Native comparisons](FoundationalRenderingOptimization.md) |
 
 ## Current
 
 The F12 reflection opacity control supports the full 0.00–1.00 range and defaults to 0.80. [Debug Menu](VisualArchitecture.md#debug-menu)
 
-**10C.1a–10C.1d**, **10C.1e.1**, grass damage and inaccessible rocks are implemented and await owner in-game acceptance. The owner accepted **10C.1g** water, reflections and shoreline foam. **10C.1f** implements connected forests and the general F12 Debug Menu. **10C.1h** adds winter terrain and two winter battlefield presentations. Forest and winter artwork await owner visual acceptance. The remaining terrain and bridge refinement precede 10C.2 rendering optimization, 10D Android zoom and panning, 10E animation and feedback, and 10F curated battlefield beautification. [Winter review](BoardArtVerification.md#10c1h--snow-terrain-and-winter-battlefields) · [Artwork priority](VisualDevelopmentRoadmap.md#environmental-artwork-priority)
+**10C.1a–10C.1d**, **10C.1e.1**, grass damage and inaccessible rocks are implemented and await owner in-game acceptance. The owner accepted **10C.1g** water, reflections and shoreline foam. **10C.1f** implements connected forests and the general F12 Debug Menu. **10C.1h** adds winter terrain and two winter battlefield presentations. Forest and winter artwork await owner visual acceptance. [Winter review](BoardArtVerification.md#10c1h--snow-terrain-and-winter-battlefields) · [Artwork priority](VisualDevelopmentRoadmap.md#environmental-artwork-priority)
 
 Environment-independent shorelines integrate the accepted extraction and add the Frostwater Basins winter presentation. The production rendering awaits owner playtesting and visual acceptance. [Shoreline review](BoardArtVerification.md#environment-independent-shorelines)
 
@@ -36,11 +37,13 @@ Desert terrain adds two seeded bases, four small accents, shared damage, sandy s
 
 Hierarchical terrain overflow extends healthy snow onto grass and sand, and healthy grass onto sand. Hybrid riverbanks reuse the existing shoreline family weights. The revision uses directional paint from the approved artwork and awaits owner visual acceptance. [Visual review](BoardArtVerification.md#hierarchical-terrain-overflow)
 
-The integrated 10C.1 artwork includes bushes, ruins, full-sized cottages and playable paving. Milestone 10C.2 implements incremental piece synchronization and has completed native Windows and Xperia comparisons against the finished static artwork. The change awaits owner review. [Settlement review](BoardArtVerification.md#settlement-terrain) · [10C.2 results](FoundationalRenderingOptimization.md)
+The integrated 10C.1 artwork includes bushes, ruins, full-sized cottages and playable paving. [Settlement review](BoardArtVerification.md#settlement-terrain)
+
+**10D** implements Android camera navigation and automatic turn framing, with shared effect coordination on both platforms. The owner accepted the Android zoom. The opponent-only last-move pulse awaits visual review. [Camera and presentation contract](BattlefieldCamera.md)
 
 ## Planned
 
-- 10D adds Android camera controls, pinch zoom and panning. 10E adds gameplay animations and effects. 10F composes curated JRPG-style battlefields. 10G measures and optimizes the finished visual workload. [Visual roadmap](VisualDevelopmentRoadmap.md)
+- 10E adds gameplay animations and effects using the 10D coordinator. 10F composes curated JRPG-style battlefields. 10G measures and optimizes the finished visual workload. [Visual roadmap](VisualDevelopmentRoadmap.md)
 - A basic map editor and online multiplayer remain planned. The map data format for user-created maps, backend and hosting, remote authority and restart policy, competitive eligibility, accounts and ranked features are decisions still to be made. [Open design decisions](GameDesign.md#12-open-decisions-and-questions)
 
 ## Deferred research

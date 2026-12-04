@@ -101,10 +101,11 @@ internal sealed class TerrainOverflowSurface
         return changed || newLayout || shoreTuningChanged || visibilityChanged;
     }
 
-    internal void Fit(Rect2 bounds)
+    internal void Fit(Rect2 bounds, bool cameraClipping)
     {
         if (_bounds == bounds) return;
         _bounds = bounds;
+        if (cameraClipping) RenderingServer.CanvasItemSetCustomRect(Canvas.GetCanvasItem(), true, bounds);
         Canvas.QueueRedraw();
         Foreground.QueueRedraw();
     }

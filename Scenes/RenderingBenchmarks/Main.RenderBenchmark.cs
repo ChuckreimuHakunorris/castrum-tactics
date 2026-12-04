@@ -45,7 +45,18 @@ public partial class Main
         }
 
         if (request is null) return false;
+        if (request.Options.UsesCamera && !_board.CameraEnabled)
+        {
+            GD.PushError("Camera benchmarks require the Android battlefield or explicit debug review.");
+            GetTree().Quit(1);
+            return true;
+        }
         _benchmark = new RenderBenchmarkRunner(this, request);
+        if (request.Options.UsesCamera)
+        {
+            _board.BenchmarkCameraUpdate = started => _benchmark.Mark("camera-transform", started);
+            _board.BenchmarkCameraReveal = (started, mode) => _benchmark.Mark("camera-reveal-plan", started, mode);
+        }
         _board.BenchmarkSpriteSync = started => _benchmark.Mark("sprite-sync", started);
         if (request.Options.BoardTimings)
             _board.BenchmarkBoardTiming = (name, started, changed) => _benchmark.Mark(name, started, changed?.ToString());
@@ -106,6 +117,7 @@ public partial class Main
             .Max(MeasurePlayerButtonMinimum(_playerTwo, PlayerId.PlayerTwo));
         string mapId = scenario switch
         {
+            "turns" when options.UsesCamera => "great-divide",
             "small" or "turns" or "lifecycle" => "demonstration",
             "water-dry" => "open-meadow",
             "water-lake" => "blockhouse",
@@ -226,6 +238,7 @@ public partial class Main
 
     internal void AdvanceBenchmarkMatch(string scenario, int step)
     {
+        if (_turns.Active) return;
         if (scenario == "settlement-village" && _settlementReview is { } settlement)
         {
             long started = Stopwatch.GetTimestamp();
@@ -296,8 +309,32 @@ public partial class Main
         bool collide = scenario == "lifecycle" && _displayed.Phase == MatchPhase.Opening;
         var first = BenchmarkChoice(PlayerId.PlayerOne, step);
         var second = collide ? first : BenchmarkChoice(PlayerId.PlayerTwo, step + 1);
+        if (_benchmark?.Options.CameraMotion is "auto-pan" or "auto-zoom" && scenario == "turns")
+            (first, second) = ChooseCameraBenchmarkActions(first);
         BenchmarkSubmit(PlayerId.PlayerOne, first);
         BenchmarkSubmit(PlayerId.PlayerTwo, second);
+    }
+
+    internal void SetBenchmarkCameraZoom(float zoom) => _board.FocusCamera(zoom, _board.GetRenderedGridBounds().GetCenter());
+
+    internal float? BenchmarkCameraZoom => _board.CameraEnabled ? _board.CameraPosition.Zoom : null;
+
+    internal void AdvanceCameraBenchmark(string motion, double elapsed, float zoom) => _board.DriveCameraBenchmark(motion, elapsed, zoom);
+
+    private (BoardPosition, BoardPosition) ChooseCameraBenchmarkActions(BoardPosition first)
+    {
+        var options = _benchmark!.Options;
+        var opposing = _displayed.Phase == MatchPhase.Opening
+            ? _displayed.EligiblePositions : _displayed.GetMainPhaseLegalSelections(PlayerId.PlayerTwo).OrderBy(p => p.Y).ThenBy(p => p.X).ToArray();
+        var second = options.CameraMotion == "auto-pan"
+            ? opposing.MinBy(p => Distance(first, p)) : opposing.MaxBy(p => Distance(first, p));
+        var bounds = _board.GetRenderedGridBounds();
+        var far = new Vector2(first.X + second.X > _displayed.Board.Width - 1 ? bounds.Position.X : bounds.End.X,
+            first.Y + second.Y > _displayed.Board.Height - 1 ? bounds.Position.Y : bounds.End.Y);
+        _board.FocusCamera(options.CameraZoom ?? (options.CameraMotion == "auto-pan" ? 1.75f : 3f), far);
+        return (first, second);
+
+        static int Distance(BoardPosition a, BoardPosition b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
     }
 
     private void LoadReflectionReview(string scenario, int stage, bool refreshVisuals)

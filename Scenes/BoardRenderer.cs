@@ -89,8 +89,8 @@ public partial class BoardRenderer : Control
     /// <remarks>The renderer leaves the highlight in place for the caller to submit or clear.</remarks>
     public event Action? SelectionConfirmed;
 
-    /// <summary>Gets the actual square-cell grid bounds in the renderer's local coordinates.</summary>
-    /// <returns>The rendered grid rectangle, or an empty rectangle before a board is assigned.</returns>
+    /// <summary>Gets the fitted square-cell grid bounds in the renderer's local coordinates.</summary>
+    /// <returns>The grid rectangle at fit, or an empty rectangle before a board is assigned.</returns>
     public Rect2 GetRenderedGridBounds() => _board is { } board ? GetGeometry(board).Bounds : default;
 
     /// <summary>Displays the supplied board, updates its pieces, and clears the provisional selection.</summary>
@@ -124,10 +124,10 @@ public partial class BoardRenderer : Control
             _reflectionsDirty = true;
             if (_waterSurface is null)
             {
-                _waterSurface = new(this);
+                _waterSurface = new(BattlefieldContent);
                 _waterForeground = new Node2D { Name = "WaterForeground" };
                 _waterForeground.Draw += DrawWaterForeground;
-                AddChild(_waterForeground);
+                BattlefieldContent.AddChild(_waterForeground);
             }
             _waterSurface.Use(water);
             _waterSurface.SetBridgeReflections(visuals.Bridges, _bridgeSettings);
@@ -145,7 +145,7 @@ public partial class BoardRenderer : Control
             _waterForeground?.Hide();
         }
         SetForestLayout(visuals?.Forest);
-        QueueRedraw();
+        RedrawTerrain();
     }
 
     internal void SetMatchBoard(BoardState board, IEnumerable<BoardPosition>? eligiblePositions,
@@ -169,7 +169,8 @@ public partial class BoardRenderer : Control
 
         if (piecesMayHaveChanged)
         {
-            LayoutBanner(board);
+            if (!CameraEnabled) LayoutBanner(board);
+            else if (dimensionsChanged) RefreshBattlefieldCamera();
             long syncStart = BenchmarkSpriteSync is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             UpdatePieceSprites(board);
             UpdateWaterReflections(board);
@@ -179,7 +180,8 @@ public partial class BoardRenderer : Control
         }
         else if (_reflectionsDirty) UpdateWaterReflections(board);
 
-        QueueRedraw();
+        UpdateLastMovePulse();
+        RedrawTerrain();
         _waterForeground?.QueueRedraw();
         _forestSurface?.Canvas.QueueRedraw();
         ClearSelection();
@@ -190,7 +192,10 @@ public partial class BoardRenderer : Control
     {
         bool changed = _preferences.ShowOpponentLegalTargets != preferences.ShowOpponentLegalTargets ||
             _preferences.ReduceMotion != preferences.ReduceMotion;
+        bool pulseMotionChanged = _preferences.ReduceMotion != preferences.ReduceMotion ||
+            _preferences.PlayTurnResolutionAnimations != preferences.PlayTurnResolutionAnimations;
         _preferences = preferences;
+        if (pulseMotionChanged) ApplyLastMoveMotion();
         if (!changed) return;
         ApplyLegalMaterial();
         _waterSurface?.SetEffects(_waterMode, !_preferences.ReduceMotion);
@@ -232,7 +237,7 @@ public partial class BoardRenderer : Control
         if (_bridgeRailings is null)
         {
             if (!_bridgeSettings.Railings || layout?.Railings.Any(edge => edge.Side == BridgeSide.South) != true) return;
-            _bridgeRailings = new BridgeRailingOverlay(this, BridgeRailingLayer);
+            _bridgeRailings = new BridgeRailingOverlay(BattlefieldContent, BridgeRailingLayer);
             var geometry = GetGeometry(board);
             if (geometry.CellPitch > 0) _bridgeRailings.Fit(geometry.Bounds.Position, geometry.CellPitch);
         }
@@ -252,7 +257,7 @@ public partial class BoardRenderer : Control
         _forestSettings = settings;
         SetForestLayout(_visuals?.Forest);
         if (_board is { } board) UpdateWaterReflections(board);
-        QueueRedraw();
+        RedrawTerrain();
     }
 
     internal void SetSandTuning(SandSettings settings)
@@ -260,7 +265,7 @@ public partial class BoardRenderer : Control
         if (settings == _sandSettings) return;
         _sandSettings = settings;
         _visuals?.SetSandTuning(settings);
-        QueueRedraw();
+        RedrawTerrain();
     }
 
     internal void SetSnowTuning(SnowSettings settings)
@@ -269,7 +274,7 @@ public partial class BoardRenderer : Control
         _snowSettings = settings;
         _visuals?.SetSnowTuning(settings);
         if (_board is { } board) UpdateTerrainOverflow(board, floorChanged: true);
-        QueueRedraw();
+        RedrawTerrain();
     }
 
     internal void SetTerrainOverflow(TerrainOverflowSettings settings)
@@ -278,13 +283,13 @@ public partial class BoardRenderer : Control
         _overflowSettings = settings;
         if (_gridOverlay is { } grid) grid.Visible = settings.Grid;
         if (_board is { } board) UpdateTerrainOverflow(board);
-        QueueRedraw();
+        RedrawTerrain();
     }
 
     internal void SetSettlements(SettlementSettings settings)
     {
         _settlements = settings;
-        QueueRedraw();
+        RedrawTerrain();
         _overflow?.Foreground.QueueRedraw();
     }
 
@@ -314,7 +319,7 @@ public partial class BoardRenderer : Control
         if (_overflow is null && !enabled) return;
         bool building = !ReferenceEquals(_overflow?.State?.Layout, layout);
         long started = BenchmarkOverflowSync is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
-        _overflow ??= new TerrainOverflowSurface(this, DrawOverflowForeground);
+        _overflow ??= new TerrainOverflowSurface(BattlefieldContent, DrawOverflowForeground);
         bool shoreChanged = _overflow.Sync(layout, _overflowSettings, board, _visuals.At, floorChanged);
         if (shoreChanged && _visuals.Water is { } water)
             _waterSurface?.SetOverflowShoreline(_overflow.Active ?
@@ -332,6 +337,7 @@ public partial class BoardRenderer : Control
         _castleTiling = enabled;
         if (_board is not { } board) return;
         UpdatePieceSprites(board);
+        UpdateLastMovePulse();
         UpdateWaterReflections(board);
     }
 
@@ -339,12 +345,12 @@ public partial class BoardRenderer : Control
     {
         if (layout is not null)
         {
-            _forestSurface ??= new ForestSurface(this, DrawForestTerritory);
+            _forestSurface ??= new ForestSurface(BattlefieldContent, DrawForestTerritory);
             // The grid and pieces use higher Z indices. Within terrain, leave the bridge deck above trees.
             if (_waterForeground is not null)
             {
-                MoveChild(_forestSurface.Canvas, -1);
-                MoveChild(_waterForeground, -1);
+                BattlefieldContent.MoveChild(_forestSurface.Canvas, -1);
+                BattlefieldContent.MoveChild(_waterForeground, -1);
             }
         }
         _forestSurface?.Use(layout, _forestSettings);
@@ -356,7 +362,7 @@ public partial class BoardRenderer : Control
         if (_forestSurface is not { } forest) return;
         long started = StartBoardTiming();
         if (forest.Trees.Count > 0 && _forestPieceOverlay is null)
-            _forestPieceOverlay = new ForestPieceOverlay(this, ForestPieceLayer, ForestArtwork.Atlas);
+            _forestPieceOverlay = new ForestPieceOverlay(BattlefieldContent, ForestPieceLayer, ForestArtwork.Atlas);
         if (_forestPieceOverlay is { } overlay)
         {
             overlay.Update(forest.Trees, _pieceSprites);
@@ -417,6 +423,7 @@ public partial class BoardRenderer : Control
     {
         _scoreBanner = GetNodeOrNull<TerritoryScoreBanner>("TerritoryScoreBanner");
         TextureFilter = TextureFilterEnum.Linear;
+        InitializeBattlefieldCamera();
         var shader = GD.Load<Shader>("res://Shaders/selection_indicator.gdshader");
         // Textured quads give the shader a full 0–1 UV range for every tile.
         using var pixel = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8);
@@ -457,10 +464,10 @@ public partial class BoardRenderer : Control
         _gridOverlay.Draw += DrawTileGrid;
         _legalOverlay.Draw += DrawLegalTargets;
         _selectionOverlay.Draw += DrawProvisionalSelection;
-        AddChild(_gridOverlay);
-        AddChild(_damageOverlay);
-        AddChild(_legalOverlay);
-        AddChild(_selectionOverlay);
+        BattlefieldContent.AddChild(_gridOverlay);
+        BattlefieldContent.AddChild(_damageOverlay);
+        BattlefieldContent.AddChild(_legalOverlay);
+        BattlefieldContent.AddChild(_selectionOverlay);
         ApplyLegalMaterial();
         Resized += RefreshLayout;
         RefreshLayout();
@@ -471,7 +478,7 @@ public partial class BoardRenderer : Control
     /// <remarks>Misses preserve the highlight. An eligible hit consumes the event and highlights or confirms the square.</remarks>
     public override void _UnhandledInput(InputEvent inputEvent)
     {
-        if (_board is not { } board || _eligiblePositions.Count == 0 ||
+        if (CameraEnabled || PresentationBlocked || _board is not { } board || _eligiblePositions.Count == 0 ||
             !IsVisibleInTree() || inputEvent.Device == InputEvent.DeviceIdEmulation)
         {
             return;
@@ -488,7 +495,12 @@ public partial class BoardRenderer : Control
             return;
         }
 
-        if (HitTestViewport(board, point) is not { } position || !_eligiblePositions.Contains(position))
+        SelectAt(board, MakeCanvasPositionLocal(point));
+    }
+
+    private void SelectAt(BoardState board, Vector2 fittedPoint)
+    {
+        if (PresentationBlocked || GetGeometry(board).HitTest(fittedPoint) is not { } position || !_eligiblePositions.Contains(position))
         {
             return;
         }
@@ -505,21 +517,30 @@ public partial class BoardRenderer : Control
         SelectionChanged?.Invoke();
     }
 
-    /// <summary>Draws the frame, terrain and secured territory beneath pieces and indicators.</summary>
+    /// <summary>Draws the visible board frame and, on desktop, the battlefield beneath pieces and indicators.</summary>
     public override void _Draw()
     {
-        if (_board is not { } board || Size.X <= 0 || Size.Y <= 0)
-        {
-            return;
-        }
-
+        if (_board is not { } board || _frameStyle is null) return;
         var geometry = GetGeometry(board);
-        if (geometry.CellPitch <= 0 || _frameStyle is null) return;
-        DrawStyleBox(_frameStyle, geometry.Bounds.Grow(2));
-        _waterSurface?.Fit(geometry.Bounds);
+        if (geometry.CellPitch <= 0) return;
+        var frame = CameraEnabled ? _cameraWindow : geometry.Bounds;
+        if (frame.HasArea()) DrawStyleBox(_frameStyle, frame.Grow(2));
+        if (!CameraEnabled) DrawBattlefield(board, geometry);
+    }
+
+    private void DrawZoomedBattlefield()
+    {
+        if (_board is not { } board) return;
+        var geometry = GetGeometry(board);
+        if (geometry.CellPitch > 0) DrawBattlefield(board, geometry);
+    }
+
+    private void DrawBattlefield(BoardState board, BoardGeometry geometry)
+    {
+        _waterSurface?.Fit(geometry.Bounds, CameraEnabled);
         _bridgeRailings?.Fit(geometry.Bounds.Position, geometry.CellPitch);
-        _forestSurface?.Fit(geometry.Bounds);
-        _overflow?.Fit(geometry.Bounds);
+        _forestSurface?.Fit(geometry.Bounds, CameraEnabled);
+        _overflow?.Fit(geometry.Bounds, CameraEnabled);
         _forestPieceOverlay?.Fit(geometry.Bounds, new Vector2(board.Width, board.Height));
         var insets = GridInsets(geometry);
         for (int y = 0; y < board.Height; y++)
@@ -533,7 +554,7 @@ public partial class BoardRenderer : Control
                 TileVisual visual = (_visuals ?? _anonymousVisuals)?.At(position) ?? default;
                 if (DrawsTrees && ForestLayout.FamilyOf(visual.Terrain) != ForestFamily.None)
                 {
-                    BoardTerrainArt.DrawForestFloor(this, tile, visual);
+                    BoardTerrainArt.DrawForestFloor(BattlefieldContent, tile, visual);
                     continue;
                 }
                 Rect2? interior = null;
@@ -542,17 +563,17 @@ public partial class BoardRenderer : Control
                     overflowLayout.Participates(y * board.Width + x) &&
                     (rock || visual.Settlement.Object != SettlementObject.None || BoardTerrainArt.OverflowObjectSlot(visual) >= 0))
                 {
-                    BoardTerrainArt.DrawForestFloor(this, tile, visual.Terrain == "forest" ? visual : default);
+                    BoardTerrainArt.DrawForestFloor(BattlefieldContent, tile, visual.Terrain == "forest" ? visual : default);
                     continue;
                 }
                 if (rock || visual.Settlement.Object >= SettlementObject.Wall)
                 {
                     interior = TileInterior(board, position, tile, insets);
                 }
-                BoardTerrainArt.Draw(this, tile, cell, visual, interior, _settlements);
+                BoardTerrainArt.Draw(BattlefieldContent, tile, cell, visual, interior, _settlements);
                 if (_overflow?.Active != true && SettlementTerrain.ShowsPaving(cell, visual, _settlements))
-                    BoardTerrainArt.DrawPaving(this, tile);
-                if (!DrawsTrees && _overflow?.Active != true) DrawTerritory(tile, position);
+                    BoardTerrainArt.DrawPaving(BattlefieldContent, tile);
+                if (!DrawsTrees && _overflow?.Active != true) DrawTerritory(tile, position, BattlefieldContent);
             }
         }
     }
@@ -642,9 +663,6 @@ public partial class BoardRenderer : Control
         foreach (var edge in bridges.InternalEdges)
             BridgeArt.DrawMarker(foreground, geometry.GetCellRect(edge.Position), edge.Side, external: false);
     }
-
-    private BoardPosition? HitTestViewport(BoardState board, Vector2 point) =>
-        GetGeometry(board).HitTest(MakeCanvasPositionLocal(point));
 
     private void DrawGroundDamage()
     {
@@ -834,7 +852,7 @@ public partial class BoardRenderer : Control
 
                 var piece = CreatePieceSprite(appearance);
                 piece.Sprite.ZIndex = PieceLayer;
-                AddChild(piece.Sprite);
+                BattlefieldContent.AddChild(piece.Sprite);
                 FactionPieceArt.Place(piece.Sprite, geometry.GetCellRect(position), piece.Footprint);
                 pieces[y, x] = piece;
                 changed++;
@@ -859,7 +877,12 @@ public partial class BoardRenderer : Control
 
     private void RemovePieceSprite(Sprite2D sprite)
     {
-        RemoveChild(sprite);
+        if (_lastMovePulse is { } pulse && pulse.GetParent() == sprite)
+        {
+            pulse.Hide();
+            pulse.Reparent(BattlefieldContent, keepGlobalTransform: false);
+        }
+        BattlefieldContent.RemoveChild(sprite);
         sprite.QueueFree();
     }
 
@@ -919,12 +942,13 @@ public partial class BoardRenderer : Control
     {
         if (_board is { } board)
         {
-            LayoutBanner(board);
+            if (!CameraEnabled) LayoutBanner(board);
             LayoutPieceSprites(board);
             UpdateWaterReflections(board);
         }
 
-        QueueRedraw();
+        RefreshBattlefieldCamera();
+        RedrawTerrain();
         _gridOverlay?.QueueRedraw();
         _damageOverlay?.QueueRedraw();
         _waterForeground?.QueueRedraw();

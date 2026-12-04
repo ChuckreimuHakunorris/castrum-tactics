@@ -168,7 +168,7 @@ The following requirements apply to every game mode:
 
 The shared domain rules must implement deterministic simultaneous resolution.
 
-The local session retains an immutable [resolved-turn record](VisualArchitecture.md#legal-targets-and-resolved-turns) alongside its public snapshot. The record includes both choices only after resolution and clears on restart.
+The local session retains an immutable [resolved-turn record](VisualArchitecture.md#legal-targets-and-resolved-turns) alongside its public snapshot. The record includes both choices only after resolution and clears on restart. The scene passes it to the [turn presentation coordinator](BattlefieldCamera.md#resolved-turn-contract), which can retain the previously displayed snapshot while an effect runs. The current authoritative snapshot remains immediately available to observers such as the CPU coordinator. Only the local interface gates its commands while presentation catches up.
 
 ## 6. Session and presentation states
 
