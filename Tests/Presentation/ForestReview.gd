@@ -176,6 +176,7 @@ func verify_piece_overlap() -> bool:
 	await capture("piece-overlap")
 	legal.hide()
 	overlay.hide()
+	board.call("SetKnightIdleReviewTime", 0.6)
 	var baseline := await read_view()
 	overlay.show()
 	var half := await read_view()
@@ -185,6 +186,7 @@ func verify_piece_overlap() -> bool:
 	for mesh: MeshInstance2D in overlay.get_children():
 		(mesh.material as ShaderMaterial).set_shader_parameter("overlap_opacity", 0.5)
 	legal.show()
+	board.call("SetKnightIdleReviewTime", -1.0)
 
 	var grid: Rect2 = board.call("GetRenderedGridBounds")
 	var transform := board.get_global_transform_with_canvas()

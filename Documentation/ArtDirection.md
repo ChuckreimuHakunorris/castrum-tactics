@@ -58,6 +58,8 @@ Standalone castle artwork is the application default. The optional connected sty
 
 ## 8. Ground art and earlier placeholders
 
+The 10E.1 knight idle experiment uses the existing production knight and faction mask. An additional data texture describes how much the upper plate, plume and exposed cape hem can flex. The material leaves the ground contact still. [Animation weights and playtest evidence](KnightIdleAnimation.md)
+
 Grass damage uses complete replacement textures. Warm dirt gives way to dark cracked dirt, then purple broken ground with skull and bones. Damaged grass hides ordinary accents and retains its healthy appearance for restoration. Sand, snow and bridges keep their existing four display tiers. One, two or three outlined pale marks indicate damage on empty playable cells or beneath knights. Intact and inaccessible cells, castles and graves have no marks. Damage shows wherever occupying artwork leaves terrain exposed. [Damage and rock review](BoardArtVerification.md#10c1--approved-grass-damage-and-rock-artwork)
 
 Ordinary inaccessible rocks use four centered formations on the same tuft-free grass used by playable ground. Each formation fills the available space inside the grid while keeping its original proportions. The grass backdrop has no effect on whether the cell is playable.

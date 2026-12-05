@@ -10,7 +10,7 @@ internal static class DebugMenu
         Action<ForestSettings> applyForest, Action<bool> applyCastleTiling, Action<SnowSettings> applySnow,
         Action<SandSettings> applySand, Action<ShorelineSettings> applyShoreline, Action<BridgeSettings> applyBridges,
         Action<TerrainOverflowSettings> applyOverflow, Action<SettlementSettings> applySettlements,
-        Action<float, float> applyLastMove)
+        Action<float, float> applyLastMove, Action<KnightIdleSettings> applyKnightIdle)
     {
         const int width = 375;
         Vector2 viewport = owner.GetViewportRect().Size;
@@ -53,7 +53,9 @@ internal static class DebugMenu
         var overflow = new Section(fields, "TerrainOverflow", "Terrain overflow", ApplyOverflow);
         var settlements = new Section(fields, "Settlements", "Settlements", ApplySettlements);
         var lastMove = new Section(fields, "OpponentLastMove", "Opponent last move", ApplyLastMove);
+        var knightIdle = new Section(fields, "KnightIdle", "Knight Idle Animation", ApplyKnightIdle);
         AddWaterSections(surface, reflections, foam);
+        AddKnightIdleSection(knightIdle);
         shoreline.Toggle("shoreline_enabled", "Environment-independent ground", ShorelineSettings.Defaults.Enabled);
         shoreline.Choice("shoreline_family", "Ground family", ["Automatic", "Grass", "Snow", "Sand"]);
         shoreline.Choice("shoreline_view", "Show", ["Artwork", "Ground replacement mask", "Water coverage mask", "Ground family"]);
@@ -96,7 +98,7 @@ internal static class DebugMenu
         column.AddChild(reset);
         reset.Pressed += () =>
         {
-            foreach (var section in new[] { surface, reflections, foam, shoreline, bridges, forest, castles, snow, sand, overflow, settlements, lastMove })
+            foreach (var section in new[] { surface, reflections, foam, shoreline, bridges, forest, castles, snow, sand, overflow, settlements, lastMove, knightIdle })
                 section.Reset(notify: false);
             foreach (var section in new[] { surface, reflections, foam }) MergeWater(section.Values);
             applyWater(waterValues);
@@ -109,6 +111,7 @@ internal static class DebugMenu
             ApplyBridges(bridges.Values);
             ApplySettlements(settlements.Values);
             ApplyLastMove(lastMove.Values);
+            ApplyKnightIdle(knightIdle.Values);
         };
         return window;
 
@@ -133,6 +136,15 @@ internal static class DebugMenu
 
         void ApplyLastMove(IReadOnlyDictionary<string, Variant> values) =>
             applyLastMove(values["last_move_opacity"].AsSingle() / 100, values["last_move_period"].AsSingle());
+
+        void ApplyKnightIdle(IReadOnlyDictionary<string, Variant> values)
+        {
+            applyKnightIdle(new(values["idle_enabled"].AsBool(), ReadMotion("breath"), ReadMotion("plume"), ReadMotion("cape"),
+                values["idle_phase"].AsBool(), values["idle_intensity"].AsSingle()));
+
+            KnightIdleMotion ReadMotion(string name) => new(values[$"{name}_enabled"].AsBool(),
+                values[$"{name}_amplitude"].AsSingle(), values[$"{name}_period"].AsSingle());
+        }
 
         void ApplyBridges(IReadOnlyDictionary<string, Variant> values) => applyBridges(new(
             values["bridge_railings"].AsBool(), values["bridge_horizontal_height"].AsSingle() / 100,
@@ -171,6 +183,24 @@ internal static class DebugMenu
         void ApplySettlements(IReadOnlyDictionary<string, Variant> values) => applySettlements(new(
             values["settlement_bush"].AsInt32(), values["settlement_ruin"].AsInt32(), values["settlement_house"].AsInt32(),
             (RoofPalette)values["settlement_roof"].AsInt32(), values["settlement_paving"].AsBool()));
+    }
+
+    private static void AddKnightIdleSection(Section section)
+    {
+        var defaults = KnightIdleSettings.Defaults;
+        section.Toggle("idle_enabled", "Animate knights", defaults.Enabled);
+        AddMotion("breath", "Breathing", defaults.Breathing, 2.5);
+        AddMotion("plume", "Plume", defaults.Plume, 6);
+        AddMotion("cape", "Cape", defaults.Cape, 4);
+        section.Toggle("idle_phase", "Vary timing per knight", defaults.PhaseVariation);
+        section.Number("idle_intensity", "Overall intensity", defaults.Intensity, 0, 2, 0.05);
+
+        void AddMotion(string name, string label, KnightIdleMotion motion, double maximum)
+        {
+            section.Toggle($"{name}_enabled", label, motion.Enabled);
+            section.Number($"{name}_amplitude", $"{label} (px @128)", motion.Amplitude, 0, maximum, 0.05);
+            section.Number($"{name}_period", $"{label} cycle (s)", motion.Period, 0.5, 8, 0.05);
+        }
     }
 
     private static void AddWaterSections(Section surface, Section reflections, Section foam)

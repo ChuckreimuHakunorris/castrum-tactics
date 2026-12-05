@@ -41,6 +41,8 @@ The integrated 10C.1 artwork includes bushes, ruins, full-sized cottages and pla
 
 **10D** implements Android camera navigation and automatic turn framing, with shared effect coordination on both platforms. The owner accepted the Android zoom. The opponent-only last-move pulse awaits visual review. [Camera and presentation contract](BattlefieldCamera.md)
 
+**10E.1** implements experimental procedural knight idle motion and is ready for Stage 1 owner playtesting. Breathing, plume and cape weights deform the existing sprite in the shader. [Playtest guide and implementation](KnightIdleAnimation.md)
+
 ## Planned
 
 - 10E adds gameplay animations and effects using the 10D coordinator. 10F composes curated JRPG-style battlefields. 10G measures and optimizes the finished visual workload. [Visual roadmap](VisualDevelopmentRoadmap.md)

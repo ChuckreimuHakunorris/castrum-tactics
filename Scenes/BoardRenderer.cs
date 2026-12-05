@@ -190,11 +190,13 @@ public partial class BoardRenderer : Control
 
     internal void ApplyPreferences(PresentationPreferences preferences)
     {
+        bool reducedMotionChanged = _preferences.ReduceMotion != preferences.ReduceMotion;
         bool changed = _preferences.ShowOpponentLegalTargets != preferences.ShowOpponentLegalTargets ||
-            _preferences.ReduceMotion != preferences.ReduceMotion;
-        bool pulseMotionChanged = _preferences.ReduceMotion != preferences.ReduceMotion ||
+            reducedMotionChanged;
+        bool pulseMotionChanged = reducedMotionChanged ||
             _preferences.PlayTurnResolutionAnimations != preferences.PlayTurnResolutionAnimations;
         _preferences = preferences;
+        if (reducedMotionChanged && _knightIdleSettings.Enabled) RefreshKnightIdleMaterials();
         if (pulseMotionChanged) ApplyLastMoveMotion();
         if (!changed) return;
         ApplyLegalMaterial();
@@ -851,6 +853,8 @@ public partial class BoardRenderer : Control
                 if (previous is { } replaced) RemovePieceSprite(replaced.Sprite);
 
                 var piece = CreatePieceSprite(appearance);
+                if (appearance.Type == PieceType.Knight && _knightIdleSettings.UsesAnimation(_preferences.ReduceMotion))
+                    ApplyKnightIdleMaterial(piece, position);
                 piece.Sprite.ZIndex = PieceLayer;
                 BattlefieldContent.AddChild(piece.Sprite);
                 FactionPieceArt.Place(piece.Sprite, geometry.GetCellRect(position), piece.Footprint);
