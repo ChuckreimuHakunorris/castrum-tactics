@@ -47,7 +47,7 @@ The animated fragment adds one weight lookup on the knight quad and shares the e
 
 ## Stage 1 verification
 
-The feature tests check component defaults, static fallback and phase stability. `Tests/Presentation/KnightIdleReview.gd` runs the real scene on a native renderer. It compares fixed-time frames for both factions and each solo effect and checks the stationary feet, silver armor, faction tint, exact static fallback, live tuning, reflection cache, retained phase, resize, camera zoom, ordinary draft submission and piece replacement. It uses the original artwork and the production shader in the existing reflection fixture. The forest overlap review freezes idle time while comparing coverage in successive captures.
+The feature tests check component defaults, static fallback and phase stability. `Tests/Presentation/KnightIdleReview.gd` runs the real scene on a native renderer. It compares fixed-time frames for both factions and each solo effect and checks the stationary feet, silver armor, faction tint, exact static fallback, live tuning, reflection cache, retained phase, resize, camera zoom, ordinary draft submission and piece replacement. It uses the original artwork and the production shader in the existing reflection fixture. The bridge and forest reviews freeze idle time so successive pixel comparisons isolate railing and canopy changes.
 
 ```sh
 godot --path . --audio-driver Dummy --script Tests/Presentation/KnightIdleReview.gd

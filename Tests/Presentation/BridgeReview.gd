@@ -16,6 +16,8 @@ func run() -> void:
 	root.add_child(game)
 	await settle()
 	var board := game.get_node("%BoardRenderer") as Control
+	# Isolate railing changes in pixel comparisons while retaining the idle shader.
+	board.call("SetKnightIdleReviewTime", 0.6)
 	await capture("great-divide")
 	var water := board.get_node("WaterSurface") as Node2D
 	if water == null or not water.material is ShaderMaterial:
