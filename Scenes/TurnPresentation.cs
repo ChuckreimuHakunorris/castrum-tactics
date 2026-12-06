@@ -35,6 +35,7 @@ internal interface ITurnEffect
     // Effects return true when complete. They can opt out of blocking for persistent visuals.
     TurnEffectGroup Group { get; }
     bool Blocking => true;
+    bool UsesScaledTime => true;
     bool Applies(TurnPresentationContext context);
     bool Start(TurnPresentationContext context, bool animate);
     bool Advance(double seconds);
@@ -50,7 +51,8 @@ internal sealed class TurnPresentation(Action<string> warn, params ITurnEffect[]
     private TurnPresentationContext? _context;
     private Action<TurnPresentationContext>? _publish;
     private int _next;
-    private double _elapsed;
+    private double _realElapsed;
+    private double _speed = TurnAnimationTiming.Default;
 
     internal bool Active => _context is not null;
     internal bool NeedsProcess => Active || _ambient.Count > 0;
@@ -60,6 +62,7 @@ internal sealed class TurnPresentation(Action<string> warn, params ITurnEffect[]
     {
         Discard();
         _context = context;
+        UpdateSpeed(context.Preferences.TurnAnimationSpeed);
         _publish = publish;
         try { StartGroups(context); }
         catch (Exception exception) { Recover(exception.Message); }
@@ -72,13 +75,16 @@ internal sealed class TurnPresentation(Action<string> warn, params ITurnEffect[]
         {
             AdvanceEffects(_ambient, seconds);
             if (_context is not { } context) return;
-            _elapsed += seconds;
+            _realElapsed += seconds;
             AdvanceEffects(_active, seconds);
             if (_active.Count == 0) StartGroups(context);
-            else if (_elapsed >= GroupTimeoutSeconds) Recover("Effect group did not complete.");
+            else if (_realElapsed >= GroupTimeoutSeconds) Recover("Effect group did not complete.");
         }
         catch (Exception exception) { Recover(exception.Message); }
     }
+
+    // Future frames consume the new speed without changing any effect's accumulated progress.
+    internal void UpdateSpeed(double speed) => _speed = TurnAnimationTiming.Normalize(speed);
 
     internal void CompleteImmediately()
     {
@@ -99,7 +105,7 @@ internal sealed class TurnPresentation(Action<string> warn, params ITurnEffect[]
     {
         while (_next < _effects.Length)
         {
-            _elapsed = 0;
+            _realElapsed = 0;
             var group = _effects[_next].Group;
             do
             {
@@ -116,10 +122,10 @@ internal sealed class TurnPresentation(Action<string> warn, params ITurnEffect[]
         Publish();
     }
 
-    private static void AdvanceEffects(List<ITurnEffect> pending, double seconds)
+    private void AdvanceEffects(List<ITurnEffect> pending, double seconds)
     {
         for (int i = 0; i < pending.Count;)
-            if (pending[i].Advance(seconds)) pending.RemoveAt(i);
+            if (pending[i].Advance(pending[i].UsesScaledTime ? seconds * _speed : seconds)) pending.RemoveAt(i);
             else i++;
     }
 

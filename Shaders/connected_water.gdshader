@@ -31,6 +31,8 @@ uniform bool animation_enabled = true;
 uniform bool water_enabled = true;
 uniform sampler2D reflected_art : filter_linear, repeat_disable;
 uniform sampler2D reflected_tiles : filter_nearest, repeat_disable;
+uniform vec4 placement_reflection_one = vec4(-1.0, -1.0, 1.0, 0.0);
+uniform vec4 placement_reflection_two = vec4(-1.0, -1.0, 1.0, 0.0);
 uniform bool has_reflection_sources = false;
 uniform sampler2D railing_reflection_art : filter_linear, repeat_disable;
 uniform sampler2D railing_reflection_tiles : filter_nearest, repeat_disable;
@@ -135,6 +137,14 @@ vec3 add_object_reflection(vec3 surface, vec3 tint, ivec2 tile, vec2 p, vec2 loc
     vec4 footprint = texelFetch(reflected_tiles, lookup + ivec2(1, 0), 0);
     // A negative start trims a bridge grave's transparent margin at the waterline.
     float start = footprint.y < 0.0 ? footprint.y * object_reflection_scale : footprint.y;
+    float opacity = 1.0;
+    if (all(equal(vec2(tile), placement_reflection_one.xy))) {
+        opacity = placement_reflection_one.z;
+        start += placement_reflection_one.w;
+    } else if (all(equal(vec2(tile), placement_reflection_two.xy))) {
+        opacity = placement_reflection_two.z;
+        start += placement_reflection_two.w;
+    }
     float height = footprint.w * object_reflection_scale;
     float distance = local.y - start;
     float end = min(height, 1.0 - start);
@@ -159,7 +169,7 @@ vec3 add_object_reflection(vec3 surface, vec3 tint, ivec2 tile, vec2 p, vec2 loc
     }
     float clipped = max(0.0, -start);
     float fade = pow(clamp(1.0 - (distance - clipped) / (end - clipped), 0.0, 1.0), object_reflection_fade);
-    return composite_reflection(surface, tint, sprite, fade);
+    return composite_reflection(surface, tint, sprite, fade * opacity);
 }
 
 vec3 add_railing_reflection(vec3 surface, vec3 tint, ivec2 tile, vec2 p, vec2 local, float time) {

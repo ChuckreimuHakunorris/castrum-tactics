@@ -832,7 +832,8 @@ public partial class BoardRenderer : Control
             for (int x = 0; x < board.Width; x++)
             {
                 var position = new BoardPosition(x, y);
-                var cell = board.GetCell(position);
+                var cell = _placementSource is { } primary && (position == _placementOne || position == _placementTwo)
+                    ? primary.GetCell(position) : board.GetCell(position);
                 var previous = pieces[y, x];
                 if (cell.Piece == PieceType.None ||
                     (cell.Piece == PieceType.Grave && BridgeArt.HideGrave(cell, _visuals?.At(position) ?? default)))
@@ -948,6 +949,7 @@ public partial class BoardRenderer : Control
         {
             if (!CameraEnabled) LayoutBanner(board);
             LayoutPieceSprites(board);
+            RefreshKnightPlacementFrame();
             UpdateWaterReflections(board);
         }
 

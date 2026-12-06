@@ -42,7 +42,12 @@ public partial class Main : Control
     private PredefinedMap? _mapChoice;
     private MatchPresentation? _presentation;
     private TurnPresentation _turns = null!;
+    private KnightPlacementTurnEffect _knightPlacement = null!;
     private Button? _fitBattlefield;
+    private Button? _settingsButton;
+    private AcceptDialog? _settingsDialog;
+    private VBoxContainer? _settingsControls;
+    private Rect2 _settingsArea;
     private readonly PresentationPreferences _defaultPresentation = new();
     private readonly Dictionary<string, string> _visualOverrides = new(StringComparer.Ordinal);
     private bool _initialized;
@@ -136,6 +141,7 @@ public partial class Main : Control
         _presentationSettings ??= PresentationSettings.Application;
         _presentationSettings.Changed += ApplyPresentationPreferences;
         ApplyPresentationPreferences(_presentationSettings.Current);
+        InitializePresentationControls(_presentationSettings);
         StartMatch(_configuration);
     }
 
@@ -195,7 +201,8 @@ public partial class Main : Control
 
         _debugMenu ??= DebugMenu.Create(this, _board.SetWaterTuning, _board.SetForestTuning, _board.SetCastleTiling,
             _board.SetSnowTuning, _board.SetSandTuning, _board.SetShorelineTuning, _board.SetBridgeTuning,
-            _board.SetTerrainOverflow, _board.SetSettlements, _board.SetLastMoveTuning, _board.SetKnightIdleTuning);
+            _board.SetTerrainOverflow, _board.SetSettlements, _board.SetLastMoveTuning, _board.SetKnightIdleTuning,
+            settings => _knightPlacement.Settings = settings, _presentationSettings!);
         _debugMenu.Show();
         _debugMenu.GrabFocus();
         GetViewport().SetInputAsHandled();
@@ -243,7 +250,8 @@ public partial class Main : Control
         _layout = GetNode<BoxContainer>("Frame/Layout");
         _controls = GetNode<PanelContainer>("Frame/Layout/Controls");
         _board = GetNode<BoardRenderer>("%BoardRenderer");
-        _turns = new TurnPresentation(message => GD.PushWarning(message), new CameraTurnEffect(_board));
+        _knightPlacement = new KnightPlacementTurnEffect(_board);
+        _turns = new TurnPresentation(message => GD.PushWarning(message), new CameraTurnEffect(_board), _knightPlacement);
         if (_board.CameraEnabled)
         {
             _fitBattlefield = CreateFitButton();
@@ -356,10 +364,57 @@ public partial class Main : Control
 
     private void ApplyPresentationPreferences(PresentationPreferences preferences)
     {
-        _turns.CompleteImmediately();
+        _turns.UpdateSpeed(preferences.TurnAnimationSpeed);
         _board.ApplyPreferences(preferences);
         _banner.SetReducedMotion(preferences.ReduceMotion);
         _background.MotionEnabled = _ambientMotionAvailable && !preferences.ReduceMotion;
+        if (!preferences.PlayTurnResolutionAnimations || preferences.ReduceMotion)
+        {
+            _turns.CompleteImmediately();
+            RefreshTurnProcessing();
+        }
+    }
+
+    private void InitializePresentationControls(PresentationSettings settings)
+    {
+        _settingsButton = new Button { Name = "PresentationSettings", Text = "Settings" };
+        _settingsButton.AddThemeFontSizeOverride("font_size", 14);
+        _actions.AddChild(_settingsButton);
+        _settingsDialog = new AcceptDialog
+        {
+            Name = "PresentationSettingsDialog",
+            Title = "Settings",
+            OkButtonText = "Done",
+            Unresizable = true,
+            WrapControls = false
+        };
+        var scroll = new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            FollowFocus = true,
+            ScrollDeadzone = 8
+        };
+        _settingsControls = TurnAnimationControls.Create(settings);
+        _settingsControls.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        scroll.AddChild(_settingsControls);
+        _settingsDialog.AddChild(scroll);
+        AddChild(_settingsDialog);
+        _settingsDialog.GetOkButton().ThemeTypeVariation = "PrimaryButton";
+        _settingsDialog.VisibilityChanged += () => _board.SetNavigationSuspended(_settingsDialog.Visible);
+        _settingsButton.Pressed += () =>
+        {
+            PositionSettingsDialog();
+            _settingsDialog.Popup();
+        };
+    }
+
+    private void PositionSettingsDialog()
+    {
+        var dialog = _settingsDialog!;
+        var title = new Vector2(0, dialog.GetThemeConstant("title_height", "Window"));
+        var area = new Rect2(_settingsArea.Position + title, _settingsArea.Size - title);
+        dialog.Size = (Vector2I)new Vector2(340, 230).Min(area.Size).Max(Vector2.One);
+        dialog.Position = (Vector2I)(area.GetCenter() - (Vector2)dialog.Size / 2);
     }
 
     private readonly Dictionary<PredefinedMap, (string? Source, BoardVisuals Visuals)> _connectedVisuals = [];
@@ -405,6 +460,14 @@ public partial class Main : Control
         _newMatch.CustomMinimumSize = actionMinimum;
         if (_fitBattlefield is { } fit) fit.CustomMinimumSize = new Vector2(34, 34).Max(tapTarget);
         Rect2 content = MatchLayout.GetContentRect(viewport, safeArea);
+        if (_settingsButton is { } settings)
+        {
+            settings.CustomMinimumSize = actionMinimum;
+            _settingsDialog!.GetOkButton().CustomMinimumSize = actionMinimum;
+            TurnAnimationControls.Fit(_settingsControls!, actionMinimum);
+            _settingsArea = content;
+            if (_settingsDialog.Visible) PositionSettingsDialog();
+        }
         _newMatchDialog.Fit(content, actionMinimum);
         _frame.OffsetLeft = content.Position.X;
         _frame.OffsetTop = content.Position.Y;

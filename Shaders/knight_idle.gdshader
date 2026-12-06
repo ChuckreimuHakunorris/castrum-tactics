@@ -9,6 +9,7 @@ uniform float phase_variation = 1.0;
 uniform float review_time = -1.0;
 
 varying vec3 movement;
+varying float sprite_opacity;
 
 void vertex()
 {
@@ -17,6 +18,7 @@ void vertex()
     float seconds = review_time >= 0.0 ? review_time : TIME;
     vec3 phase = vec3(seconds) / periods + COLOR.r * phase_variation + vec3(0.0, 0.23, 0.47);
     movement = sin(TAU * phase) * amplitudes;
+    sprite_opacity = COLOR.a;
 }
 
 void fragment()
@@ -35,5 +37,5 @@ void fragment()
     vec4 base = texture(TEXTURE, uv);
     vec4 mask_sample = texture(recolor_mask_linear, uv);
     float mask_strength = clamp(mask_sample.r * mask_sample.a, 0.0, 1.0);
-    COLOR = vec4(mix(base.rgb, base.rgb * faction_color.rgb, mask_strength), base.a);
+    COLOR = vec4(mix(base.rgb, base.rgb * faction_color.rgb, mask_strength), base.a * sprite_opacity);
 }

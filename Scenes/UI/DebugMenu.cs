@@ -10,7 +10,8 @@ internal static class DebugMenu
         Action<ForestSettings> applyForest, Action<bool> applyCastleTiling, Action<SnowSettings> applySnow,
         Action<SandSettings> applySand, Action<ShorelineSettings> applyShoreline, Action<BridgeSettings> applyBridges,
         Action<TerrainOverflowSettings> applyOverflow, Action<SettlementSettings> applySettlements,
-        Action<float, float> applyLastMove, Action<KnightIdleSettings> applyKnightIdle)
+        Action<float, float> applyLastMove, Action<KnightIdleSettings> applyKnightIdle,
+        Action<KnightPlacementSettings> applyKnightPlacement, PresentationSettings preferences)
     {
         const int width = 375;
         Vector2 viewport = owner.GetViewportRect().Size;
@@ -54,8 +55,13 @@ internal static class DebugMenu
         var settlements = new Section(fields, "Settlements", "Settlements", ApplySettlements);
         var lastMove = new Section(fields, "OpponentLastMove", "Opponent last move", ApplyLastMove);
         var knightIdle = new Section(fields, "KnightIdle", "Knight Idle Animation", ApplyKnightIdle);
+        var knightPlacement = new Section(fields, "KnightPlacement", "Knight Placement Animation", ApplyKnightPlacement);
+        var timing = new Section(fields, "TurnTiming", "Turn Animation Timing",
+            _ => preferences.Update(preferences.Current with { TurnAnimationSpeed = TurnAnimationTiming.Default }));
+        timing.Add(TurnAnimationControls.Create(preferences));
         AddWaterSections(surface, reflections, foam);
         AddKnightIdleSection(knightIdle);
+        AddKnightPlacementSection(knightPlacement);
         shoreline.Toggle("shoreline_enabled", "Environment-independent ground", ShorelineSettings.Defaults.Enabled);
         shoreline.Choice("shoreline_family", "Ground family", ["Automatic", "Grass", "Snow", "Sand"]);
         shoreline.Choice("shoreline_view", "Show", ["Artwork", "Ground replacement mask", "Water coverage mask", "Ground family"]);
@@ -98,7 +104,8 @@ internal static class DebugMenu
         column.AddChild(reset);
         reset.Pressed += () =>
         {
-            foreach (var section in new[] { surface, reflections, foam, shoreline, bridges, forest, castles, snow, sand, overflow, settlements, lastMove, knightIdle })
+            foreach (var section in new[] { surface, reflections, foam, shoreline, bridges, forest, castles, snow, sand,
+                overflow, settlements, lastMove, knightIdle, knightPlacement })
                 section.Reset(notify: false);
             foreach (var section in new[] { surface, reflections, foam }) MergeWater(section.Values);
             applyWater(waterValues);
@@ -112,6 +119,7 @@ internal static class DebugMenu
             ApplySettlements(settlements.Values);
             ApplyLastMove(lastMove.Values);
             ApplyKnightIdle(knightIdle.Values);
+            ApplyKnightPlacement(knightPlacement.Values);
         };
         return window;
 
@@ -144,6 +152,22 @@ internal static class DebugMenu
 
             KnightIdleMotion ReadMotion(string name) => new(values[$"{name}_enabled"].AsBool(),
                 values[$"{name}_amplitude"].AsSingle(), values[$"{name}_period"].AsSingle());
+        }
+
+        void ApplyKnightPlacement(IReadOnlyDictionary<string, Variant> values)
+        {
+            applyKnightPlacement(new(values["placement_enabled"].AsBool(), Seconds("placement_base"),
+                Seconds("placement_fade"), values["placement_descend"].AsBool(), Fraction("placement_elevation"),
+                Seconds("placement_touchdown"), values["placement_easing"].AsSingle(), Fraction("placement_shadow"),
+                values["placement_stars"].AsBool(), values["placement_count"].AsInt32(), Fraction("placement_size"),
+                Fraction("placement_variation"), Fraction("placement_opacity"), Fraction("placement_drift"),
+                Fraction("placement_rise"), Seconds("placement_lifetime"), Seconds("placement_spread"))
+            {
+                StarColor = values["placement_color"].AsColor()
+            });
+
+            double Seconds(string name) => values[name].AsDouble() / 1000;
+            float Fraction(string name) => values[name].AsSingle() / 100;
         }
 
         void ApplyBridges(IReadOnlyDictionary<string, Variant> values) => applyBridges(new(
@@ -201,6 +225,30 @@ internal static class DebugMenu
             section.Number($"{name}_amplitude", $"{label} (px @128)", motion.Amplitude, 0, maximum, 0.05);
             section.Number($"{name}_period", $"{label} cycle (s)", motion.Period, 0.5, 8, 0.05);
         }
+    }
+
+    private static void AddKnightPlacementSection(Section section)
+    {
+        var defaults = KnightPlacementSettings.Defaults;
+        section.Toggle("placement_enabled", "Animate placement", defaults.Enabled);
+        section.Number("placement_base", "Base duration (ms)", defaults.BaseDuration * 1000, 100, 800, 10);
+        section.Explain("Component timings below use the 400 ms base.");
+        section.Number("placement_fade", "Fade-in (ms)", defaults.FadeDuration * 1000, 50, 600, 10);
+        section.Toggle("placement_descend", "Descend on placement", defaults.Descend);
+        section.Number("placement_elevation", "Initial height (% tile)", defaults.Elevation * 100, 0, 10, 0.5);
+        section.Number("placement_touchdown", "Touchdown (ms)", defaults.TouchdownDuration * 1000, 50, 700, 10);
+        section.Number("placement_easing", "Descent ease-out", defaults.DescentPower, 1, 4, 0.1);
+        section.Number("placement_shadow", "Contact shadow (%)", defaults.ShadowOpacity * 100, 0, 35, 1);
+        section.Toggle("placement_stars", "Show star particles", defaults.Stars);
+        section.Number("placement_count", "Star count", defaults.StarCount, 1, 10, 1);
+        section.Number("placement_size", "Star size (% tile)", defaults.StarSize * 100, 2, 12, 0.5);
+        section.Number("placement_variation", "Size variation (%)", defaults.SizeVariation * 100, 0, 60, 1);
+        section.Color("placement_color", "Star color", defaults.StarColor);
+        section.Number("placement_opacity", "Star intensity (%)", defaults.StarOpacity * 100, 0, 100, 1);
+        section.Number("placement_drift", "Outward drift (% tile)", defaults.Drift * 100, 0, 25, 1);
+        section.Number("placement_rise", "Upward drift (% tile)", defaults.Rise * 100, 0, 25, 1);
+        section.Number("placement_lifetime", "Star lifetime (ms)", defaults.Lifetime * 1000, 60, 700, 10);
+        section.Number("placement_spread", "Emission spread (ms)", defaults.Spread * 1000, 0, 300, 10);
     }
 
     private static void AddWaterSections(Section surface, Section reflections, Section foam)
@@ -378,7 +426,7 @@ internal static class DebugMenu
             return row;
         }
 
-        private void Add(Control control)
+        internal void Add(Control control)
         {
             _fields.AddChild(control);
             _fields.MoveChild(control, -2); // Keep the section reset after its controls.
