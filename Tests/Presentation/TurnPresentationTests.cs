@@ -6,6 +6,51 @@ namespace CastrumTactics.Presentation.Tests;
 
 public sealed class TurnPresentationTests
 {
+    public static IEnumerable<object[]> Speeds => Enumerable.Range(10, 21).Select(tenths => new object[] { tenths / 10.0 });
+
+    [Theory]
+    [MemberData(nameof(Speeds))]
+    public void ScalesCameraAndPrimaryExactlyOnce(double speed)
+    {
+        var context = ResolveDraft(new PresentationPreferences(TurnAnimationSpeed: speed));
+        List<string> log = [];
+        var turns = new TurnPresentation(log.Add,
+            new Effect("camera", TurnEffectGroup.Camera, log, duration: CameraTurnEffect.DefaultDurationSeconds),
+            new Effect("placement", TurnEffectGroup.Primary, log, duration: 0.4));
+        turns.Present(context, _ => log.Add("publish"));
+        turns.Advance(0.349 / speed);
+        Assert.Equal(["camera"], log);
+        turns.Advance(0.002 / speed);
+        Assert.Equal(["camera", "placement"], log);
+        turns.Advance(0.399 / speed);
+        Assert.Equal(["camera", "placement"], log);
+        turns.Advance(0.002 / speed);
+        Assert.Equal(["camera", "placement", "publish"], log);
+    }
+
+    [Fact]
+    public void SpeedChangesKeepProgressAndWatchdogUsesUnscaledTime()
+    {
+        var context = ResolveDraft();
+        List<string> log = [];
+        var turns = new TurnPresentation(log.Add, new Effect("placement", TurnEffectGroup.Primary, log, duration: 0.4));
+        turns.Present(context, _ => log.Add("publish"));
+        turns.Advance(0.1);
+        turns.UpdateSpeed(2);
+        turns.Advance(0.149);
+        Assert.True(turns.Active);
+        turns.Advance(0.002);
+        Assert.Equal(["placement", "publish"], log);
+
+        var stalled = new TurnPresentation(log.Add, new Effect("stalled", TurnEffectGroup.Primary, log, duration: 20));
+        stalled.Present(context, _ => log.Add("recovered"));
+        stalled.UpdateSpeed(3);
+        stalled.Advance(2.99);
+        Assert.True(stalled.Active);
+        stalled.Advance(0.02);
+        Assert.Equal("recovered", log[^1]);
+    }
+
     [Fact]
     public void StartsConcurrentEffectsAndWaitsForBothBeforeNextGroup()
     {
