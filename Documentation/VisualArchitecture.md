@@ -96,6 +96,8 @@ Press **F12** on a wet or dry board in a desktop debug build. The menu opens wit
 
 **Settlements** starts collapsed. Bushes, ruins, cottages and roof palettes default to **Automatic**, which uses the resolved map appearance. Cobblestone visibility defaults to on. The section and global reset restore those defaults.
 
+**Knight Idle Animation** is an independent section for the ambient knight shader. It owns live material parameters for breathing, plume and cape and can return both factions to the original static material. [Defaults and playtest instructions](KnightIdleAnimation.md)
+
 **Opponent last move** starts collapsed. Peak opacity defaults to 60% and the pulse period defaults to 1.25 seconds. The reduced-motion treatment uses a steady tint at 60% of the selected peak.
 
 **Snow terrain** controls both base and accent enablement, unaccented mound chance, overall accent chance, relative accent weights, size, displacement and horizontal mirroring. Changes recompute the current snow appearances from the same samples. **Forests** adjusts both tree families together.
