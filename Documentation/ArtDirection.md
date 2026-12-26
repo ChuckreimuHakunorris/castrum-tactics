@@ -56,6 +56,8 @@ Knights, singleton castles and gravestones use the owner’s approved full-color
 
 Standalone castle artwork is the application default. The optional connected style uses five approved graphics. Seven configurations share two south-facing façades, with gates identifying terminal walls and the uninterrupted façade serving horizontal middle sections. Eight configurations with a south connection use dark pavement, a centered crystal and ramparts on exposed north, east and west edges. Upright rampart blocks occupy a 4 × 4 subdivision grid. Each composition is baked offline and rendered with one piece sprite. [Assembly mapping and previews](BoardArtVerification.md#connected-castle-assembly)
 
+Ordinary Main-phase knight placements use the approved faction-tinted sprite. The knight materializes just above its destination, settles gently, and is framed by a brief burst of pale yellow stars. The standard sprite has no separate contact shadow, so the transient ground cue disappears into the usual standing artwork. [Placement defaults and playtest](KnightPlacementAnimation.md)
+
 ## 8. Ground art and earlier placeholders
 
 The 10E.1 knight idle experiment uses the existing production knight and faction mask. An additional data texture describes how much the upper plate, plume and exposed cape hem can flex. The material leaves the ground contact still. [Animation weights and playtest evidence](KnightIdleAnimation.md)

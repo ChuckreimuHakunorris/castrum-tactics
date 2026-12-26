@@ -104,7 +104,11 @@ Both platforms use the same post-resolution coordinator for effect ordering, inp
 
 ## 10E · Animation and feedback
 
-10E.1 tests procedural breathing, plume sway and an exposed cape hem on the existing knight sprite. Owner playtesting precedes a full benchmark campaign. [Knight idle experiment](KnightIdleAnimation.md)
+10E.1 tests procedural breathing, plume sway and an exposed cape hem on the existing knight sprite. [Knight idle experiment](KnightIdleAnimation.md)
+
+10E.2.1 adds the first blocking primary-action animation, with concurrent ordinary knight placements and a player-local timing control that also scales Android automatic framing. The placement defaults await owner review. Subsequent finite effects use the same presentation clock and immediate-reveal path. [Knight placement and timing](KnightPlacementAnimation.md)
+
+10E.5 combines broader regression verification and native Windows and Android performance measurements for the approved animation features. Include multiple concurrent effects, zoomed views, ordinary and dense battlefields, and sustained play.
 
 Build on the 10A turn record, 10B art, 10C indicators and the 10D transform and effect coordinator. Focus on the individual visuals for knight idle motion, placements, captures, upgrades, collisions, graves and support eliminations. Group scheduling, authoritative publication, input gating, cancellation and reduced-motion coordination are available from 10D.
 

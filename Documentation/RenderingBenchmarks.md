@@ -1,5 +1,7 @@
 # Native rendering benchmarks
 
+Milestone 10E.5 will compare the combined approved turn animation workload on Windows and physical Android, including concurrent placements and automatic camera framing. Comparisons with earlier scripted-turn evidence should record which finite effects ran and the selected presentation speed. Individual feature reviews cover correctness and rendering resource reuse. [Knight placement review](KnightPlacementAnimation.md#verification)
+
 ## Android camera runs
 
 10D adds opt-in `cameraZoom` and `cameraMotion` request fields. `cameraZoom` accepts 1–3, including 1 for a measured fitted control. Leave `cameraMotion` absent to set the pose at the start of measurement. A static fixture holds that pose. Resolved turns in dynamic workloads can still trigger automatic framing. Use `pan` for repeated translation and `pinch` for simultaneous translation and zoom changes. These paths drive the actual render transform deterministically and complement the separate injected-input and physical touch checks.

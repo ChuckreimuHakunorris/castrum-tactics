@@ -1,8 +1,9 @@
 using Godot;
 
-internal sealed class CameraTurnEffect(BoardRenderer board) : ITurnEffect
+internal sealed class CameraTurnEffect(BoardRenderer board, double baseDurationSeconds = CameraTurnEffect.DefaultDurationSeconds) : ITurnEffect
 {
-    private const double DurationSeconds = 0.35;
+    internal const double DefaultDurationSeconds = 0.35;
+    private readonly double _duration = System.Math.Clamp(baseDurationSeconds, 0.05, 2);
     private CameraPose _start;
     private CameraPose _target;
     private double _elapsed;
@@ -27,12 +28,12 @@ internal sealed class CameraTurnEffect(BoardRenderer board) : ITurnEffect
     public bool Advance(double seconds)
     {
         _elapsed += seconds;
-        if (_elapsed >= DurationSeconds)
+        if (_elapsed >= _duration)
         {
             board.ApplyCamera(_target);
             return true;
         }
-        float progress = (float)(_elapsed / DurationSeconds);
+        float progress = (float)(_elapsed / _duration);
         float eased = progress * progress * (3 - 2 * progress);
         board.ApplyCamera(new CameraPose(Mathf.Lerp(_start.Zoom, _target.Zoom, eased), _start.Offset.Lerp(_target.Offset, eased)));
         return false;

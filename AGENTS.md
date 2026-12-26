@@ -8,6 +8,7 @@
 - Use the [engineering checks](Documentation/EngineeringVerification.md#local-commands-and-ci) appropriate to the current stage below. Keep frozen sources and recorded evidence out of formatting changes and review [archive manifest changes](Documentation/EngineeringVerification.md#archive-integrity) explicitly.
 - Follow the [visual development roadmap](Documentation/VisualDevelopmentRoadmap.md) and keep board visuals separate from authoritative match state.
 - Add useful development and playtesting adjusters to the [F12 Debug Menu](Documentation/VisualArchitecture.md#debug-menu). Give each feature a section with explicit defaults. Keep tuning session-local and keep the menu unavailable in release builds, on mobile and during benchmarks.
+- Give each finite turn effect an independently configurable base duration and advance all its components with the [shared presentation clock](Documentation/BattlefieldCamera.md#shared-turn-animation-timing). The release-supported local speed runs from 1.0× through 3.0× in 0.1× increments. Preserve the selected speed when animations are disabled, the immediate authoritative reveal path, and independent ambient clocks for idle motion, water and persistent feedback.
 - Follow the [documentation contributor guide](Documentation/contributing.md) when changing the site. Keep generated DocFX output out of version control.
 - Use concise implementation comments to explain non-obvious calculations, important design decisions, invariants, and distinct logical phases of longer methods. Prefer comments that explain intent or reasoning rather than restating the code. Avoid unnecessary comments on straightforward operations.
 - Follow [Session Architecture](Documentation/SessionArchitecture.md) when implementing gameplay, sessions, player input, AI, or multiplayer. Preserve the separation between presentation, session coordination, and authoritative domain rules.
@@ -30,8 +31,9 @@
 
 ## Feature development workflow
 
-1. **Implementation.** Implement the feature. Add and run appropriate automated correctness tests, necessary functional checks and targeted regressions. Produce playable builds on the relevant platforms and open or update the feature pull request. Defer comprehensive performance benchmarks and final verification.
-2. **Owner playtesting and refinement.** Give the project owner the builds and playtest instructions. Make requested adjustments and repeat the relevant targeted correctness and regression checks after each change. Continue until the owner explicitly approves the feature.
-3. **Final verification.** Begin only after explicit owner approval. Run the comprehensive regression suite and relevant native performance benchmarks. Compare with the appropriate accepted baseline. Complete final platform export and installation verification, finalize documentation and evidence, and prepare the pull request for final review and merging.
+1. **Implementation.** Add and run relevant automated correctness tests and targeted regressions. Perform basic performance sanity checks where applicable. Produce playable builds and open or update the feature pull request.
+2. **Owner playtesting and refinement.** Supply the builds and playtest instructions. Make requested adjustments and repeat the relevant correctness checks until the owner explicitly approves the feature.
+3. **Individual feature acceptance.** An approved feature may merge after relevant correctness testing, CI checks and review. Record any deferred verification in the project documentation.
+4. **Combined milestone verification.** Run comprehensive native performance benchmarks and broader regressions after the related features have been implemented and approved. For animation and feedback, this verification is planned for 10E.5. Complete final platform and device verification and compare against an appropriate accepted baseline.
 
-Performance-focused tasks and targeted investigations of suspected performance problems may require benchmarks during implementation. Every stage still requires the correctness checks needed for its changes and investigation of obvious performance problems.
+Performance-focused tasks, significant rendering architecture changes and suspected or observed regressions may need targeted measurements earlier. All stages retain their applicable correctness requirements.

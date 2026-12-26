@@ -105,6 +105,12 @@ internal sealed class WaterSurface
 
     internal void SetReflectionRendering(bool enabled) => _material.SetShaderParameter("object_reflections_enabled", enabled);
 
+    internal void SetPlacementReflections(Vector4 first, Vector4 second)
+    {
+        _material.SetShaderParameter("placement_reflection_one", first);
+        _material.SetShaderParameter("placement_reflection_two", second);
+    }
+
     internal void SetFoamRendering(bool enabled) => _material.SetShaderParameter("shore_foam_enabled", enabled);
 
     internal void SetReflections(WaterLayout layout, List<WaterReflection> sources)

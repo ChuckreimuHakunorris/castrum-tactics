@@ -40,6 +40,8 @@ items:
         href: VisualArchitecture.md
       - name: Procedural knight idle animation
         href: KnightIdleAnimation.md
+      - name: Knight placement animation
+        href: KnightPlacementAnimation.md
       - name: Battlefield camera and turn presentation
         href: BattlefieldCamera.md
       - name: Schematic map preview

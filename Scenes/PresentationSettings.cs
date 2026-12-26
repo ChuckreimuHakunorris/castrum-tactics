@@ -7,7 +7,8 @@ using System.Text.Json;
 internal sealed record PresentationPreferences(
     bool ShowOpponentLegalTargets = true,
     bool ReduceMotion = false,
-    bool PlayTurnResolutionAnimations = true);
+    bool PlayTurnResolutionAnimations = true,
+    double TurnAnimationSpeed = TurnAnimationTiming.Default);
 
 internal sealed class PresentationSettings(string? path = null)
 {
@@ -23,6 +24,7 @@ internal sealed class PresentationSettings(string? path = null)
     // A pathless store gives scene hosts and tests the same live API without touching user files.
     internal void Update(PresentationPreferences preferences)
     {
+        preferences = preferences with { TurnAnimationSpeed = TurnAnimationTiming.Normalize(preferences.TurnAnimationSpeed) };
         if (Current == preferences) return;
         if (path is not null) Save(path, preferences);
         Current = preferences;
@@ -40,10 +42,15 @@ internal sealed class PresentationSettings(string? path = null)
             return new PresentationPreferences(
                 ReadFlag(nameof(PresentationPreferences.ShowOpponentLegalTargets), defaults.ShowOpponentLegalTargets),
                 ReadFlag(nameof(PresentationPreferences.ReduceMotion), defaults.ReduceMotion),
-                ReadFlag(nameof(PresentationPreferences.PlayTurnResolutionAnimations), defaults.PlayTurnResolutionAnimations));
+                ReadFlag(nameof(PresentationPreferences.PlayTurnResolutionAnimations), defaults.PlayTurnResolutionAnimations),
+                ReadSpeed());
 
             bool ReadFlag(string key, bool fallback) => document.RootElement.TryGetProperty(key, out var flag) &&
                 flag.ValueKind is JsonValueKind.True or JsonValueKind.False ? flag.GetBoolean() : fallback;
+
+            double ReadSpeed() => document.RootElement.TryGetProperty(nameof(PresentationPreferences.TurnAnimationSpeed), out var value) &&
+                value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out double speed)
+                ? TurnAnimationTiming.Normalize(speed) : defaults.TurnAnimationSpeed;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {

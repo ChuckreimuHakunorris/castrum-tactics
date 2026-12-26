@@ -43,6 +43,8 @@ The integrated 10C.1 artwork includes bushes, ruins, full-sized cottages and pla
 
 **10E.1** implements experimental procedural knight idle motion and is ready for Stage 1 owner playtesting. Breathing, plume and cape weights deform the existing sprite in the shader. [Playtest guide and implementation](KnightIdleAnimation.md)
 
+**10E.2.1** implements blocking Main-phase knight placement and persistent turn animation speed on Windows and Android. The placement defaults await owner playtesting. **10E.5** will verify native performance and broader regressions for the approved animation features together. [Knight placement and timing](KnightPlacementAnimation.md)
+
 ## Planned
 
 - 10E adds gameplay animations and effects using the 10D coordinator. 10F composes curated JRPG-style battlefields. 10G measures and optimizes the finished visual workload. [Visual roadmap](VisualDevelopmentRoadmap.md)

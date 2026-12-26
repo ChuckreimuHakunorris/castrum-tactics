@@ -715,6 +715,11 @@ func play(board: Control, player: Button, submit: Button, coordinate: Vector2, d
 	expect(not submit.disabled, "Expected a legal choice at %s." % coordinate)
 	click(submit.get_global_rect().get_center())
 	await settle()
+	var game := board.get_parent().get_parent().get_parent()
+	var deadline := Time.get_ticks_msec() + 4000
+	while game.call("IsPresentingTurn") and Time.get_ticks_msec() < deadline:
+		await process_frame
+	expect(not game.call("IsPresentingTurn"), "The resolved presentation did not release input.")
 
 func choose(board: Control, coordinate: Vector2, dimensions := Vector2(7, 5), touch := false) -> void:
 	var grid: Rect2 = board.call("GetRenderedGridBounds")

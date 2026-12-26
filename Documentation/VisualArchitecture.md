@@ -98,6 +98,8 @@ Press **F12** on a wet or dry board in a desktop debug build. The menu opens wit
 
 **Knight Idle Animation** is an independent section for the ambient knight shader. It owns live material parameters for breathing, plume and cape and can return both factions to the original static material. [Defaults and playtest instructions](KnightIdleAnimation.md)
 
+**Knight Placement Animation** tunes the next placement in the current scene, including the base duration, fade, touchdown and star burst. **Turn Animation Timing** shares the player's persistent Settings controls. Resetting that section restores the speed to 1.0×. The global artwork reset leaves the player's saved timing preferences intact. [Placement defaults and controls](KnightPlacementAnimation.md)
+
 **Opponent last move** starts collapsed. Peak opacity defaults to 60% and the pulse period defaults to 1.25 seconds. The reduced-motion treatment uses a steady tint at 60% of the selected peak.
 
 **Snow terrain** controls both base and accent enablement, unaccented mound chance, overall accent chance, relative accent weights, size, displacement and horizontal mirroring. Changes recompute the current snow appearances from the same samples. **Forests** adjusts both tree families together.
@@ -179,7 +181,7 @@ One-sided updates retain the previous record without exposing new coordinates. R
 
 ## Presentation preferences and score fills
 
-`PresentationSettings.Application` owns the local `user://presentation.json` file. Defaults show opponent targets, animate ambient presentation, and enable future turn-resolution effects. The scene listens while attached and unsubscribes on exit. A future settings control can pass a new immutable value to `Update` on the scene thread. File writes replace the existing configuration after serialization. Tests can inject a pathless store.
+`PresentationSettings.Application` owns the local `user://presentation.json` file. Defaults show opponent targets, allow ambient motion and enable turn animations at 1.0×. **Settings** exposes the animation toggle and 1.0×–3.0× slider with a one-decimal readout on Windows and Android. The slider retains its value and becomes read-only while the toggle is off. Existing files without a speed load at 1.0×. The store rounds valid numeric values to tenths and uses 1.0× for invalid or out-of-range values. The scene and its controls observe the same store. File writes replace the configuration after serialization. Tests can inject a pathless store. [Turn timing and recovery](BattlefieldCamera.md#shared-turn-animation-timing)
 
 The banner uses the already classified territory on a new authoritative round. It adds the two secured counts and every contested cell to determine claimable area. Neutral components have no piece of either faction and no adjacent castle. Main's legal selection generation uses contested control, so neutral components, graves and inaccessible ground are excluded. A contested tile beyond either player's current legal reach still counts. Draft and an empty denominator show no fill. Main and Finished use the same calculation. Numeric scores update before a fill tween begins. A newer result retargets from the current display, and reducing motion snaps to the latest target.
 
