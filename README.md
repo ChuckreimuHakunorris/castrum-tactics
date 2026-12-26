@@ -1,6 +1,24 @@
 # Castrum Tactics
 
-Castrum Tactics is a two-player, turn-based strategy game about controlling territory on a 2D grid. Play against the CPU or share one device with another player, from the Unlimited Draft through simultaneous main-phase turns and final scoring.
+[![Build and test](https://github.com/ChuckreimuHakunorris/castrum-tactics/actions/workflows/tests.yml/badge.svg)](https://github.com/ChuckreimuHakunorris/castrum-tactics/actions/workflows/tests.yml)
+
+**A two-player, turn-based territory strategy game for desktop and Android, built with Godot 4.7 and C#.**
+
+Both players draft starting positions, then submit their moves simultaneously each round. Knights need support from friendly pieces to survive, territory is secured square by square, and the player holding the most ground at the end wins. Play against a CPU opponent at five difficulty levels, or share one device with another player across 100 built-in battlefields.
+
+![Castrum Tactics — draft phase on the Great Divide battlefield](Documentation/assets/10d/desktop-fitted.jpg)
+
+## Engineering highlights
+
+- **Layered architecture** — authoritative domain rules, session coordination, and Godot presentation are kept separate, so game logic is fully testable without the engine and local/remote play share one session model.
+- **Serious game AI** — the CPU opponent uses budgeted search with strategic evaluation, calibrated across five difficulty levels (Easy to Monster) through paired tournament benchmarks against frozen baselines, plus an exact solver for small boards.
+- **Tested like production code** — 650+ automated tests across domain, AI, and presentation, headless Godot presentation regressions, and CI that also verifies documentation links and historical benchmark evidence.
+- **Cross-platform from one codebase** — Windows and Android (ARM64) builds from a single C# project, with touch and mouse input, camera framing, and reduced-motion support.
+- **Documented decisions** — a [decision log](Documentation/DecisionLog.md), [architecture notes](Documentation/architecture.md), [game design](Documentation/GameDesign.md), and [development roadmap](Documentation/DevelopmentRoadmap.md) record not just what was built, but why.
+
+## About this project
+
+Castrum Tactics is a portfolio project by [Ville Laaksonen](https://www.linkedin.com/in/ville-laaksonen/), developed milestone by milestone with AI assistance (ChatGPT/Codex) under a strict workflow: implement, playtest, verify. Every milestone lands as a pull request with automated tests, platform checks, and updated documentation.
 
 ## Open and run
 
